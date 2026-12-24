@@ -1,14 +1,7 @@
-import { BrowserRouter } from 'react-router-dom';
-import { AppRoutes } from '@/routes/AppRoutes';
-import { ToastContainer } from '@/components/ui';
+import LandingPage from './pages/LandingPage';
 
 export function App() {
-  return (
-    <BrowserRouter>
-      <AppRoutes />
-      <ToastContainer />
-    </BrowserRouter>
-  );
+  return <LandingPage />;
 }
 
 export default App;
