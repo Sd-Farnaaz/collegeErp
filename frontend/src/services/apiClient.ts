@@ -1,0 +1,127 @@
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { API_CONFIG } from '@/config/constants';
+import type { ProblemDetailsError } from '@/types/erp';
+
+let inMemoryAccessToken: string | null = null;
+let refreshPromise: Promise<string | null> | null = null;
+let onUnauthorizedCallback: (() => void) | null = null;
+
+export function setAccessToken(token: string | null): void {
+  inMemoryAccessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return inMemoryAccessToken;
+}
+
+export function registerUnauthorizedHandler(cb: () => void): void {
+  onUnauthorizedCallback = cb;
+}
+
+export const apiClient = axios.create({
+  baseURL: API_CONFIG.baseURL,
+  withCredentials: true, // HttpOnly; Secure; SameSite=Strict refresh cookie
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  },
+});
+
+export function parseProblemDetails(error: unknown): ProblemDetailsError {
+  if (axios.isAxiosError(error)) {
+    const err = error as AxiosError<Partial<ProblemDetailsError>>;
+    if (!err.response) {
+      return {
+        status: 0,
+        title: 'Network Unavailable',
+        detail: 'You appear to be offline or the server is unreachable. Drafts remain safely cached locally.',
+      };
+    }
+    const data = err.response.data;
+    return {
+      status: err.response.status,
+      title: data?.title || defaultTitleForStatus(err.response.status),
+      detail: data?.detail || err.message || 'An unexpected error occurred.',
+      traceId: data?.traceId,
+      errors: data?.errors,
+    };
+  }
+  if (error instanceof Error) {
+    return { status: 500, title: 'Client Error', detail: error.message };
+  }
+  return { status: 500, title: 'Unknown Error', detail: 'Something went wrong.' };
+}
+
+function defaultTitleForStatus(status: number): string {
+  switch (status) {
+    case 400:
+      return 'Validation Error';
+    case 401:
+      return 'Session Expired';
+    case 403:
+      return 'Access Denied (RBAC / IDOR Guard)';
+    case 404:
+      return 'Record Not Found';
+    case 409:
+      return 'Conflict Detected';
+    case 423:
+      return 'Account Temporarily Locked';
+    case 429:
+      return 'Too Many Requests';
+    default:
+      return status >= 500 ? 'Server Error' : 'Request Failed';
+  }
+}
+
+async function performSilentRefresh(): Promise<string | null> {
+  try {
+    const res = await axios.post<{ accessToken: string }>(
+      `${API_CONFIG.baseURL}/auth/refresh`,
+      {},
+      { withCredentials: true, timeout: 10000 },
+    );
+    const nextToken = res.data?.accessToken ?? null;
+    setAccessToken(nextToken);
+    return nextToken;
+  } catch {
+    setAccessToken(null);
+    return null;
+  }
+}
+
+apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (inMemoryAccessToken && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    if (
+      API_CONFIG.mode === 'api' &&
+      error.response?.status === 401 &&
+      original &&
+      !original._retry &&
+      !original.url?.includes('/auth/login') &&
+      !original.url?.includes('/auth/refresh')
+    ) {
+      original._retry = true;
+      if (!refreshPromise) {
+        refreshPromise = performSilentRefresh().finally(() => {
+          refreshPromise = null;
+        });
+      }
+      const nextToken = await refreshPromise;
+      if (nextToken) {
+        original.headers.Authorization = `Bearer ${nextToken}`;
+        return apiClient(original);
+      }
+      onUnauthorizedCallback?.();
+    }
+    return Promise.reject(parseProblemDetails(error));
+  },
+);

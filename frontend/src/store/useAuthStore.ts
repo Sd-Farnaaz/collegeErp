@@ -1,0 +1,332 @@
+import { create } from 'zustand';
+import { API_CONFIG } from '@/config/constants';
+import { registerUnauthorizedHandler, setAccessToken } from '@/services/apiClient';
+import { endpoints } from '@/services/endpoints';
+import { loadMockDb, saveMockDb } from '@/services/mockDb';
+import type { ActiveDeviceSession, AuthUser, PermissionFlag, UserRole } from '@/types/erp';
+
+const SESSION_KEY = 'maca_erp_auth_session_v1';
+
+interface SavedSession {
+  userId: string;
+  loggedInAt: string;
+  rememberMe: boolean;
+}
+
+function getInitialUser(): { user: AuthUser | null; sessions: ActiveDeviceSession[] } {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return { user: null, sessions: [] };
+    const saved = JSON.parse(raw) as SavedSession;
+    const db = loadMockDb();
+    const acc = db.accounts.find((a) => a.id === saved.userId);
+    if (!acc) return { user: null, sessions: [] };
+    const { password: _pw, failedAttempts: _fa, lockedUntil: _lu, sessions, ...publicUser } = acc;
+    setAccessToken(`mock-jwt-${acc.id}-${Date.now()}`);
+    return { user: publicUser, sessions };
+  } catch {
+    return { user: null, sessions: [] };
+  }
+}
+
+export interface LoginResult {
+  ok: boolean;
+  error?: string;
+  mustResetPassword?: boolean;
+  role?: UserRole;
+  lockedUntil?: string;
+  attemptsRemaining?: number;
+}
+
+interface AuthState {
+  user: AuthUser | null;
+  sessions: ActiveDeviceSession[];
+  otpTarget: string | null;
+  demoOtpCode: string | null;
+  isAuthenticated: boolean;
+  login: (identifier: string, password: string, rememberMe?: boolean) => Promise<LoginResult>;
+  logout: () => void;
+  resetPasswordFirstLogin: (newPassword: string) => Promise<{ ok: boolean; error?: string }>;
+  requestPasswordOtp: (identifier: string) => Promise<{ ok: boolean; error?: string; demoOtp?: string }>;
+  verifyOtpAndReset: (identifier: string, otp: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
+  revokeDeviceSession: (sessionId: string) => void;
+  revokeAllOtherSessions: () => void;
+  getLockoutStatus: (identifier: string) => { locked: boolean; lockedUntil: string | null; failedAttempts: number };
+  hasFlag: (flag: PermissionFlag) => boolean;
+}
+
+const initial = getInitialUser();
+
+export const useAuthStore = create<AuthState>((set, get) => ({
+  user: initial.user,
+  sessions: initial.sessions,
+  otpTarget: null,
+  demoOtpCode: null,
+  isAuthenticated: Boolean(initial.user),
+
+  getLockoutStatus: (identifier) => {
+    const clean = identifier.trim().toLowerCase();
+    const db = loadMockDb();
+    const acc = db.accounts.find(
+      (a) => a.email.toLowerCase() === clean || a.loginId.toLowerCase() === clean,
+    );
+    if (!acc) return { locked: false, lockedUntil: null, failedAttempts: 0 };
+    if (acc.lockedUntil && new Date(acc.lockedUntil).getTime() > Date.now()) {
+      return { locked: true, lockedUntil: acc.lockedUntil, failedAttempts: acc.failedAttempts };
+    }
+    return { locked: false, lockedUntil: null, failedAttempts: acc.failedAttempts };
+  },
+
+  login: async (identifier, password, rememberMe = true) => {
+    const cleanId = identifier.trim().toLowerCase();
+
+    if (API_CONFIG.mode === 'api') {
+      try {
+        const res = await endpoints.auth.login({ identifier: cleanId, password });
+        setAccessToken(res.data.accessToken);
+        set({ user: res.data.user, isAuthenticated: true });
+        return {
+          ok: true,
+          mustResetPassword: res.data.user.mustResetPassword,
+          role: res.data.user.role,
+        };
+      } catch (err) {
+        const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Login failed.';
+        return { ok: false, error: msg };
+      }
+    }
+
+    // Mock mode with real 5-attempt 15-min lockout & first-login reset enforcement
+    await new Promise((r) => window.setTimeout(r, 320));
+    const db = loadMockDb();
+    const acc = db.accounts.find(
+      (a) => a.email.toLowerCase() === cleanId || a.loginId.toLowerCase() === cleanId,
+    );
+
+    if (!acc) {
+      return { ok: false, error: 'Account not found. Check your College PRN / Employee ID or email.' };
+    }
+
+    if (acc.lockedUntil && new Date(acc.lockedUntil).getTime() > Date.now()) {
+      return {
+        ok: false,
+        lockedUntil: acc.lockedUntil,
+        error: 'Account temporarily locked after 5 failed attempts. Wait for the cooldown timer.',
+      };
+    }
+
+    // Clear expired lock
+    if (acc.lockedUntil && new Date(acc.lockedUntil).getTime() <= Date.now()) {
+      acc.lockedUntil = null;
+      acc.failedAttempts = 0;
+    }
+
+    if (acc.password !== password) {
+      acc.failedAttempts += 1;
+      if (acc.failedAttempts >= API_CONFIG.maxLoginAttempts) {
+        const lockTime = new Date(Date.now() + API_CONFIG.lockoutMinutes * 60 * 1000).toISOString();
+        acc.lockedUntil = lockTime;
+        db.auditLogs.unshift({
+          id: `aud-${Date.now()}`,
+          actorUserId: acc.id,
+          actorName: acc.name,
+          actorRole: acc.role,
+          action: 'ACCOUNT_LOCKED_5_FAILS',
+          entityType: 'users',
+          entityId: acc.id,
+          reason: `Auto-locked for ${API_CONFIG.lockoutMinutes} minutes after 5 failed logins.`,
+          beforeJson: { failedAttempts: acc.failedAttempts - 1 },
+          afterJson: { failedAttempts: acc.failedAttempts, lockedUntil: lockTime },
+          ipAddress: '10.14.22.104',
+          createdAt: new Date().toISOString(),
+        });
+        saveMockDb(db);
+        return {
+          ok: false,
+          lockedUntil: lockTime,
+          attemptsRemaining: 0,
+          error: `Account locked for ${API_CONFIG.lockoutMinutes} minutes after 5 failed attempts.`,
+        };
+      }
+      saveMockDb(db);
+      const remaining = API_CONFIG.maxLoginAttempts - acc.failedAttempts;
+      return {
+        ok: false,
+        attemptsRemaining: remaining,
+        error: `Invalid password. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining before 15-min lockout.`,
+      };
+    }
+
+    // Success
+    acc.failedAttempts = 0;
+    acc.lockedUntil = null;
+    acc.lastLoginAt = new Date().toISOString();
+    const currentDeviceId = `dev-${Date.now()}`;
+    acc.sessions = [
+      {
+        id: currentDeviceId,
+        deviceLabel: navigator.platform || 'Desktop Browser',
+        browser: navigator.userAgent.includes('Edg')
+          ? 'Microsoft Edge'
+          : navigator.userAgent.includes('Chrome')
+            ? 'Google Chrome'
+            : 'Web Browser',
+        ipAddress: '10.14.22.104',
+        lastActiveAt: acc.lastLoginAt,
+        isCurrent: true,
+      },
+      ...acc.sessions.map((s) => ({ ...s, isCurrent: false })).slice(0, 3),
+    ];
+    saveMockDb(db);
+
+    const payload: SavedSession = { userId: acc.id, loggedInAt: acc.lastLoginAt, rememberMe };
+    if (rememberMe) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      sessionStorage.removeItem(SESSION_KEY);
+    } else {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      localStorage.removeItem(SESSION_KEY);
+    }
+
+    setAccessToken(`mock-jwt-${acc.id}-${Date.now()}`);
+    const { password: _pw, failedAttempts: _fa, lockedUntil: _lu, sessions, ...publicUser } = acc;
+    set({ user: publicUser, sessions, isAuthenticated: true });
+    return {
+      ok: true,
+      mustResetPassword: publicUser.mustResetPassword,
+      role: publicUser.role,
+    };
+  },
+
+  logout: () => {
+    if (API_CONFIG.mode === 'api') {
+      void endpoints.auth.logout().catch(() => undefined);
+    }
+    setAccessToken(null);
+    localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+    set({ user: null, sessions: [], isAuthenticated: false });
+  },
+
+  resetPasswordFirstLogin: async (newPassword) => {
+    const current = get().user;
+    if (!current) return { ok: false, error: 'Not signed in.' };
+    if (newPassword.length < 8) return { ok: false, error: 'Password must be at least 8 characters.' };
+
+    await new Promise((r) => window.setTimeout(r, 250));
+    const db = loadMockDb();
+    const acc = db.accounts.find((a) => a.id === current.id);
+    if (!acc) return { ok: false, error: 'Account missing.' };
+    if (acc.password === newPassword) {
+      return { ok: false, error: 'New password must differ from your temporary password.' };
+    }
+    acc.password = newPassword;
+    acc.mustResetPassword = false;
+    db.auditLogs.unshift({
+      id: `aud-${Date.now()}`,
+      actorUserId: acc.id,
+      actorName: acc.name,
+      actorRole: acc.role,
+      action: 'FIRST_LOGIN_PASSWORD_RESET',
+      entityType: 'users',
+      entityId: acc.id,
+      reason: 'Completed mandatory temporary credential replacement.',
+      beforeJson: { mustResetPassword: true },
+      afterJson: { mustResetPassword: false },
+      ipAddress: '10.14.22.104',
+      createdAt: new Date().toISOString(),
+    });
+    saveMockDb(db);
+    set({ user: { ...current, mustResetPassword: false } });
+    return { ok: true };
+  },
+
+  requestPasswordOtp: async (identifier) => {
+    const clean = identifier.trim().toLowerCase();
+    await new Promise((r) => window.setTimeout(r, 280));
+    const db = loadMockDb();
+    const acc = db.accounts.find(
+      (a) => a.email.toLowerCase() === clean || a.loginId.toLowerCase() === clean,
+    );
+    if (!acc) {
+      return { ok: false, error: 'No department account matches this PRN / Employee ID or email.' };
+    }
+    const demoOtp = String(Math.floor(100000 + Math.random() * 900000));
+    set({ otpTarget: acc.email, demoOtpCode: demoOtp });
+    return { ok: true, demoOtp };
+  },
+
+  verifyOtpAndReset: async (identifier, otp, newPassword) => {
+    const expected = get().demoOtpCode;
+    if (!expected || otp.trim() !== expected) {
+      return { ok: false, error: 'Invalid OTP code. Check the 6-digit code generated above.' };
+    }
+    if (newPassword.length < 8) {
+      return { ok: false, error: 'Password must be at least 8 characters.' };
+    }
+    const db = loadMockDb();
+    const clean = identifier.trim().toLowerCase();
+    const acc = db.accounts.find(
+      (a) => a.email.toLowerCase() === clean || a.loginId.toLowerCase() === clean,
+    );
+    if (!acc) return { ok: false, error: 'Account not found.' };
+    acc.password = newPassword;
+    acc.failedAttempts = 0;
+    acc.lockedUntil = null;
+    acc.mustResetPassword = false;
+    db.auditLogs.unshift({
+      id: `aud-${Date.now()}`,
+      actorUserId: acc.id,
+      actorName: acc.name,
+      actorRole: acc.role,
+      action: 'OTP_PASSWORD_RESET',
+      entityType: 'users',
+      entityId: acc.id,
+      reason: 'Password reset via OTP verification (lockout cleared).',
+      beforeJson: { locked: true },
+      afterJson: { locked: false, passwordRotated: true },
+      ipAddress: '10.14.22.104',
+      createdAt: new Date().toISOString(),
+    });
+    saveMockDb(db);
+    set({ otpTarget: null, demoOtpCode: null });
+    return { ok: true };
+  },
+
+  revokeDeviceSession: (sessionId) => {
+    const user = get().user;
+    if (!user) return;
+    const db = loadMockDb();
+    const acc = db.accounts.find((a) => a.id === user.id);
+    if (!acc) return;
+    const target = acc.sessions.find((s) => s.id === sessionId);
+    acc.sessions = acc.sessions.filter((s) => s.id !== sessionId);
+    saveMockDb(db);
+    set({ sessions: acc.sessions });
+    if (target?.isCurrent) {
+      get().logout();
+    }
+  },
+
+  revokeAllOtherSessions: () => {
+    const user = get().user;
+    if (!user) return;
+    const db = loadMockDb();
+    const acc = db.accounts.find((a) => a.id === user.id);
+    if (!acc) return;
+    acc.sessions = acc.sessions.filter((s) => s.isCurrent);
+    saveMockDb(db);
+    set({ sessions: acc.sessions });
+  },
+
+  hasFlag: (flag) => {
+    const user = get().user;
+    if (!user) return false;
+    if (user.role === 'hod') return true;
+    return user.permissionFlags.includes(flag);
+  },
+}));
+
+registerUnauthorizedHandler(() => {
+  useAuthStore.getState().logout();
+});
