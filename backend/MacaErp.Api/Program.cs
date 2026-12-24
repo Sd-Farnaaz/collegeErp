@@ -1,11 +1,60 @@
+using System.Text;
+using FluentValidation;
+using MacaErp.Api.Middleware;
+using MacaErp.Api.Validators;
+using MacaErp.Core.Interfaces;
 using MacaErp.Infrastructure.Data;
+using MacaErp.Infrastructure.Security;
+using MacaErp.Infrastructure.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Standard RFC 7807 ProblemDetails for consistent API error responses
+// RFC 7807 ProblemDetails + FluentValidation
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
+builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
+
+// Security & Domain Services
+builder.Services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
+builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
+
+// JWT Authentication (15-min access token; strict issuer/audience/lifetime validation)
+var jwtKey = builder.Configuration["Jwt:SigningKey"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException("Jwt:SigningKey must be configured in production!");
+    jwtKey = JwtTokenService.DefaultDevKeyPlaceholder;
+    builder.Configuration["Jwt:SigningKey"] = jwtKey;
+}
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "maca-erp-api";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "maca-erp-web";
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(15),
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// Swagger / OpenAPI with Bearer JWT padlock
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -15,9 +64,28 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "Department of Computer Science & Applications (BCA & BCS) — Maulana Azad College, Aurangabad"
     });
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "Enter JWT access token: Bearer {token}",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            []
+        }
+    });
 });
 
-// Strict CORS allowlist (override via AllowedOrigins env var in production)
+// Strict CORS allowlist
 var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:5173", "http://127.0.0.1:5173"];
 
@@ -32,8 +100,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Neon PostgreSQL 16 (uses POOLED `-pooler` connection string for API runtime)
-// Registered gracefully if not yet configured so Swagger & /api/v1/health still start during initial setup.
+// Neon PostgreSQL 16 (POOLED `-pooler` string for runtime)
 var pooledConnection = builder.Configuration.GetConnectionString("NeonPooled");
 if (!string.IsNullOrWhiteSpace(pooledConnection))
 {
@@ -41,19 +108,19 @@ if (!string.IsNullOrWhiteSpace(pooledConnection))
     {
         options.UseNpgsql(pooledConnection, npgsql =>
         {
-            // Critical for Neon serverless: retries cleanly when DB wakes from Scale-to-Zero
             npgsql.EnableRetryOnFailure(maxRetryCount: 4, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null);
             npgsql.CommandTimeout(30);
         })
         .UseSnakeCaseNamingConvention();
     });
+    builder.Services.AddScoped<IAuditLogger, AuditLogger>();
 }
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
-// Keep Swagger disabled in production unless explicitly enabled
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableSwagger"))
 {
     app.UseSwagger();
@@ -64,6 +131,7 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableS
 }
 
 app.UseCors("MacaFrontend");
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

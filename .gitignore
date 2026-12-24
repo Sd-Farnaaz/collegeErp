@@ -20,3 +20,4 @@ TestResults/
 *.sqlite
 *.sql.gz
 *.gpg
+.neon
