@@ -1,0 +1,25 @@
+# Multi-stage Dockerfile for ASP.NET Core 8 Web API (Fly.io / Render)
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# Restore dependencies first for better layer caching
+COPY MacaErp.sln ./
+COPY MacaErp.Core/MacaErp.Core.csproj MacaErp.Core/
+COPY MacaErp.Infrastructure/MacaErp.Infrastructure.csproj MacaErp.Infrastructure/
+COPY MacaErp.Api/MacaErp.Api.csproj MacaErp.Api/
+COPY MacaErp.Tests/MacaErp.Tests.csproj MacaErp.Tests/
+RUN dotnet restore MacaErp.Api/MacaErp.Api.csproj
+
+# Copy source and publish
+COPY . .
+WORKDIR /src/MacaErp.Api
+RUN dotnet publish -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+EXPOSE 8080
+
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "MacaErp.Api.dll"]
