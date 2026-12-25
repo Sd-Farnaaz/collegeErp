@@ -17,9 +17,10 @@ RUN dotnet publish -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
-ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production
+ENV PORT=8080
 EXPOSE 8080
 
 COPY --from=build /app/publish .
-ENTRYPOINT ["dotnet", "MacaErp.Api.dll"]
+# Respect Render's dynamic $PORT env var (falls back to 8080)
+ENTRYPOINT ["sh", "-c", "exec dotnet MacaErp.Api.dll --urls http://0.0.0.0:${PORT:-8080}"]
