@@ -332,8 +332,6 @@ public class AttendanceController(IServiceProvider sp) : ControllerBase
         if (!req.Approve && string.IsNullOrWhiteSpace(req.HodRemarks))
             return BadRequest(new { title = "Remarks are mandatory when rejecting an edit request." });
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-
         var editReq = await db.AttendanceEditRequests
             .FirstOrDefaultAsync(r => r.Id == id && r.DepartmentId == deptId && r.Status == EditRequestStatus.Pending, ct);
         if (editReq is null) return NotFound();
@@ -356,8 +354,8 @@ public class AttendanceController(IServiceProvider sp) : ControllerBase
             }
         }
 
+        // Single SaveChangesAsync is atomic and compatible with NpgsqlRetryingExecutionStrategy
         await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
 
         await TryGetAudit()!.LogAsync(deptId.Value, userId, "hod",
             req.Approve ? "ATTENDANCE_EDIT_APPROVED" : "ATTENDANCE_EDIT_REJECTED",

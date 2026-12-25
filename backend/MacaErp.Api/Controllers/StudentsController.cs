@@ -99,7 +99,6 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
         }
 
         var tempPassword = TempPasswordGenerator.Generate();
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
 
         var user = new User
         {
@@ -150,8 +149,8 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
             CreatedBy = User.GetUserId()
         });
 
+        // Single SaveChangesAsync is atomic and compatible with NpgsqlRetryingExecutionStrategy
         await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
 
         await TryGetAudit()!.LogAsync(deptId.Value, User.GetUserId(), "hod", "STUDENT_CREATED", "student", student.Id,
             after: new { student.CollegePrn, student.FullName, user.Email, student.CohortId, student.Batch },
@@ -274,7 +273,6 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
         var credentials = new List<CreatedStudentCredential>();
         if (!dryRun && errors.Count == 0 && parsedRows.Count > 0)
         {
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
             foreach (var r in parsedRows)
             {
                 var tempPw = TempPasswordGenerator.Generate();
@@ -323,8 +321,8 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
 
                 credentials.Add(new(r.Prn, r.Email, tempPw));
             }
+            // Single SaveChangesAsync is atomic and compatible with NpgsqlRetryingExecutionStrategy
             await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
 
             await TryGetAudit()!.LogAsync(deptId.Value, User.GetUserId(), "hod", "STUDENTS_BULK_IMPORT", "student",
                 reason: $"Imported {parsedRows.Count} students via CSV", ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);

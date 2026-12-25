@@ -100,8 +100,6 @@ public class FacultyController(IServiceProvider sp, IPasswordHasher hasher) : Co
         var tempPassword = TempPasswordGenerator.Generate();
         var flags = req.PermissionFlags?.Select(p => p.Trim().ToLowerInvariant()).Distinct().ToArray() ?? [];
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-
         var user = new User
         {
             DepartmentId = deptId.Value,
@@ -133,8 +131,8 @@ public class FacultyController(IServiceProvider sp, IPasswordHasher hasher) : Co
             CreatedBy = User.GetUserId()
         };
         db.Faculty.Add(faculty);
+        // Single SaveChangesAsync is atomic and compatible with NpgsqlRetryingExecutionStrategy
         await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
 
         await TryGetAudit()!.LogAsync(deptId.Value, User.GetUserId(), "hod", "FACULTY_CREATED", "faculty", faculty.Id,
             after: new { faculty.EmployeeId, faculty.FullName, user.Email, faculty.PermissionFlags },
