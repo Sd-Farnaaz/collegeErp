@@ -3,7 +3,6 @@ import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { DarkGlassShell } from '@/components/layout/DarkGlassShell';
 import { LandingPage } from '@/pages/LandingPage';
-import { UpcomingModulePage } from '@/pages/UpcomingModulePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage';
 
@@ -16,6 +15,9 @@ const ActiveSessionsPage = lazy(() =>
 );
 const StudentDashboardPage = lazy(() =>
   import('@/features/student/StudentDashboardPage').then((m) => ({ default: m.StudentDashboardPage })),
+);
+const StudentAcademicsPage = lazy(() =>
+  import('@/features/student/StudentAcademicsPage').then((m) => ({ default: m.StudentAcademicsPage })),
 );
 const StudentTimetablePage = lazy(() =>
   import('@/features/student/StudentTimetablePage').then((m) => ({ default: m.StudentTimetablePage })),
@@ -175,7 +177,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['student', 'hod']}>
               <WithShell>
-                <UpcomingModulePage code="ST-04" title="My Academics & Syllabus" phase="Phase 2" summary="Enrolled BCA/BCS subjects, NEP category badges (Major/Minor/SEC/AEC/IKS/OJT), unit-wise syllabus completion & read-only semester history." />
+                <StudentAcademicsPage />
               </WithShell>
             </ProtectedRoute>
           }

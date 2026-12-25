@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { API_CONFIG } from '@/config/constants';
 import { registerUnauthorizedHandler, setAccessToken } from '@/services/apiClient';
 import { endpoints, mapBackendUser } from '@/services/endpoints';
+import { hydrateFromLiveApi } from '@/services/liveSync';
 import { loadMockDb, saveMockDb } from '@/services/mockDb';
 import type { ActiveDeviceSession, AuthUser, PermissionFlag, UserRole } from '@/types/erp';
 
@@ -90,6 +91,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const mappedUser = mapBackendUser(res.data.user);
         setAccessToken(res.data.accessToken);
         set({ user: mappedUser, isAuthenticated: true });
+        void hydrateFromLiveApi();
         return {
           ok: true,
           mustResetPassword: mappedUser.mustResetPassword,

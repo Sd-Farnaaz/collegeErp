@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { COLLEGE_INFO, ROLE_HOME } from '@/config/constants';
+import { COLLEGE_INFO, getDataMode, ROLE_HOME, setDataMode } from '@/config/constants';
+import { checkBackendHealth } from '@/services/liveSync';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, StatusPill, ThemeToggle } from '@/components/glass';
@@ -74,6 +75,33 @@ export function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [dataMode, setDataModeState] = useState<'mock' | 'api'>(() => getDataMode());
+  const [apiHealth, setApiHealth] = useState<'checking' | 'connected' | 'offline'>('checking');
+
+  useEffect(() => {
+    let active = true;
+    void checkBackendHealth().then((res) => {
+      if (!active) return;
+      setApiHealth(res.reachable && res.dbConnected ? 'connected' : 'offline');
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleDataMode = (next: 'mock' | 'api') => {
+    setDataMode(next);
+    setDataModeState(next);
+    setError('');
+    pushToast({
+      title: next === 'api' ? 'Switched to Live Render API' : 'Switched to Local Demo Mode',
+      description:
+        next === 'api'
+          ? 'Auth & academic data will call https://maca-erp-api.onrender.com/api/v1'
+          : 'Using instant local demo accounts and offline-safe mock store.',
+      variant: 'info',
+    });
+  };
 
   useEffect(() => {
     const status = getLockoutStatus(identifier);
@@ -215,6 +243,57 @@ export function LoginPage() {
               <p className="text-xs text-ivory-muted mt-2 leading-relaxed">
                 Department-only authentication resolved from your active enrolment. Students cannot self-register or pick arbitrary cohorts.
               </p>
+
+              {/* Live Render Backend Status & Mode Switcher */}
+              <div className="mt-5 rounded-xl p-3 bg-white/5 border border-gold/25 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-gold-soft">Backend API (Render + Neon)</span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 font-medium ${
+                      apiHealth === 'connected'
+                        ? 'text-emerald-400'
+                        : apiHealth === 'checking'
+                          ? 'text-gold-soft'
+                          : 'text-rose-400'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        apiHealth === 'connected'
+                          ? 'bg-emerald-400 animate-pulse'
+                          : apiHealth === 'checking'
+                            ? 'bg-gold animate-pulse'
+                            : 'bg-rose-400'
+                      }`}
+                    />
+                    {apiHealth === 'connected' ? 'DB Connected' : apiHealth === 'checking' ? 'Waking API…' : 'Offline'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleDataMode('mock')}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                      dataMode === 'mock'
+                        ? 'btn-burgundy text-[#F7EFE6] border border-[#C7A56A]/50'
+                        : 'bg-white/5 text-ivory-muted hover:text-ivory'
+                    }`}
+                  >
+                    Demo Accounts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleDataMode('api')}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                      dataMode === 'api'
+                        ? 'btn-burgundy text-[#F7EFE6] border border-[#C7A56A]/50'
+                        : 'bg-white/5 text-ivory-muted hover:text-ivory'
+                    }`}
+                  >
+                    Live Render API
+                  </button>
+                </div>
+              </div>
 
               {/* Quick Demo Account Selection */}
               <div className="mt-6">

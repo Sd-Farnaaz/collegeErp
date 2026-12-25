@@ -22,9 +22,31 @@ export const COLLEGE_INFO = {
   gateUrl: '/images/maca-gate.jpg',
 } as const;
 
+const RUNTIME_MODE_KEY = 'maca_erp_runtime_data_mode';
+
+export function getDataMode(): 'mock' | 'api' {
+  try {
+    const saved = localStorage.getItem(RUNTIME_MODE_KEY);
+    if (saved === 'api' || saved === 'mock') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return import.meta.env.VITE_DATA_MODE === 'api' ? 'api' : 'mock';
+}
+
+export function setDataMode(mode: 'mock' | 'api'): void {
+  try {
+    localStorage.setItem(RUNTIME_MODE_KEY, mode);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const API_CONFIG = {
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1',
-  mode: (import.meta.env.VITE_DATA_MODE === 'api' ? 'api' : 'mock') as 'mock' | 'api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://maca-erp-api.onrender.com/api/v1',
+  get mode(): 'mock' | 'api' {
+    return getDataMode();
+  },
   accessTokenTtlMin: 15,
   maxLoginAttempts: 5,
   lockoutMinutes: 15,
@@ -80,7 +102,7 @@ export interface NavItemConfig {
 export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
   student: [
     { id: 'ST-02', label: 'Dashboard', path: '/student/dashboard', phase: 'P1', built: true, iconKey: 'dashboard' },
-    { id: 'ST-04', label: 'Academics', path: '/student/academics', phase: 'P2', built: false, iconKey: 'book' },
+    { id: 'ST-04', label: 'Academics', path: '/student/academics', phase: 'P2', built: true, iconKey: 'book' },
     { id: 'ST-05', label: 'Timetable', path: '/student/timetable', phase: 'P2', built: true, iconKey: 'calendar' },
     { id: 'ST-06', label: 'Attendance', path: '/student/attendance', phase: 'P2', built: true, iconKey: 'clipboard' },
     { id: 'ST-08', label: 'Tasks & Journals', path: '/student/assignments', phase: 'P3', built: true, iconKey: 'fileCheck' },
