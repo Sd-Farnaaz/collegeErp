@@ -1,13 +1,15 @@
-import { endpoints, type BackendHealthDto } from '@/services/endpoints';
+import { endpoints, type BackendCohortDto, type BackendHealthDto } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
 import type { HolidayItem } from '@/services/phase2Types';
 import type { DayOfWeek, TimetableSlotItem } from '@/utils/timetableConflicts';
 import type {
   AcademicSessionRecord,
+  Division,
   FacultyRecord,
   NepCategory,
   PracticalBatch,
+  Programme,
   Semester,
   StudentRecord,
   SubjectAllocation,
@@ -15,6 +17,11 @@ import type {
 } from '@/types/erp';
 
 const DAY_NAMES: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+let cachedCohorts: BackendCohortDto[] = [];
+export function getCachedCohorts(): BackendCohortDto[] {
+  return cachedCohorts;
+}
 
 export async function checkBackendHealth(): Promise<{
   reachable: boolean;
@@ -34,8 +41,7 @@ export async function checkBackendHealth(): Promise<{
 }
 
 /**
- * Hydrates Zustand stores from live Render ASP.NET Core /api/v1/* endpoints
- * using Promise.allSettled so role-scoped endpoints never block Student/Faculty logins.
+ * Hydrates Zustand stores strictly from live Render ASP.NET Core /api/v1/* endpoints.
  */
 export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[] }> {
   if (!endpoints.isApiMode()) return { syncedCollections: [] };
@@ -43,6 +49,7 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
   const syncedCollections: string[] = [];
   const [
     sessionsRes,
+    cohortsRes,
     subjectsRes,
     facultyRes,
     studentsRes,
@@ -51,6 +58,7 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     slotsRes,
   ] = await Promise.allSettled([
     endpoints.structure.getSessions(),
+    endpoints.structure.getCohorts(),
     endpoints.structure.getSubjects(),
     endpoints.faculty.list(),
     endpoints.students.list(),
@@ -59,11 +67,18 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     endpoints.timetable.getSlots(),
   ]);
 
+  if (cohortsRes.status === 'fulfilled' && Array.isArray(cohortsRes.value.data)) {
+    cachedCohorts = cohortsRes.value.data;
+    syncedCollections.push('cohorts');
+  }
+
+  const cohortById = new Map(cachedCohorts.map((c) => [c.id, c]));
+
   const currentDb = useErpStore.getState().db;
   const nextDb = { ...currentDb };
   let dbChanged = false;
 
-  if (sessionsRes.status === 'fulfilled' && Array.isArray(sessionsRes.value.data) && sessionsRes.value.data.length > 0) {
+  if (sessionsRes.status === 'fulfilled' && Array.isArray(sessionsRes.value.data)) {
     const mapped: AcademicSessionRecord[] = sessionsRes.value.data.map((s) => ({
       id: s.id,
       label: s.sessionLabel,
@@ -77,7 +92,7 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     syncedCollections.push('sessions');
   }
 
-  if (subjectsRes.status === 'fulfilled' && Array.isArray(subjectsRes.value.data) && subjectsRes.value.data.length > 0) {
+  if (subjectsRes.status === 'fulfilled' && Array.isArray(subjectsRes.value.data)) {
     const mapped: SubjectRecord[] = subjectsRes.value.data.map((sub) => ({
       id: sub.id,
       code: sub.code,
@@ -97,14 +112,15 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     syncedCollections.push('subjects');
   }
 
-  if (facultyRes.status === 'fulfilled' && Array.isArray(facultyRes.value.data) && facultyRes.value.data.length > 0) {
-    const mapped: FacultyRecord[] = facultyRes.value.data.map((f) => ({
+  if (facultyRes.status === 'fulfilled' && Array.isArray(facultyRes.value.data)) {
+    const activeFaculty = facultyRes.value.data.filter((f) => f.status !== 'Relieved');
+    const mapped: FacultyRecord[] = activeFaculty.map((f) => ({
       id: f.id,
       employeeId: f.employeeId,
       name: f.fullName,
       email: f.email,
       designation: f.designation,
-      qualification: f.qualification || 'M.Sc. / MCA',
+      qualification: f.qualification || 'MCA / M.Sc. (CS)',
       specialization: f.specialization || 'Computer Science & Applications',
       maxWeeklyLoad: f.maxWeeklyLoad,
       permissionFlags: (f.permissionFlags || []) as FacultyRecord['permissionFlags'],
@@ -115,45 +131,51 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     syncedCollections.push('faculty');
   }
 
-  if (studentsRes.status === 'fulfilled' && Array.isArray(studentsRes.value.data) && studentsRes.value.data.length > 0) {
-    const mapped: StudentRecord[] = studentsRes.value.data.map((st) => ({
-      id: st.id,
-      prn: st.collegePrn,
-      rollNo: st.rollNo,
-      name: st.fullName,
-      email: st.email,
-      programme: 'BCA',
-      year: 'TY',
-      semester: 5,
-      division: 'A',
-      batch: (st.batch as StudentRecord['batch']) || 'P1',
-      admissionYear: String(st.admissionYear),
-      status: (st.status as StudentRecord['status']) || 'Active',
-      enrolledOn: new Date().toISOString().slice(0, 10),
-      sessionId: st.sessionId,
-      phone: st.phone || '',
-    }));
+  if (studentsRes.status === 'fulfilled' && Array.isArray(studentsRes.value.data)) {
+    const mapped: StudentRecord[] = studentsRes.value.data.map((st) => {
+      const cohort = cohortById.get(st.cohortId);
+      return {
+        id: st.id,
+        prn: st.collegePrn,
+        rollNo: st.rollNo,
+        name: st.fullName,
+        email: st.email,
+        programme: (cohort?.programmeCode ?? 'BCA') as Programme,
+        year: (cohort?.year ?? 'TY') as StudentRecord['year'],
+        semester: (cohort?.semester ?? 5) as Semester,
+        division: (cohort?.division ?? 'A') as Division,
+        batch: (st.batch as PracticalBatch) || 'P1',
+        admissionYear: String(st.admissionYear),
+        status: (st.status as StudentRecord['status']) || 'Active',
+        enrolledOn: new Date().toISOString().slice(0, 10),
+        sessionId: st.sessionId,
+        phone: st.phone || '',
+      };
+    });
     nextDb.students = mapped;
     dbChanged = true;
     syncedCollections.push('students');
   }
 
-  if (allocationsRes.status === 'fulfilled' && Array.isArray(allocationsRes.value.data) && allocationsRes.value.data.length > 0) {
-    const mapped: SubjectAllocation[] = allocationsRes.value.data.map((a) => ({
-      id: a.id,
-      sessionId: a.sessionId,
-      subjectId: a.subjectId,
-      programme: 'BCA',
-      year: 'TY',
-      semester: 5,
-      division: 'A',
-      batch: (a.batch && a.batch !== 'ALL' ? a.batch : undefined) as PracticalBatch | undefined,
-      theoryFacultyId: a.theoryFacultyId || a.labFacultyId || '',
-      labFacultyId: a.labFacultyId || undefined,
-      weeklyHours: a.weeklyHrs,
-      isCrossDeptOverride: Boolean(a.overrideNote),
-      updatedAt: new Date().toISOString(),
-    }));
+  if (allocationsRes.status === 'fulfilled' && Array.isArray(allocationsRes.value.data)) {
+    const mapped: SubjectAllocation[] = allocationsRes.value.data.map((a) => {
+      const cohort = cohortById.get(a.cohortId);
+      return {
+        id: a.id,
+        sessionId: a.sessionId,
+        subjectId: a.subjectId,
+        programme: (cohort?.programmeCode ?? 'BCA') as Programme,
+        year: (cohort?.year ?? 'TY') as SubjectAllocation['year'],
+        semester: (cohort?.semester ?? 5) as Semester,
+        division: (cohort?.division ?? 'A') as Division,
+        batch: (a.batch && a.batch !== 'ALL' ? a.batch : undefined) as PracticalBatch | undefined,
+        theoryFacultyId: a.theoryFacultyId || a.labFacultyId || '',
+        labFacultyId: a.labFacultyId || undefined,
+        weeklyHours: a.weeklyHrs,
+        isCrossDeptOverride: Boolean(a.overrideNote),
+        updatedAt: new Date().toISOString(),
+      };
+    });
     nextDb.allocations = mapped;
     dbChanged = true;
     syncedCollections.push('allocations');
@@ -165,7 +187,7 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
 
   const p2Patch: Partial<ReturnType<typeof usePhase2Store.getState>> = {};
 
-  if (holidaysRes.status === 'fulfilled' && Array.isArray(holidaysRes.value.data) && holidaysRes.value.data.length > 0) {
+  if (holidaysRes.status === 'fulfilled' && Array.isArray(holidaysRes.value.data)) {
     const mapped: HolidayItem[] = holidaysRes.value.data.map((h) => ({
       date: h.holidayDate,
       label: h.label,
@@ -175,34 +197,35 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     syncedCollections.push('holidays');
   }
 
-  if (slotsRes.status === 'fulfilled' && Array.isArray(slotsRes.value.data) && slotsRes.value.data.length > 0) {
+  if (slotsRes.status === 'fulfilled' && Array.isArray(slotsRes.value.data)) {
     const erpState = useErpStore.getState().db;
-    const mapped: TimetableSlotItem[] = slotsRes.value.data.map((sl) => {
-      const alloc = erpState.allocations.find((a) => a.id === sl.allocationId);
-      const sub = erpState.subjects.find((s) => s.id === alloc?.subjectId);
-      const facId = sl.sessionType === 'Practical' ? alloc?.labFacultyId : alloc?.theoryFacultyId;
-      const fac = erpState.faculty.find((f) => f.id === facId);
-      return {
-        id: sl.id,
-        day: DAY_NAMES[Math.max(0, Math.min(5, (sl.dayOfWeek || 1) - 1))],
-        startTime: sl.startTime.slice(0, 5),
-        endTime: sl.endTime.slice(0, 5),
-        subjectId: alloc?.subjectId || '',
-        subjectCode: sub?.code || 'SUB',
-        subjectName: sub?.name || 'Scheduled Course',
-        facultyId: facId || '',
-        facultyName: fac?.name || 'Department Faculty',
-        programme: alloc?.programme || 'BCA',
-        semester: alloc?.semester || 5,
-        division: alloc?.division || 'A',
-        batch: (sl.batch && sl.batch !== 'ALL' ? sl.batch : undefined) as TimetableSlotItem['batch'],
-        sessionType: sl.sessionType,
-        room: sl.roomCode,
-        status: sl.isCancelled ? 'Cancelled' : 'Scheduled',
-        cancelReason: sl.cancelReason ?? undefined,
-        isPublished: sl.isPublished ?? true,
-      };
-    });
+    const mapped: TimetableSlotItem[] = slotsRes.value.data
+      .filter((sl) => !sl.isCancelled)
+      .map((sl) => {
+        const alloc = erpState.allocations.find((a) => a.id === sl.allocationId);
+        const sub = erpState.subjects.find((s) => s.id === alloc?.subjectId);
+        const facId = sl.sessionType === 'Practical' ? alloc?.labFacultyId : alloc?.theoryFacultyId;
+        const fac = erpState.faculty.find((f) => f.id === facId);
+        return {
+          id: sl.id,
+          day: DAY_NAMES[Math.max(0, Math.min(5, (sl.dayOfWeek || 1) - 1))],
+          startTime: sl.startTime.slice(0, 5),
+          endTime: sl.endTime.slice(0, 5),
+          subjectId: alloc?.subjectId || '',
+          subjectCode: sub?.code || 'SUB',
+          subjectName: sub?.name || 'Scheduled Course',
+          facultyId: facId || '',
+          facultyName: fac?.name || 'Department Faculty',
+          programme: alloc?.programme || 'BCA',
+          semester: alloc?.semester || 5,
+          division: alloc?.division || 'A',
+          batch: (sl.batch && sl.batch !== 'ALL' ? sl.batch : undefined) as TimetableSlotItem['batch'],
+          sessionType: sl.sessionType,
+          room: sl.roomCode,
+          status: 'Scheduled',
+          isPublished: sl.isPublished ?? true,
+        };
+      });
     p2Patch.timetable = mapped;
     syncedCollections.push('timetable');
   }

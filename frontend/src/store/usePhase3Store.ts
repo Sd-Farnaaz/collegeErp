@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { API_CONFIG } from '@/config/constants';
 
 export type PedagogyTag = 'Board' | 'PPT' | 'Lab' | 'Live Demo' | 'Case Study';
 export type AssignmentKind = 'Assignment' | 'Practical' | 'Lab Journal';
@@ -279,12 +280,20 @@ function persist(s: Pick<Phase3State, 'teachingPlan' | 'assignments' | 'submissi
   }
 }
 
-const saved = loadSaved();
+const isApi = API_CONFIG.mode === 'api';
+if (isApi) {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+const saved = isApi ? {} : loadSaved();
 
 export const usePhase3Store = create<Phase3State>((set, get) => ({
-  teachingPlan: saved.teachingPlan?.length ? saved.teachingPlan : INITIAL_TEACHING_PLAN,
-  assignments: saved.assignments?.length ? saved.assignments : INITIAL_ASSIGNMENTS,
-  submissions: saved.submissions?.length ? saved.submissions : INITIAL_SUBMISSIONS,
+  teachingPlan: isApi ? [] : saved.teachingPlan?.length ? saved.teachingPlan : INITIAL_TEACHING_PLAN,
+  assignments: isApi ? [] : saved.assignments?.length ? saved.assignments : INITIAL_ASSIGNMENTS,
+  submissions: isApi ? [] : saved.submissions?.length ? saved.submissions : INITIAL_SUBMISSIONS,
 
   incrementUnitHours: (unitId, delta = 1) => {
     const next = get().teachingPlan.map((u) =>

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { API_CONFIG } from '@/config/constants';
 import { endpoints } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
 import { formatLockCountdown, type AttendanceMark } from '@/utils/attendanceMath';
@@ -201,7 +202,15 @@ function persistState(s: Pick<Phase2State, 'timetable' | 'sessions' | 'holidays'
   }
 }
 
-const saved = loadSaved();
+const isApi = API_CONFIG.mode === 'api';
+if (isApi) {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+const saved = isApi ? {} : loadSaved();
 
 const DAY_INDEX: Record<TimetableSlotItem['day'], number> = {
   Monday: 1,
@@ -217,10 +226,10 @@ function toApiAttendanceStatus(mark: AttendanceMark): 'Present' | 'Absent' | 'Du
 }
 
 export const usePhase2Store = create<Phase2State>((set, get) => ({
-  timetable: saved.timetable && saved.timetable.length ? saved.timetable : INITIAL_TIMETABLE,
-  sessions: saved.sessions && saved.sessions.length ? saved.sessions : INITIAL_SESSIONS,
-  holidays: saved.holidays && saved.holidays.length ? saved.holidays : INITIAL_HOLIDAYS,
-  subjectHealth: saved.subjectHealth && saved.subjectHealth.length ? saved.subjectHealth : INITIAL_SUBJECT_HEALTH,
+  timetable: isApi ? [] : saved.timetable && saved.timetable.length ? saved.timetable : INITIAL_TIMETABLE,
+  sessions: isApi ? [] : saved.sessions && saved.sessions.length ? saved.sessions : INITIAL_SESSIONS,
+  holidays: isApi ? [] : saved.holidays && saved.holidays.length ? saved.holidays : INITIAL_HOLIDAYS,
+  subjectHealth: isApi ? [] : saved.subjectHealth && saved.subjectHealth.length ? saved.subjectHealth : INITIAL_SUBJECT_HEALTH,
   postLockRequests: saved.postLockRequests || [],
 
   addTimetableSlot: (slot) => {

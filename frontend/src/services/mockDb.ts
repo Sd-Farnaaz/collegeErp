@@ -1,4 +1,4 @@
-import { COLLEGE_INFO } from '@/config/constants';
+import { API_CONFIG, COLLEGE_INFO } from '@/config/constants';
 import type {
   AcademicSessionRecord,
   AuditLogEntry,
@@ -415,7 +415,32 @@ export function createSeedDatabase(): MockDatabase {
   };
 }
 
+export function createEmptyLiveDatabase(): MockDatabase {
+  return {
+    version: 2,
+    sessions: [],
+    accounts: [],
+    students: [],
+    enrolments: [],
+    faculty: [],
+    subjects: [],
+    allocations: [],
+    previousAllocations: [],
+    auditLogs: [],
+    publicNotices: [],
+    verifications: {},
+  };
+}
+
 export function loadMockDb(): MockDatabase {
+  if (API_CONFIG.mode === 'api') {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    return createEmptyLiveDatabase();
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {

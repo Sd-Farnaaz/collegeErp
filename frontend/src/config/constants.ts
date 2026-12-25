@@ -110,7 +110,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
   ],
   hod: [
     { id: 'HD-01', label: 'Command Centre', path: '/hod/dashboard', phase: 'P2', built: true, iconKey: 'dashboard' },
-    { id: 'HD-03', label: 'CSV Import & Rollover', path: '/hod/onboarding', phase: 'P1', built: true, iconKey: 'upload' },
+    { id: 'HD-03', label: 'Teachers & Students', path: '/hod/onboarding', phase: 'P1', built: true, iconKey: 'upload' },
     { id: 'HD-05', label: 'Subject Allocation', path: '/hod/allocation', phase: 'P1', built: true, iconKey: 'gitBranch' },
     { id: 'HD-06', label: 'Master Timetable', path: '/hod/timetable', phase: 'P2', built: true, iconKey: 'grid' },
     { id: 'HD-08', label: 'Approval Queue', path: '/hod/approvals', phase: 'P4', built: true, iconKey: 'checkSquare' },
