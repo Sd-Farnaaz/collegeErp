@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useErpStore } from '@/store/useErpStore';
 import { PHASE2_ROSTER, usePhase2Store } from '@/store/usePhase2Store';
 import { useToastStore } from '@/store/useToastStore';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
@@ -29,6 +30,7 @@ import { cn } from '@/utils/cn';
  */
 export function StaffAttendancePage() {
   const user = useAuthStore((s) => s.user);
+  const dbStudents = useErpStore((s) => s.db.students);
   const { sessions, submitAttendanceSession } = usePhase2Store();
   const pushToast = useToastStore((s) => s.pushToast);
   const online = useOnlineStatus();
@@ -45,18 +47,38 @@ export function StaffAttendancePage() {
   const [submitting, setSubmitting] = useState(false);
 
   const roster = useMemo(() => {
-    return PHASE2_ROSTER.filter((s) => (batch === 'ALL' ? true : s.batch === batch));
-  }, [batch]);
+    const source =
+      dbStudents.length > 0
+        ? dbStudents.map((st) => ({
+            id: st.id,
+            rollNo: st.rollNo,
+            prn: st.prn,
+            name: st.name,
+            programme: st.programme,
+            semester: (st.semester === 1 || st.semester === 3 ? st.semester : 5) as 1 | 3 | 5,
+            division: st.division,
+            batch: st.batch,
+            defaultDlLocked: false,
+          }))
+        : PHASE2_ROSTER;
+    return source.filter((s) => (batch === 'ALL' ? true : s.batch === batch));
+  }, [dbStudents, batch]);
 
   const draftKey = `draft_${subjectCode}_${batch}`;
 
-  const [entries, setEntries] = useState<Record<string, AttendanceMark>>(() => {
-    const initial: Record<string, AttendanceMark> = {};
-    for (const s of PHASE2_ROSTER) {
-      initial[s.id] = s.defaultDlLocked ? 'Duty Leave' : s.id === 'r-304' || s.id === 'r-311' ? 'Absent' : 'Present';
-    }
-    return initial;
-  });
+  const [entries, setEntries] = useState<Record<string, AttendanceMark>>({});
+
+  useEffect(() => {
+    setEntries((prev) => {
+      const next = { ...prev };
+      for (const s of roster) {
+        if (!next[s.id]) {
+          next[s.id] = s.defaultDlLocked ? 'Duty Leave' : 'Present';
+        }
+      }
+      return next;
+    });
+  }, [roster]);
 
   // Load any saved IndexedDB draft when subject/batch changes
   useEffect(() => {

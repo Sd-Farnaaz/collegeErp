@@ -288,6 +288,13 @@ interface Phase4State {
   leaves: StaffLeaveItem[];
   approvals: ApprovalItem[];
   addLleQuestion: (assessmentId: string, q: Omit<LleQuestion, 'id'>) => void;
+  bulkAddLleQuestions: (assessmentId: string, questions: Omit<LleQuestion, 'id'>[]) => void;
+  createLleAssessment: (payload: {
+    title: string;
+    subjectCode: string;
+    durationMinutes: number;
+    closeAt: string;
+  }) => LleAssessment;
   togglePublishLle: (assessmentId: string) => void;
   submitLleAttempt: (attempt: Omit<LleAttempt, 'id' | 'submittedAt'>) => void;
   gradeLleAttempt: (attemptId: string, manualScore: number) => void;
@@ -329,9 +336,45 @@ const saved = isApi ? {} : loadSaved();
 export const usePhase4Store = create<Phase4State>((set, get) => ({
   assessments: isApi ? [] : saved.assessments?.length ? saved.assessments : INITIAL_LLE,
   attempts: isApi ? [] : saved.attempts?.length ? saved.attempts : INITIAL_ATTEMPTS,
-  labPcs: isApi ? [] : saved.labPcs?.length ? saved.labPcs : INITIAL_LAB_PCS,
+  labPcs: saved.labPcs?.length ? saved.labPcs : INITIAL_LAB_PCS,
   leaves: isApi ? [] : saved.leaves?.length ? saved.leaves : INITIAL_LEAVES,
   approvals: isApi ? [] : saved.approvals?.length ? saved.approvals : INITIAL_APPROVALS,
+
+  createLleAssessment: (payload) => {
+    const created: LleAssessment = {
+      id: `lle-${Date.now()}`,
+      subjectCode: payload.subjectCode,
+      title: payload.title,
+      durationMinutes: payload.durationMinutes,
+      totalMarks: 0,
+      closeAt: payload.closeAt,
+      resultsPublished: false,
+      negativeMarkPct: 0,
+      shuffleQuestions: false,
+      questions: [],
+    };
+    const next = [created, ...get().assessments];
+    set({ assessments: next });
+    const s = get();
+    persist({ assessments: next, attempts: s.attempts, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
+    return created;
+  },
+
+  bulkAddLleQuestions: (assessmentId, questions) => {
+    const next = get().assessments.map((a) => {
+      if (a.id !== assessmentId) return a;
+      const created = questions.map((q, idx) => ({ ...q, id: `q-${Date.now()}-${idx}` }));
+      const addedMarks = created.reduce((sum, q) => sum + q.marks, 0);
+      return {
+        ...a,
+        totalMarks: a.totalMarks + addedMarks,
+        questions: [...a.questions, ...created],
+      };
+    });
+    set({ assessments: next });
+    const s = get();
+    persist({ assessments: next, attempts: s.attempts, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
+  },
 
   addLleQuestion: (assessmentId, q) => {
     const next = get().assessments.map((a) => {

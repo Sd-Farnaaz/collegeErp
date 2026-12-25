@@ -13,7 +13,7 @@ import { usePhase4Store } from '@/store/usePhase4Store';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getLleDraft, saveLleDraft } from '@/services/offlineDb';
 import { useToastStore } from '@/store/useToastStore';
-import { GlassButton, GlassCard, StatusPill } from '@/components/glass';
+import { EmptyState, GlassButton, GlassCard, StatusPill } from '@/components/glass';
 import { cn } from '@/utils/cn';
 
 /**
@@ -29,11 +29,13 @@ export function StudentLlePage() {
 
   const assessment = assessments[0];
   const studentId = user?.id || 'usr-student-1';
-  const existingAttempt = attempts.find((a) => a.assessmentId === assessment.id && a.studentId === studentId);
+  const existingAttempt = assessment
+    ? attempts.find((a) => a.assessmentId === assessment.id && a.studentId === studentId)
+    : undefined;
 
   const [started, setStarted] = useState(false);
   const [deadlineMs, setDeadlineMs] = useState<number>(0);
-  const [remainingSec, setRemainingSec] = useState<number>(assessment.durationMinutes * 60);
+  const [remainingSec, setRemainingSec] = useState<number>((assessment?.durationMinutes ?? 20) * 60);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | number | number[]>>({});
   const [flagged, setFlagged] = useState<string[]>([]);
@@ -41,10 +43,11 @@ export function StudentLlePage() {
   const answersRef = useRef(answers);
   answersRef.current = answers;
 
-  const draftKey = `${assessment.id}_${studentId}`;
+  const draftKey = `${assessment?.id ?? 'none'}_${studentId}`;
 
   // Load any saved IndexedDB recovery draft
   useEffect(() => {
+    if (!assessment) return;
     void getLleDraft(draftKey).then((d) => {
       if (d) {
         setAnswers(d.answers);
@@ -52,9 +55,10 @@ export function StudentLlePage() {
         setLastSaved(new Date(d.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       }
     });
-  }, [draftKey]);
+  }, [draftKey, assessment]);
 
   const computeAutoScore = (ans: Record<string, string | number | number[]>) => {
+    if (!assessment) return 0;
     let score = 0;
     for (const q of assessment.questions) {
       if (q.type === 'MCQ' || q.type === 'TF') {
@@ -69,11 +73,12 @@ export function StudentLlePage() {
   };
 
   const handleFinalSubmit = (auto = false) => {
+    if (!assessment) return;
     const autoScore = computeAutoScore(answersRef.current);
     submitLleAttempt({
       assessmentId: assessment.id,
       studentId,
-      studentName: user?.name || 'Aadil Khan',
+      studentName: user?.name || 'Student',
       answers: answersRef.current,
       autoScore,
       manualScore: 0,
@@ -105,7 +110,7 @@ export function StudentLlePage() {
 
   // 15-second auto-save to IndexedDB
   useEffect(() => {
-    if (!started) return;
+    if (!started || !assessment) return;
     const id = window.setInterval(() => {
       const ts = new Date().toISOString();
       void saveLleDraft({
@@ -120,12 +125,13 @@ export function StudentLlePage() {
       });
     }, 15000);
     return () => window.clearInterval(id);
-  }, [started, draftKey, assessment.id, studentId, flagged]);
+  }, [started, draftKey, assessment, studentId, flagged]);
 
   const startExam = () => {
+    if (!assessment) return;
     const closeMs = new Date(assessment.closeAt).getTime();
     const durDeadline = Date.now() + assessment.durationMinutes * 60 * 1000;
-    setDeadlineMs(Math.min(closeMs, durDeadline));
+    setDeadlineMs(Number.isFinite(closeMs) && closeMs > Date.now() ? Math.min(closeMs, durDeadline) : durDeadline);
     setStarted(true);
   };
 
@@ -139,17 +145,29 @@ export function StudentLlePage() {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const currentQ = assessment.questions[currentIdx];
+  const currentQ = assessment?.questions[currentIdx];
   const answeredCount = useMemo(
     () =>
-      assessment.questions.filter((q) => {
+      (assessment?.questions ?? []).filter((q) => {
         const val = answers[q.id];
         if (val === undefined || val === '') return false;
         if (Array.isArray(val)) return val.length > 0;
         return true;
       }).length,
-    [assessment.questions, answers],
+    [assessment, answers],
   );
+
+  if (!assessment) {
+    return (
+      <GlassCard className="p-8">
+        <EmptyState
+          icon={<Clock className="w-9 h-9" />}
+          title="No Active LLE Assessments"
+          description="When your faculty creates and publishes a 25-question LLE test, it will appear here."
+        />
+      </GlassCard>
+    );
+  }
 
   // Completed View
   if (existingAttempt && !started) {
