@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { endpoints } from '@/services/endpoints';
+import { useErpStore } from '@/store/useErpStore';
 import { formatLockCountdown, type AttendanceMark } from '@/utils/attendanceMath';
 import type { TimetableSlotItem } from '@/utils/timetableConflicts';
 import type { AttendanceSessionRecord, HolidayItem, PostLockEditRequest } from '@/services/phase2Types';
@@ -201,6 +203,19 @@ function persistState(s: Pick<Phase2State, 'timetable' | 'sessions' | 'holidays'
 
 const saved = loadSaved();
 
+const DAY_INDEX: Record<TimetableSlotItem['day'], number> = {
+  Monday: 1,
+  Tuesday: 2,
+  Wednesday: 3,
+  Thursday: 4,
+  Friday: 5,
+  Saturday: 6,
+};
+
+function toApiAttendanceStatus(mark: AttendanceMark): 'Present' | 'Absent' | 'DutyLeave' | 'Excused' {
+  return mark === 'Duty Leave' ? 'DutyLeave' : mark;
+}
+
 export const usePhase2Store = create<Phase2State>((set, get) => ({
   timetable: saved.timetable && saved.timetable.length ? saved.timetable : INITIAL_TIMETABLE,
   sessions: saved.sessions && saved.sessions.length ? saved.sessions : INITIAL_SESSIONS,
@@ -223,6 +238,31 @@ export const usePhase2Store = create<Phase2State>((set, get) => ({
       subjectHealth: s.subjectHealth,
       postLockRequests: s.postLockRequests,
     });
+
+    if (endpoints.isApiMode()) {
+      const erp = useErpStore.getState().db;
+      const activeSession = erp.sessions.find((x) => x.isActive) || erp.sessions[0];
+      const matchingAlloc = erp.allocations.find((a) => a.subjectId === slot.subjectId);
+      if (activeSession && matchingAlloc) {
+        void endpoints.timetable
+          .createSlot({
+            sessionId: activeSession.id,
+            allocationId: matchingAlloc.id,
+            dayOfWeek: DAY_INDEX[slot.day] ?? 1,
+            startTime: slot.startTime.length === 5 ? `${slot.startTime}:00` : slot.startTime,
+            endTime: slot.endTime.length === 5 ? `${slot.endTime}:00` : slot.endTime,
+            roomCode: slot.room,
+            sessionType: slot.sessionType,
+            batch: slot.batch ?? null,
+            effectiveFrom: activeSession.startDate,
+            effectiveTo: activeSession.endDate,
+            onlineUrl: slot.onlineUrl ?? null,
+            confirmSoftWarnings: true,
+          })
+          .catch(() => undefined);
+      }
+    }
+
     return created;
   },
 
@@ -237,6 +277,9 @@ export const usePhase2Store = create<Phase2State>((set, get) => ({
       subjectHealth: s.subjectHealth,
       postLockRequests: s.postLockRequests,
     });
+    if (endpoints.isApiMode()) {
+      void endpoints.timetable.cancelSlot(id, 'Removed from HOD Timetable Builder').catch(() => undefined);
+    }
   },
 
   publishAllTimetable: () => {
@@ -251,6 +294,11 @@ export const usePhase2Store = create<Phase2State>((set, get) => ({
       subjectHealth: s.subjectHealth,
       postLockRequests: s.postLockRequests,
     });
+    if (endpoints.isApiMode()) {
+      const erp = useErpStore.getState().db;
+      const activeSession = erp.sessions.find((x) => x.isActive) || erp.sessions[0];
+      void endpoints.timetable.publish(activeSession?.id).catch(() => undefined);
+    }
     return drafts;
   },
 
@@ -271,6 +319,21 @@ export const usePhase2Store = create<Phase2State>((set, get) => ({
       subjectHealth: s.subjectHealth,
       postLockRequests: s.postLockRequests,
     });
+    if (endpoints.isApiMode()) {
+      void endpoints.attendance
+        .markSession({
+          slotId: record.slotId,
+          sessionDate: record.date,
+          source: 'Regular',
+          unitNo: record.unitNumber,
+          topicCovered: record.topicCovered,
+          entries: Object.entries(record.entries).map(([studentId, mark]) => ({
+            studentId,
+            status: toApiAttendanceStatus(mark),
+          })),
+        })
+        .catch(() => undefined);
+    }
     return created;
   },
 
@@ -307,6 +370,15 @@ export const usePhase2Store = create<Phase2State>((set, get) => ({
         subjectHealth: state.subjectHealth,
         postLockRequests: nextReqs,
       });
+      if (endpoints.isApiMode()) {
+        void endpoints.attendance
+          .createEditRequest(sessionId, {
+            studentId,
+            newStatus: toApiAttendanceStatus(newStatus),
+            reason,
+          })
+          .catch(() => undefined);
+      }
       return { mode: 'post_lock_request' };
     }
 
@@ -336,6 +408,15 @@ export const usePhase2Store = create<Phase2State>((set, get) => ({
       subjectHealth: state.subjectHealth,
       postLockRequests: state.postLockRequests,
     });
+    if (endpoints.isApiMode()) {
+      void endpoints.attendance
+        .editEntry(sessionId, {
+          studentId,
+          newStatus: toApiAttendanceStatus(newStatus),
+          reason,
+        })
+        .catch(() => undefined);
+    }
     return { mode: 'direct' };
   },
 }));

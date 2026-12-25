@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { endpoints } from '@/services/endpoints';
+import { hydrateFromLiveApi } from '@/services/liveSync';
 import { loadMockDb, resetMockDb, saveMockDb, type MockDatabase } from '@/services/mockDb';
 import type {
   AcademicYear,
@@ -273,6 +275,31 @@ export const useErpStore = create<ErpState>((set, get) => ({
 
     saveMockDb(db);
     set({ db });
+
+    if (endpoints.isApiMode()) {
+      void endpoints.structure
+        .getCohorts(payload.programme)
+        .then((res) => {
+          const cohort = res.data.find(
+            (c) => c.year === payload.year && c.semester === payload.semester && c.division === payload.division,
+          ) ?? res.data[0];
+          if (!cohort) return;
+          return endpoints.allocations
+            .create({
+              sessionId: activeSession.id,
+              subjectId: payload.subjectId,
+              cohortId: cohort.id,
+              batch: payload.batch ?? null,
+              theoryFacultyId: payload.theoryFacultyId || null,
+              labFacultyId: payload.labFacultyId || null,
+              weeklyHrs: payload.weeklyHours,
+              overrideNote: payload.overrideNote ?? null,
+            })
+            .then(() => hydrateFromLiveApi());
+        })
+        .catch(() => undefined);
+    }
+
     return record;
   },
 
@@ -281,6 +308,10 @@ export const useErpStore = create<ErpState>((set, get) => ({
     const target = db.allocations.find((a) => a.id === allocationId);
     if (!target) return;
     db.allocations = db.allocations.filter((a) => a.id !== allocationId);
+
+    if (endpoints.isApiMode()) {
+      void endpoints.allocations.remove(allocationId).catch(() => undefined);
+    }
 
     appendAudit(db, {
       actorUserId: actor.id,

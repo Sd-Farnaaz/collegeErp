@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock, Layers, XCircle } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
 import { usePhase4Store, type ApprovalItem, type ApprovalKind } from '@/store/usePhase4Store';
 import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, GlassModal, KpiTile, StatusPill } from '@/components/glass';
@@ -18,6 +19,37 @@ export function HodApprovalsPage() {
   const [slaFilter, setSlaFilter] = useState<'ALL' | 'OVERDUE'>('ALL');
   const [rejectTarget, setRejectTarget] = useState<ApprovalItem | null>(null);
   const [remarks, setRemarks] = useState('');
+
+  useEffect(() => {
+    if (!endpoints.isApiMode()) return;
+    void endpoints.attendance
+      .getEditRequests()
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        if (list.length === 0) return;
+        const mapped: ApprovalItem[] = list.map((r: Record<string, unknown>) => ({
+          id: String(r.id),
+          kind: 'Post-Lock Edit',
+          refId: `ATT-${String(r.id).slice(0, 6).toUpperCase()}`,
+          title: `Post-Lock Attendance Edit (${String(r.newStatus ?? 'Updated')})`,
+          requester: String(r.requestedByName ?? r.requestedBy ?? 'Faculty'),
+          summary: String(r.reason ?? 'Post-48h attendance correction'),
+          slaHours: 48,
+          status: r.status === 'Approved' ? 'Approved' : r.status === 'Rejected' ? 'Rejected' : 'Pending',
+          beforeDiff: { status: String(r.previousStatus ?? 'Absent') },
+          afterDiff: { status: String(r.newStatus ?? 'Present') },
+          remarks: r.hodRemarks ? String(r.hodRemarks) : undefined,
+          createdAt: String(r.createdAt ?? new Date().toISOString()),
+        }));
+        usePhase4Store.setState((s) => ({
+          approvals: [
+            ...mapped,
+            ...s.approvals.filter((a) => a.kind !== 'Post-Lock Edit'),
+          ],
+        }));
+      })
+      .catch(() => undefined);
+  }, []);
 
   const filtered = useMemo(
     () =>
@@ -39,6 +71,11 @@ export function HodApprovalsPage() {
       return;
     }
     decideApproval(rejectTarget.id, 'Rejected', remarks.trim());
+    if (endpoints.isApiMode() && rejectTarget.kind === 'Post-Lock Edit') {
+      void endpoints.attendance
+        .reviewEditRequest(rejectTarget.id, { approve: false, hodRemarks: remarks.trim() })
+        .catch(() => undefined);
+    }
     setRejectTarget(null);
     setRemarks('');
     pushToast({ title: 'Rejected & Audited', variant: 'info' });
@@ -166,6 +203,11 @@ export function HodApprovalsPage() {
                   icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                   onClick={() => {
                     decideApproval(item.id, 'Approved', 'Approved by HOD.');
+                    if (endpoints.isApiMode() && item.kind === 'Post-Lock Edit') {
+                      void endpoints.attendance
+                        .reviewEditRequest(item.id, { approve: true, hodRemarks: 'Approved by HOD.' })
+                        .catch(() => undefined);
+                    }
                     pushToast({ title: `Approved ${item.refId}`, description: 'Atomic side-effect & audit diff logged.', variant: 'success' });
                   }}
                 >
