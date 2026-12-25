@@ -1,0 +1,141 @@
+using System.Text;
+using FluentValidation;
+using MacaErp.Api.Middleware;
+using MacaErp.Api.Validators;
+using MacaErp.Core.Interfaces;
+using MacaErp.Infrastructure.Data;
+using MacaErp.Infrastructure.Security;
+using MacaErp.Infrastructure.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// RFC 7807 ProblemDetails + FluentValidation
+builder.Services.AddProblemDetails();
+builder.Services.AddControllers();
+builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
+
+// Security & Domain Services
+builder.Services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
+builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
+
+// JWT Authentication (15-min access token; strict issuer/audience/lifetime validation)
+var jwtKey = builder.Configuration["Jwt:SigningKey"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException("Jwt:SigningKey must be configured in production!");
+    jwtKey = JwtTokenService.DefaultDevKeyPlaceholder;
+    builder.Configuration["Jwt:SigningKey"] = jwtKey;
+}
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "maca-erp-api";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "maca-erp-web";
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(15),
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// Swagger / OpenAPI with Bearer JWT padlock
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new()
+    {
+        Title = "MACA ERP API",
+        Version = "v1",
+        Description = "Department of Computer Science & Applications (BCA & BCS) — Maulana Azad College, Aurangabad"
+    });
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "Enter JWT access token: Bearer {token}",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            []
+        }
+    });
+});
+
+// Strict CORS allowlist
+var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:5173", "http://127.0.0.1:5173"];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("MacaFrontend", policy =>
+    {
+        policy.WithOrigins(allowedOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
+// Neon PostgreSQL 16 (POOLED `-pooler` string for runtime; accepts URI or Npgsql format)
+var pooledConnection = ConnectionStringNormalizer.Normalize(
+    builder.Configuration.GetConnectionString("NeonPooled") ?? string.Empty);
+if (!string.IsNullOrWhiteSpace(pooledConnection))
+{
+    builder.Services.AddDbContext<MacaDbContext>(options =>
+    {
+        options.UseNpgsql(pooledConnection, npgsql =>
+        {
+            npgsql.EnableRetryOnFailure(maxRetryCount: 4, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null);
+            npgsql.CommandTimeout(30);
+        })
+        .UseSnakeCaseNamingConvention();
+    });
+    builder.Services.AddScoped<IAuditLogger, AuditLogger>();
+}
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableSwagger"))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "MACA ERP API v1");
+    });
+}
+
+app.UseCors("MacaFrontend");
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+
+public partial class Program;

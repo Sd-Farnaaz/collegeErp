@@ -1,0 +1,32 @@
+# Render Blueprint (₹0 Free Tier) for MACA ERP ASP.NET Core 8 API
+# Connects to the Neon PostgreSQL `staging` branch (shared by Farnaaz, Rumana & Aahiya).
+services:
+  - type: web
+    name: maca-erp-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: farnaaz
+    rootDir: backend
+    dockerfilePath: Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: EnableSwagger
+        value: "true"
+      - key: Jwt__Issuer
+        value: maca-erp-api
+      - key: Jwt__Audience
+        value: maca-erp-web
+      - key: Jwt__AccessTokenMinutes
+        value: "15"
+      - key: Jwt__SigningKey
+        generateValue: true
+      - key: ConnectionStrings__NeonPooled
+        sync: false
+      - key: AllowedOrigins__0
+        value: http://localhost:5173
+      - key: AllowedOrigins__1
+        value: http://127.0.0.1:5173
