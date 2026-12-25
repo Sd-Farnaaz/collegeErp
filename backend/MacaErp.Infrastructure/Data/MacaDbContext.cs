@@ -5,10 +5,12 @@ namespace MacaErp.Infrastructure.Data;
 
 /// <summary>
 /// Primary EF Core 8 DbContext for MACA ERP (Neon PostgreSQL 16).
-/// Module 1 includes: Institutional Scope, Calendar, Users, Refresh Tokens &amp; Immutable Audit Logs.
+/// Module 1: Scope, Calendar, Users, Refresh Tokens, Immutable Audit Logs.
+/// Module 2: Subjects, Faculty, Students, Student Enrolments, Subject Allocations.
 /// </summary>
 public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(options)
 {
+    // Module 1
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<AcademicSession> AcademicSessions => Set<AcademicSession>();
     public DbSet<Cohort> Cohorts => Set<Cohort>();
@@ -16,6 +18,13 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    // Module 2
+    public DbSet<Subject> Subjects => Set<Subject>();
+    public DbSet<Faculty> Faculty => Set<Faculty>();
+    public DbSet<Student> Students => Set<Student>();
+    public DbSet<StudentEnrolment> StudentEnrolments => Set<StudentEnrolment>();
+    public DbSet<SubjectAllocation> SubjectAllocations => Set<SubjectAllocation>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -40,7 +49,7 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
             e.HasOne(x => x.Department).WithMany(d => d.AcademicSessions).HasForeignKey(x => x.DepartmentId);
         });
 
-        // 3. cohorts (programmes & cohorts)
+        // 3. cohorts
         b.Entity<Cohort>(e =>
         {
             e.ToTable("cohorts");
@@ -101,6 +110,96 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
             e.Property(x => x.AfterJson).HasColumnType("jsonb");
             e.HasIndex(x => new { x.EntityType, x.EntityId, x.CreatedAt });
         });
+
+        // 8. subjects (HD-02)
+        b.Entity<Subject>(e =>
+        {
+            e.ToTable("subjects");
+            e.Property(x => x.Code).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            e.Property(x => x.ShortName).HasMaxLength(20).IsRequired();
+            e.Property(x => x.ProgrammeCode).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Year).HasConversion<string>().HasMaxLength(5);
+            e.Property(x => x.SubjectType).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.NepCategory).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Credits).HasPrecision(4, 1);
+            e.HasIndex(x => new { x.DepartmentId, x.Code }).IsUnique();
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+        });
+
+        // 9. faculty (HD-04)
+        b.Entity<Faculty>(e =>
+        {
+            e.ToTable("faculty");
+            e.Property(x => x.EmployeeId).HasMaxLength(25).IsRequired();
+            e.Property(x => x.FullName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Designation).HasMaxLength(80).IsRequired();
+            e.Property(x => x.OfficeRoom).HasMaxLength(30);
+            e.Property(x => x.Qualification).HasMaxLength(160);
+            e.Property(x => x.Specialization).HasMaxLength(200);
+            e.Property(x => x.Phone).HasMaxLength(15).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15);
+            e.HasIndex(x => x.EmployeeId).IsUnique();
+            e.HasIndex(x => x.UserId).IsUnique();
+            e.HasOne(x => x.User).WithOne().HasForeignKey<Faculty>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+        });
+
+        // 10. students (HD-03)
+        b.Entity<Student>(e =>
+        {
+            e.ToTable("students");
+            e.Property(x => x.CollegePrn).HasMaxLength(30).IsRequired();
+            e.Property(x => x.UniversityPrn).HasMaxLength(30);
+            e.Property(x => x.RollNo).HasMaxLength(15).IsRequired();
+            e.Property(x => x.FullName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.BloodGroup).HasMaxLength(6);
+            e.Property(x => x.Batch).HasMaxLength(4).IsRequired();
+            e.Property(x => x.AdmissionYear).HasMaxLength(4).IsRequired();
+            e.Property(x => x.Phone).HasMaxLength(15).IsRequired();
+            e.Property(x => x.City).HasMaxLength(80);
+            e.Property(x => x.GuardianName).HasMaxLength(100);
+            e.Property(x => x.GuardianRelation).HasMaxLength(30);
+            e.Property(x => x.ParentPhone).HasMaxLength(15);
+            e.Property(x => x.FundingType).HasMaxLength(40);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15);
+            e.HasIndex(x => x.CollegePrn).IsUnique();
+            e.HasIndex(x => x.UserId).IsUnique();
+            e.HasIndex(x => new { x.DepartmentId, x.CohortId, x.Batch });
+            e.HasOne(x => x.User).WithOne().HasForeignKey<Student>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 11. student_enrolments (Historical preservation per session)
+        b.Entity<StudentEnrolment>(e =>
+        {
+            e.ToTable("student_enrolments");
+            e.Property(x => x.Batch).HasMaxLength(4).IsRequired();
+            e.Property(x => x.RollNo).HasMaxLength(15).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15);
+            e.HasIndex(x => new { x.StudentId, x.SessionId }).IsUnique();
+            e.HasOne(x => x.Student).WithMany(s => s.Enrolments).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 12. subject_allocations (HD-05)
+        b.Entity<SubjectAllocation>(e =>
+        {
+            e.ToTable("subject_allocations");
+            e.Property(x => x.Batch).HasMaxLength(4);
+            e.Property(x => x.OverrideNote).HasMaxLength(300);
+            // Distinct index including nullable batch (PostgreSQL NULLS NOT DISTINCT via SQL or filtered indexes)
+            e.HasIndex(x => new { x.SessionId, x.SubjectId, x.CohortId, x.Batch }).IsUnique();
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Subject).WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.TheoryFaculty).WithMany().HasForeignKey(x => x.TheoryFacultyId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.LabFaculty).WithMany().HasForeignKey(x => x.LabFacultyId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -119,7 +218,6 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
             }
         }
 
-        // Application-level guard reinforcing DB REVOKE UPDATE/DELETE on audit_logs
         foreach (var entry in ChangeTracker.Entries<AuditLog>())
         {
             if (entry.State is EntityState.Modified or EntityState.Deleted)

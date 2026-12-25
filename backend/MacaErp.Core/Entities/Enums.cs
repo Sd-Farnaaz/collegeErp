@@ -32,3 +32,46 @@ public enum CalendarEventType
     Exam,
     Event
 }
+
+public enum SubjectType
+{
+    Theory,
+    Practical,
+    Both
+}
+
+public enum NepCategory
+{
+    Major,
+    Minor,
+    OE,
+    VSC,
+    SEC,
+    AEC,
+    IKS,
+    CC,
+    OJT,
+    FP
+}
+
+public enum Gender
+{
+    Male,
+    Female,
+    Other
+}
+
+public enum StudentStatus
+{
+    Active,
+    Probation,
+    Detained,
+    Alumni
+}
+
+public enum FacultyStatus
+{
+    Active,
+    OnLeave,
+    Relieved
+}
