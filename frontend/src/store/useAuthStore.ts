@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { API_CONFIG } from '@/config/constants';
 import { registerUnauthorizedHandler, setAccessToken } from '@/services/apiClient';
-import { endpoints } from '@/services/endpoints';
+import { endpoints, mapBackendUser } from '@/services/endpoints';
 import { loadMockDb, saveMockDb } from '@/services/mockDb';
 import type { ActiveDeviceSession, AuthUser, PermissionFlag, UserRole } from '@/types/erp';
 
@@ -82,13 +82,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     if (API_CONFIG.mode === 'api') {
       try {
-        const res = await endpoints.auth.login({ identifier: cleanId, password });
+        const res = await endpoints.auth.login({
+          identifier: cleanId,
+          password,
+          deviceLabel: navigator.userAgent.slice(0, 64),
+        });
+        const mappedUser = mapBackendUser(res.data.user);
         setAccessToken(res.data.accessToken);
-        set({ user: res.data.user, isAuthenticated: true });
+        set({ user: mappedUser, isAuthenticated: true });
         return {
           ok: true,
-          mustResetPassword: res.data.user.mustResetPassword,
-          role: res.data.user.role,
+          mustResetPassword: mappedUser.mustResetPassword,
+          role: mappedUser.role,
         };
       } catch (err) {
         const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Login failed.';
