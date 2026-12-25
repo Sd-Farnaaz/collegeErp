@@ -7,10 +7,12 @@ import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, StatusPill } from '@/components/glass';
 
 export function FirstLoginResetPage() {
-  const { user, resetPasswordFirstLogin, logout } = useAuthStore();
+  const { user, pendingTempPassword, resetPasswordFirstLogin, logout } = useAuthStore();
   const pushToast = useToastStore((s) => s.pushToast);
   const navigate = useNavigate();
 
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [askCurrentPw, setAskCurrentPw] = useState(!pendingTempPassword);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,19 +30,24 @@ export function FirstLoginResetPage() {
   );
 
   const score = checks.filter((c) => c.ok).length;
-  const allValid = score === checks.length;
+  const allValid = score === checks.length && (!askCurrentPw || currentPassword.length > 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (askCurrentPw && !currentPassword) {
+      setError('Please enter your current temporary password.');
+      return;
+    }
     if (!allValid) {
       setError('Please satisfy all password policy checks below.');
       return;
     }
     setLoading(true);
-    const res = await resetPasswordFirstLogin(newPassword);
+    const res = await resetPasswordFirstLogin(newPassword, askCurrentPw ? currentPassword : undefined);
     setLoading(false);
     if (!res.ok) {
+      if (res.needsCurrentPassword) setAskCurrentPw(true);
       setError(res.error || 'Could not update password.');
       return;
     }
@@ -68,12 +75,24 @@ export function FirstLoginResetPage() {
         </p>
 
         {error && (
-          <div className="mb-4 rounded-xl bg-status-red/25 border border-status-red/55 px-3.5 py-2.5 text-xs text-[#FFD9D9]">
+          <div className="mb-4 rounded-xl bg-status-red/15 border border-status-red/45 px-3.5 py-2.5 text-xs font-medium text-status-red">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {askCurrentPw && (
+            <div>
+              <label className="block text-xs font-medium text-ivory-soft mb-1.5">Current Temporary Password</label>
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter the temporary password issued by HOD"
+                className="w-full h-11 px-4 rounded-xl glass-input text-sm"
+              />
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-ivory-soft mb-1.5">New Strong Password</label>
             <input
@@ -119,8 +138,8 @@ export function FirstLoginResetPage() {
             </div>
             <div className="mt-3 space-y-1.5">
               {checks.map((c) => (
-                <div key={c.label} className={`flex items-center gap-2 text-xs ${c.ok ? 'text-[#9EE8C6]' : 'text-ivory-muted'}`}>
-                  <CheckCircle2 className={`w-3.5 h-3.5 ${c.ok ? 'text-[#86EFAC]' : 'text-ivory-muted/45'}`} />
+                <div key={c.label} className={`flex items-center gap-2 text-xs font-medium ${c.ok ? 'text-status-green' : 'text-ivory-muted'}`}>
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${c.ok ? 'text-status-green' : 'text-ivory-muted/45'}`} />
                   {c.label}
                 </div>
               ))}

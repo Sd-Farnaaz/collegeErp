@@ -63,12 +63,16 @@ export interface LoginResult {
 interface AuthState {
   user: AuthUser | null;
   sessions: ActiveDeviceSession[];
+  pendingTempPassword: string | null;
   otpTarget: string | null;
   demoOtpCode: string | null;
   isAuthenticated: boolean;
   login: (identifier: string, password: string, rememberMe?: boolean) => Promise<LoginResult>;
   logout: () => void;
-  resetPasswordFirstLogin: (newPassword: string) => Promise<{ ok: boolean; error?: string }>;
+  resetPasswordFirstLogin: (
+    newPassword: string,
+    currentPasswordInput?: string,
+  ) => Promise<{ ok: boolean; error?: string; needsCurrentPassword?: boolean }>;
   requestPasswordOtp: (identifier: string) => Promise<{ ok: boolean; error?: string; demoOtp?: string }>;
   verifyOtpAndReset: (identifier: string, otp: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
   revokeDeviceSession: (sessionId: string) => void;
@@ -82,6 +86,7 @@ const initial = getInitialUser();
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: initial.user,
   sessions: initial.sessions,
+  pendingTempPassword: null,
   otpTarget: null,
   demoOtpCode: null,
   isAuthenticated: Boolean(initial.user),
@@ -118,7 +123,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           sessionStorage.setItem(API_USER_KEY, JSON.stringify(mappedUser));
           localStorage.removeItem(API_USER_KEY);
         }
-        set({ user: mappedUser, isAuthenticated: true });
+        set({
+          user: mappedUser,
+          pendingTempPassword: mappedUser.mustResetPassword ? password : null,
+          isAuthenticated: true,
+        });
         void hydrateFromLiveApi();
         return {
           ok: true,
@@ -242,13 +251,47 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(API_USER_KEY);
     sessionStorage.removeItem(API_USER_KEY);
-    set({ user: null, sessions: [], isAuthenticated: false });
+    set({ user: null, sessions: [], pendingTempPassword: null, isAuthenticated: false });
   },
 
-  resetPasswordFirstLogin: async (newPassword) => {
+  resetPasswordFirstLogin: async (newPassword, currentPasswordInput) => {
     const current = get().user;
     if (!current) return { ok: false, error: 'Not signed in.' };
     if (newPassword.length < 8) return { ok: false, error: 'Password must be at least 8 characters.' };
+
+    if (API_CONFIG.mode === 'api') {
+      const currentPassword = currentPasswordInput || get().pendingTempPassword || '';
+      if (!currentPassword) {
+        return {
+          ok: false,
+          needsCurrentPassword: true,
+          error: 'Please enter your current temporary password to verify this reset.',
+        };
+      }
+      if (currentPassword === newPassword) {
+        return { ok: false, error: 'New password must differ from your temporary password.' };
+      }
+
+      try {
+        await endpoints.auth.resetPassword({ currentPassword, newPassword });
+        const updatedUser: AuthUser = { ...current, mustResetPassword: false };
+        if (localStorage.getItem(API_USER_KEY)) {
+          localStorage.setItem(API_USER_KEY, JSON.stringify(updatedUser));
+        } else {
+          sessionStorage.setItem(API_USER_KEY, JSON.stringify(updatedUser));
+        }
+        set({ user: updatedUser, pendingTempPassword: null });
+        return { ok: true };
+      } catch (err) {
+        const msg =
+          err && typeof err === 'object' && 'detail' in err && err.detail
+            ? String(err.detail)
+            : err && typeof err === 'object' && 'title' in err && err.title
+              ? String(err.title)
+              : 'Could not update password on server.';
+        return { ok: false, error: msg };
+      }
+    }
 
     await new Promise((r) => window.setTimeout(r, 250));
     const db = loadMockDb();
@@ -274,7 +317,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       createdAt: new Date().toISOString(),
     });
     saveMockDb(db);
-    set({ user: { ...current, mustResetPassword: false } });
+    set({ user: { ...current, mustResetPassword: false }, pendingTempPassword: null });
     return { ok: true };
   },
 
