@@ -7,6 +7,7 @@ import { loadMockDb, saveMockDb } from '@/services/mockDb';
 import type { ActiveDeviceSession, AuthUser, PermissionFlag, UserRole } from '@/types/erp';
 
 const SESSION_KEY = 'maca_erp_auth_session_v1';
+const API_USER_KEY = 'maca_erp_api_user_v1';
 
 interface SavedSession {
   userId: string;
@@ -16,6 +17,22 @@ interface SavedSession {
 
 function getInitialUser(): { user: AuthUser | null; sessions: ActiveDeviceSession[] } {
   try {
+    if (API_CONFIG.mode === 'api') {
+      const rawApi = localStorage.getItem(API_USER_KEY) || sessionStorage.getItem(API_USER_KEY);
+      if (!rawApi) return { user: null, sessions: [] };
+      const parsed = JSON.parse(rawApi) as AuthUser;
+      // Silently refresh JWT in background using HttpOnly cookie
+      void endpoints.auth
+        .refresh()
+        .then((res) => {
+          setAccessToken(res.data.accessToken);
+          void hydrateFromLiveApi();
+        })
+        .catch(() => {
+          // If refresh cookie is missing/expired, apiClient interceptor will handle 401
+        });
+      return { user: parsed, sessions: [] };
+    }
     const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
     if (!raw) return { user: null, sessions: [] };
     const saved = JSON.parse(raw) as SavedSession;
@@ -90,6 +107,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
         const mappedUser = mapBackendUser(res.data.user);
         setAccessToken(res.data.accessToken);
+        if (rememberMe) {
+          localStorage.setItem(API_USER_KEY, JSON.stringify(mappedUser));
+          sessionStorage.removeItem(API_USER_KEY);
+        } else {
+          sessionStorage.setItem(API_USER_KEY, JSON.stringify(mappedUser));
+          localStorage.removeItem(API_USER_KEY);
+        }
         set({ user: mappedUser, isAuthenticated: true });
         void hydrateFromLiveApi();
         return {
@@ -212,6 +236,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     setAccessToken(null);
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(API_USER_KEY);
+    sessionStorage.removeItem(API_USER_KEY);
     set({ user: null, sessions: [], isAuthenticated: false });
   },
 

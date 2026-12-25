@@ -22,24 +22,12 @@ export const COLLEGE_INFO = {
   gateUrl: '/images/maca-gate.jpg',
 } as const;
 
-const RUNTIME_MODE_KEY = 'maca_erp_runtime_data_mode';
-
 export function getDataMode(): 'mock' | 'api' {
-  try {
-    const saved = localStorage.getItem(RUNTIME_MODE_KEY);
-    if (saved === 'api' || saved === 'mock') return saved;
-  } catch {
-    // ignore storage errors
-  }
-  return import.meta.env.VITE_DATA_MODE === 'api' ? 'api' : 'mock';
+  return import.meta.env.VITE_DATA_MODE === 'mock' ? 'mock' : 'api';
 }
 
-export function setDataMode(mode: 'mock' | 'api'): void {
-  try {
-    localStorage.setItem(RUNTIME_MODE_KEY, mode);
-  } catch {
-    // ignore storage errors
-  }
+export function setDataMode(_mode: 'mock' | 'api'): void {
+  // Production API mode active
 }
 
 export const API_CONFIG = {
@@ -128,6 +116,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'HD-08', label: 'Approval Queue', path: '/hod/approvals', phase: 'P4', built: true, iconKey: 'checkSquare' },
     { id: 'HD-09', label: 'FYP & OJT Oversight', path: '/hod/oversight', phase: 'P5', built: true, iconKey: 'rocket' },
     { id: 'HD-11', label: 'Audit & NAAC Dossier', path: '/hod/audit', phase: 'P5', built: true, iconKey: 'shield' },
+    { id: 'HD-12', label: 'Admission Posters', path: '/hod/admissions', phase: 'P6', built: true, iconKey: 'sparkles' as never },
     { id: 'ST-01', label: 'Security & Sessions', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
   ],
 };

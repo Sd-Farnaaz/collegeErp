@@ -6,14 +6,10 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  GraduationCap,
-  KeyRound,
   Lock,
   Mail,
-  ShieldCheck,
-  Users,
 } from 'lucide-react';
-import { COLLEGE_INFO, getDataMode, ROLE_HOME, setDataMode } from '@/config/constants';
+import { COLLEGE_INFO, ROLE_HOME } from '@/config/constants';
 import { checkBackendHealth } from '@/services/liveSync';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useToastStore } from '@/store/useToastStore';
@@ -21,20 +17,6 @@ import { GlassButton, GlassCard, StatusPill, ThemeToggle } from '@/components/gl
 import type { UserRole } from '@/types/erp';
 
 type AuthMode = 'login' | 'forgot';
-
-const DEMO_ACCOUNTS: {
-  label: string;
-  role: UserRole;
-  identifier: string;
-  password: string;
-  hint: string;
-  icon: typeof GraduationCap;
-}[] = [
-  { label: 'Student', role: 'student', identifier: 'student@demo.maca.erp', password: 'Demo@123', hint: 'Aadil Khan · TY BCA', icon: GraduationCap },
-  { label: 'First Login', role: 'student', identifier: 'newstudent@demo.maca.erp', password: 'Temp@123', hint: 'Forces reset flow', icon: KeyRound },
-  { label: 'Faculty', role: 'staff', identifier: 'faculty@demo.maca.erp', password: 'Demo@123', hint: 'Prof. Deshmukh', icon: Users },
-  { label: 'HOD', role: 'hod', identifier: 'hod@demo.maca.erp', password: 'Demo@123', hint: 'Dr. Farzana Khan', icon: ShieldCheck },
-];
 
 function formatCountdown(ms: number): string {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -54,15 +36,7 @@ export function LoginPage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [mode, setMode] = useState<AuthMode>('login');
-  const [identifier, setIdentifier] = useState(
-    roleParam === 'hod'
-      ? 'hod@demo.maca.erp'
-      : roleParam === 'staff'
-        ? 'faculty@demo.maca.erp'
-        : roleParam === 'student'
-          ? 'student@demo.maca.erp'
-          : '',
-  );
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPw, setShowPw] = useState(false);
@@ -75,7 +49,6 @@ export function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [dataMode, setDataModeState] = useState<'mock' | 'api'>(() => getDataMode());
   const [apiHealth, setApiHealth] = useState<'checking' | 'connected' | 'offline'>('checking');
 
   useEffect(() => {
@@ -88,20 +61,6 @@ export function LoginPage() {
       active = false;
     };
   }, []);
-
-  const handleToggleDataMode = (next: 'mock' | 'api') => {
-    setDataMode(next);
-    setDataModeState(next);
-    setError('');
-    pushToast({
-      title: next === 'api' ? 'Switched to Live Render API' : 'Switched to Local Demo Mode',
-      description:
-        next === 'api'
-          ? 'Auth & academic data will call https://maca-erp-api.onrender.com/api/v1'
-          : 'Using instant local demo accounts and offline-safe mock store.',
-      variant: 'info',
-    });
-  };
 
   useEffect(() => {
     const status = getLockoutStatus(identifier);
@@ -244,10 +203,10 @@ export function LoginPage() {
                 Department-only authentication resolved from your active enrolment. Students cannot self-register or pick arbitrary cohorts.
               </p>
 
-              {/* Live Render Backend Status & Mode Switcher */}
-              <div className="mt-5 rounded-xl p-3 bg-white/5 border border-gold/25 space-y-2.5">
+              {/* Live Render Backend Status */}
+              <div className="mt-6 rounded-xl p-3.5 bg-white/5 border border-gold/25 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-semibold text-gold-soft">Backend API (Render + Neon)</span>
+                  <span className="font-semibold text-gold-soft">Live Backend (Render + Neon)</span>
                   <span
                     className={`inline-flex items-center gap-1.5 font-medium ${
                       apiHealth === 'connected'
@@ -269,66 +228,10 @@ export function LoginPage() {
                     {apiHealth === 'connected' ? 'DB Connected' : apiHealth === 'checking' ? 'Waking API…' : 'Offline'}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleDataMode('mock')}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                      dataMode === 'mock'
-                        ? 'btn-burgundy text-[#F7EFE6] border border-[#C7A56A]/50'
-                        : 'bg-white/5 text-ivory-muted hover:text-ivory'
-                    }`}
-                  >
-                    Demo Accounts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleDataMode('api')}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                      dataMode === 'api'
-                        ? 'btn-burgundy text-[#F7EFE6] border border-[#C7A56A]/50'
-                        : 'bg-white/5 text-ivory-muted hover:text-ivory'
-                    }`}
-                  >
-                    Live Render API
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Demo Account Selection */}
-              <div className="mt-6">
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gold mb-2.5">
-                  Quick Demo Accounts
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {DEMO_ACCOUNTS.map((acc) => {
-                    const Icon = acc.icon;
-                    const active = identifier.toLowerCase() === acc.identifier.toLowerCase();
-                    return (
-                      <button
-                        key={acc.identifier}
-                        type="button"
-                        onClick={() => {
-                          setMode('login');
-                          setIdentifier(acc.identifier);
-                          setPassword(acc.password);
-                          setError('');
-                        }}
-                        className={`text-left rounded-xl p-2.5 border transition cursor-pointer ${
-                          active
-                            ? 'bg-burgundy/65 border-gold/65'
-                            : 'bg-white/5 border-gold/20 hover:border-gold/45 hover:bg-white/8'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-ivory">
-                          <Icon className="w-3.5 h-3.5 text-gold" />
-                          {acc.label}
-                        </div>
-                        <div className="text-[10px] text-ivory-muted mt-0.5 truncate">{acc.hint}</div>
-                      </button>
-                    );
-                  })}
-                </div>
+                <p className="text-[11px] text-ivory-muted leading-relaxed">
+                  Authenticated via Argon2id + JWT rotation against <span className="text-gold-soft font-mono">maca-erp-api</span>.
+                  {roleParam ? ` Selected portal: ${roleParam.toUpperCase()}.` : ''}
+                </p>
               </div>
             </div>
 

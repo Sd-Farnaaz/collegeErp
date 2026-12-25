@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Compass,
+  Download,
   ExternalLink,
   FlaskConical,
   GraduationCap,
@@ -22,6 +23,7 @@ import {
   Pin,
   QrCode,
   ShieldCheck,
+  Sparkles,
   Trophy,
   UserRound,
   Users,
@@ -32,6 +34,7 @@ import { useErpStore } from '@/store/useErpStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
+import { useAdmissionPosterStore } from '@/store/useAdmissionPosterStore';
 import { GlassCard, StatusPill, ThemeToggle } from '@/components/glass';
 import type { UserRole } from '@/types/erp';
 
@@ -105,6 +108,7 @@ export function LandingPage() {
   const mode = useThemeStore((s) => s.mode);
   const { openDrawer, unreadCount } = useNotificationStore();
   const notices = useErpStore((s) => s.db.publicNotices);
+  const admissionPosters = useAdmissionPosterStore((s) => s.posters).filter((p) => p.published);
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const isLight = mode === 'light';
@@ -420,6 +424,98 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* ================= ADMISSIONS 2026-27 (HOD PUBLISHED POSTERS) ================= */}
+      {admissionPosters.length > 0 && (
+        <section id="admissions" className="py-14 px-5 sm:px-8 border-b theme-border">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] theme-gold mb-2">
+                <Sparkles className="w-3.5 h-3.5" /> Official Department Admission Desk
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold theme-text">
+                Admissions Open 2026–27 · BCA (CET) &amp; BCS (12th Merit)
+              </h2>
+              <p className="text-sm theme-text-muted mt-2">
+                Official admission advertisement posters published by the Head of Department.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6">
+              {admissionPosters.map((poster) => (
+                <GlassCard key={poster.id} variant="strong" className="overflow-hidden p-0 flex flex-col justify-between">
+                  {poster.posterImageUrl.startsWith('data:image') ? (
+                    <div className="bg-[#171416] border-b theme-border">
+                      <img
+                        src={poster.posterImageUrl}
+                        alt={poster.headline}
+                        className="w-full max-h-[420px] object-contain mx-auto"
+                      />
+                    </div>
+                  ) : (
+                    <div className="relative p-6 bg-gradient-to-br from-[#171416] via-[#3E1018] to-[#171416] text-[#F7EFE6] space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <StatusPill tone="gold">{poster.badge}</StatusPill>
+                        <StatusPill tone="green">
+                          {poster.stream === 'BCA_CET' ? 'CET Based' : '12th Merit'}
+                        </StatusPill>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={COLLEGE_INFO.logoUrl}
+                          alt="MACA Crest"
+                          className="w-11 h-11 rounded-full bg-white ring-2 ring-[#C7A56A]"
+                        />
+                        <div>
+                          <h3 className="text-lg font-bold text-[#F7EFE6]">{poster.headline}</h3>
+                          <p className="text-xs text-[#E7CE99]">{poster.subheadline}</p>
+                        </div>
+                      </div>
+                      <div className="rounded-xl p-3 bg-white/8 border border-[#C7A56A]/30 text-xs space-y-1">
+                        <div><strong>Eligibility:</strong> {poster.eligibility}</div>
+                        <div><strong>Admission Mode:</strong> {poster.admissionBasis}</div>
+                        <div><strong>Intake:</strong> {poster.intake} · <strong>Last Date:</strong> {poster.lastDate}</div>
+                      </div>
+                      <ul className="space-y-1 text-xs text-[#F7EFE6]/90">
+                        {poster.highlights.map((h) => (
+                          <li key={h} className="flex items-center gap-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#E7CE99] shrink-0" />
+                            {h}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="p-4 flex flex-wrap items-center justify-between gap-3 bg-black/15">
+                    <div className="text-xs theme-text-muted">
+                      Helpline: <strong className="theme-text">{poster.helpline}</strong> · Last Date: <strong className="theme-gold">{poster.lastDate}</strong>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {poster.posterImageUrl.startsWith('data:image') && (
+                        <a
+                          href={poster.posterImageUrl}
+                          download={`${poster.stream.toLowerCase()}-admission-poster.png`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold btn-burgundy text-[#F7EFE6] border border-[#C7A56A]/40"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Download Poster
+                        </a>
+                      )}
+                      <a
+                        href={poster.applyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-subtle text-gold-soft hover:text-ivory"
+                      >
+                        Apply Info <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ================= CAMPUS FACILITIES & LIFE (Official maca.ac.in Info) ================= */}
       <section id="campus" className="py-16 sm:py-20 px-5 sm:px-8 campus-bg-layer">

@@ -70,6 +70,9 @@ const HodOversightPage = lazy(() =>
 const HodAuditCenterPage = lazy(() =>
   import('@/features/hod/HodAuditCenterPage').then((m) => ({ default: m.HodAuditCenterPage })),
 );
+const HodAdmissionPosterPage = lazy(() =>
+  import('@/features/hod/HodAdmissionPosterPage').then((m) => ({ default: m.HodAdmissionPosterPage })),
+);
 const HodOnboardingPage = lazy(() =>
   import('@/features/hod/HodOnboardingPage').then((m) => ({ default: m.HodOnboardingPage })),
 );
@@ -350,6 +353,16 @@ export function AppRoutes() {
             <ProtectedRoute allowedRoles={['hod']}>
               <WithShell>
                 <HodAuditCenterPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod/admissions"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodAdmissionPosterPage />
               </WithShell>
             </ProtectedRoute>
           }
