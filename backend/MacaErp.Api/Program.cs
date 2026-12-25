@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using FluentValidation;
 using MacaErp.Api.Middleware;
 using MacaErp.Api.Validators;
@@ -15,7 +16,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // RFC 7807 ProblemDetails + FluentValidation
 builder.Services.AddProblemDetails();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
 // Security & Domain Services
@@ -135,6 +137,17 @@ app.UseCors("MacaFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+// Optional idempotent HOD/starter-structure seed (ONLY runs when Seed:HodEmail & Seed:HodPassword are configured)
+var seedEmail = app.Configuration["Seed:HodEmail"];
+var seedPw = app.Configuration["Seed:HodPassword"];
+if (!string.IsNullOrWhiteSpace(pooledConnection) && !string.IsNullOrWhiteSpace(seedEmail) && !string.IsNullOrWhiteSpace(seedPw))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<MacaDbContext>();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    await DevDataSeeder.SeedAsync(db, hasher, seedEmail, seedPw, app.Configuration["Seed:HodLoginId"] ?? "hod001");
+}
 
 app.Run();
 
