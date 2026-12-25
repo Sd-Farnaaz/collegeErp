@@ -1,0 +1,454 @@
+@import "tailwindcss";
+
+@theme {
+  /* Core Brand Tokens (UI/UX Showcase PDF) */
+  --color-obsidian: #171416;
+  --color-obsidian-soft: #1F1B1E;
+  --color-obsidian-elevated: #262124;
+  --color-burgundy-deep: #3E1018;
+  --color-burgundy-dark: #26090F;
+  --color-burgundy: #641B25;
+  --color-burgundy-bright: #7F2431;
+  --color-gold: #C7A56A;
+  --color-gold-bright: #E7CE99;
+  --color-gold-soft: #F3E5C8;
+  --color-gold-muted: #9E804B;
+  --color-ivory: #F7EFE6;
+  --color-ivory-soft: #E5D9CE;
+  --color-ivory-muted: #B2A59E;
+
+  /* Semantic Status Colors (Showcase PDF) */
+  --color-status-green: #39745B;
+  --color-status-amber: #B77A28;
+  --color-status-red: #A33A3A;
+
+  /* Typography — exact match to maca.ac.in */
+  --font-sans: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ================= LIVE DARK / LIGHT CSS VARIABLES ================= */
+:root,
+html.dark {
+  color-scheme: dark;
+  --app-bg: #171416;
+  --app-bg-alt: #1C1619;
+  --text-main: #F7EFE6;
+  --text-soft: #E6DBD0;
+  --text-muted: #B5A79F;
+  --gold-accent: #C7A56A;
+  --gold-hi: #E8D0A0;
+  --glass-bg: rgba(42, 34, 37, 0.56);
+  --glass-bg-strong: rgba(34, 26, 29, 0.72);
+  --glass-sub-bg: rgba(18, 14, 16, 0.34);
+  --glass-border: rgba(215, 184, 130, 0.24);
+  --glass-border-strong: rgba(226, 198, 148, 0.38);
+  --glass-sheen: inset 0 1px 0 rgba(255, 244, 228, 0.14);
+  --glass-shadow: 0 18px 46px -14px rgba(0, 0, 0, 0.62), 0 4px 16px -4px rgba(0, 0, 0, 0.38);
+  --glass-shadow-sm: 0 10px 28px -10px rgba(0, 0, 0, 0.48);
+
+  /* Hero backdrop — lets Dr. Rafiq Zakaria Campus gate shine clearly like Showcase Sheet 3 */
+  --hero-overlay:
+    linear-gradient(100deg, rgba(58, 14, 22, 0.72) 0%, rgba(58, 14, 22, 0.26) 44%, rgba(36, 18, 22, 0.42) 100%),
+    linear-gradient(180deg, rgba(46, 14, 20, 0.66) 0%, rgba(46, 14, 20, 0.08) 28%, rgba(46, 14, 20, 0.06) 72%, rgba(54, 12, 20, 0.88) 100%);
+  --hero-card-bg: linear-gradient(160deg, rgba(96, 72, 66, 0.36) 0%, rgba(52, 34, 35, 0.46) 100%);
+  --hero-card-border: rgba(232, 208, 170, 0.44);
+  --hero-tile-bg: linear-gradient(135deg, rgba(255, 242, 226, 0.16) 0%, rgba(120, 92, 82, 0.18) 100%);
+  --hero-tile-hover: linear-gradient(135deg, rgba(120, 32, 46, 0.56) 0%, rgba(72, 20, 30, 0.48) 100%);
+  --hero-tile-border: rgba(242, 219, 184, 0.34);
+
+  /* Dashboard background — campus gate softly glowing on right behind KPIs (Sheets 5, 8, 11) */
+  --campus-dash-overlay:
+    radial-gradient(ellipse 70% 55% at 80% 18%, rgba(62, 16, 24, 0.32) 0%, rgba(23, 20, 22, 0.86) 72%),
+    linear-gradient(180deg, rgba(46, 14, 20, 0.72) 0%, rgba(23, 20, 22, 0.88) 55%, rgba(23, 20, 22, 0.96) 100%);
+  --rail-bg: linear-gradient(180deg, rgba(62, 16, 24, 0.95) 0%, rgba(42, 11, 17, 0.97) 58%, rgba(26, 15, 18, 0.99) 100%);
+  --topbar-bg: rgba(34, 20, 24, 0.52);
+  --footer-bg: rgba(26, 12, 16, 0.88);
+  --input-bg: rgba(20, 16, 18, 0.52);
+  --input-border: rgba(215, 184, 130, 0.28);
+  --table-head-bg: rgba(62, 16, 24, 0.55);
+  --table-row-hover: rgba(255, 245, 232, 0.045);
+  --modal-backdrop: rgba(10, 6, 8, 0.72);
+  --chip-bg: rgba(255, 245, 232, 0.07);
+}
+
+html.light {
+  color-scheme: light;
+  --app-bg: #F6F0E8;
+  --app-bg-alt: #EFE7DC;
+  --text-main: #241317;
+  --text-soft: #432B30;
+  --text-muted: #6E585D;
+  --gold-accent: #9A7434;
+  --gold-hi: #7F5C24;
+  --glass-bg: rgba(255, 252, 247, 0.78);
+  --glass-bg-strong: rgba(255, 252, 248, 0.92);
+  --glass-sub-bg: rgba(100, 27, 37, 0.055);
+  --glass-border: rgba(100, 27, 37, 0.16);
+  --glass-border-strong: rgba(154, 116, 52, 0.36);
+  --glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 16px 38px -14px rgba(62, 16, 24, 0.18), 0 4px 12px -4px rgba(62, 16, 24, 0.08);
+  --glass-shadow-sm: 0 8px 24px -10px rgba(62, 16, 24, 0.12);
+
+  /* Light Mode Hero — warm daylight heritage look over crisp campus gate */
+  --hero-overlay:
+    linear-gradient(100deg, rgba(250, 244, 236, 0.84) 0%, rgba(250, 244, 236, 0.28) 48%, rgba(62, 16, 24, 0.26) 100%),
+    linear-gradient(180deg, rgba(250, 244, 236, 0.78) 0%, rgba(250, 244, 236, 0.06) 30%, rgba(250, 244, 236, 0.04) 72%, rgba(62, 16, 24, 0.88) 100%);
+  --hero-card-bg: linear-gradient(160deg, rgba(255, 251, 245, 0.68) 0%, rgba(244, 234, 222, 0.62) 100%);
+  --hero-card-border: rgba(100, 27, 37, 0.26);
+  --hero-tile-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.76) 0%, rgba(248, 240, 230, 0.62) 100%);
+  --hero-tile-hover: linear-gradient(135deg, rgba(100, 27, 37, 0.12) 0%, rgba(199, 165, 106, 0.2) 100%);
+  --hero-tile-border: rgba(100, 27, 37, 0.2);
+
+  /* Light Mode Dashboard */
+  --campus-dash-overlay:
+    radial-gradient(ellipse 75% 58% at 80% 14%, rgba(250, 244, 236, 0.65) 0%, rgba(246, 240, 232, 0.94) 74%),
+    linear-gradient(180deg, rgba(250, 244, 236, 0.84) 0%, rgba(246, 240, 232, 0.94) 60%, rgba(242, 234, 224, 0.98) 100%);
+  --rail-bg: linear-gradient(180deg, #4B111A 0%, #3A0D15 62%, #29090F 100%);
+  --topbar-bg: rgba(255, 251, 246, 0.76);
+  --footer-bg: rgba(244, 236, 226, 0.94);
+  --input-bg: rgba(255, 255, 255, 0.92);
+  --input-border: rgba(100, 27, 37, 0.22);
+  --table-head-bg: rgba(100, 27, 37, 0.08);
+  --table-row-hover: rgba(100, 27, 37, 0.04);
+  --modal-backdrop: rgba(36, 19, 23, 0.45);
+  --chip-bg: rgba(100, 27, 37, 0.06);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--app-bg);
+    color: var(--text-main);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--app-bg);
+    color: var(--text-main);
+    overflow-x: clip;
+    max-width: 100vw;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+}
+
+/* ============ Semantic Theme Helper Classes ============ */
+.theme-text { color: var(--text-main); }
+.theme-text-soft { color: var(--text-soft); }
+.theme-text-muted { color: var(--text-muted); }
+.theme-gold { color: var(--gold-hi); }
+.theme-sub { background: var(--glass-sub-bg); }
+.theme-chip { background: var(--chip-bg); border: 1px solid var(--glass-border); }
+.theme-border { border-color: var(--glass-border); }
+.theme-divider { border-color: var(--glass-border); }
+.theme-section-alt { background-color: var(--app-bg-alt); }
+.theme-table-head { background: var(--table-head-bg); color: var(--gold-hi); }
+.theme-table-row:hover { background: var(--table-row-hover); }
+.theme-topbar {
+  background: var(--topbar-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--glass-border);
+}
+.theme-footer {
+  background: var(--footer-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--glass-border);
+}
+
+/* ============ Exact Frosted Glassmorphism Surfaces ============ */
+.glass-surface {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-sheen), var(--glass-shadow-sm);
+  color: var(--text-main);
+}
+
+.glass-surface-strong {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-sheen), var(--glass-shadow);
+  color: var(--text-main);
+}
+
+.glass-hero-card {
+  background: var(--hero-card-bg);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  border: 1px solid var(--hero-card-border);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 236, 0.28), 0 22px 54px -14px rgba(0, 0, 0, 0.48);
+}
+
+.glass-role-tile {
+  background: var(--hero-tile-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hero-tile-border);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 242, 0.24);
+  transition: all 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-role-tile:hover {
+  background: var(--hero-tile-hover);
+  border-color: rgba(231, 206, 153, 0.78);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 242, 0.32), 0 12px 30px -10px rgba(62, 16, 24, 0.48);
+}
+
+.glass-rail {
+  background: var(--rail-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(199, 165, 106, 0.22);
+  box-shadow: 4px 0 28px rgba(0, 0, 0, 0.28);
+}
+
+.glass-kpi-warn {
+  background: linear-gradient(145deg, rgba(163, 58, 58, 0.28) 0%, var(--glass-bg) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(196, 78, 78, 0.55);
+  box-shadow: var(--glass-sheen), var(--glass-shadow-sm);
+  color: var(--text-main);
+}
+
+.glass-kpi-gold {
+  background: linear-gradient(145deg, rgba(199, 165, 106, 0.22) 0%, var(--glass-bg) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(215, 184, 130, 0.58);
+  box-shadow: var(--glass-sheen), 0 0 26px -10px rgba(199, 165, 106, 0.35), var(--glass-shadow-sm);
+  color: var(--text-main);
+}
+
+html.light .glass-kpi-warn {
+  background: linear-gradient(145deg, rgba(254, 226, 226, 0.92) 0%, rgba(255, 250, 248, 0.95) 100%);
+  border-color: rgba(163, 58, 58, 0.36);
+}
+
+html.light .glass-kpi-gold {
+  background: linear-gradient(145deg, rgba(250, 238, 210, 0.94) 0%, rgba(255, 252, 246, 0.96) 100%);
+  border-color: rgba(154, 116, 52, 0.42);
+}
+
+.glass-input {
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  color: var(--text-main);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.glass-input::placeholder { color: var(--text-muted); opacity: 0.78; }
+.glass-input:focus {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgba(199, 165, 106, 0.22);
+}
+
+/* Native select dropdown options stay legible in both modes */
+html.dark select option { background-color: #21181B; color: #F7EFE6; }
+html.light select option { background-color: #FFFFFF; color: #241317; }
+
+/* Light mode contrast rules — carefully NEVER overriding .btn-burgundy active buttons */
+html.light .glass-surface .text-ivory:not(.btn-burgundy):not(.btn-burgundy *),
+html.light .glass-surface-strong .text-ivory:not(.btn-burgundy):not(.btn-burgundy *),
+html.light .glass-kpi-gold .text-ivory:not(.btn-burgundy):not(.btn-burgundy *),
+html.light .glass-kpi-warn .text-ivory:not(.btn-burgundy):not(.btn-burgundy *) { color: #241317 !important; }
+html.light .glass-surface .text-ivory-soft,
+html.light .glass-surface-strong .text-ivory-soft,
+html.light .glass-kpi-gold .text-ivory-soft,
+html.light .glass-kpi-warn .text-ivory-soft { color: #432B30 !important; }
+html.light .glass-surface .text-ivory-muted,
+html.light .glass-surface-strong .text-ivory-muted,
+html.light .glass-kpi-gold .text-ivory-muted,
+html.light .glass-kpi-warn .text-ivory-muted { color: #61484E !important; }
+html.light .glass-surface .text-gold-soft,
+html.light .glass-surface-strong .text-gold-soft,
+html.light .glass-kpi-gold .text-gold-soft { color: #6B4C18 !important; }
+html.light .glass-surface .text-gold-bright,
+html.light .glass-surface-strong .text-gold-bright,
+html.light .glass-kpi-gold .text-gold-bright,
+html.light .glass-kpi-gold .text-gold { color: #6B4C18 !important; }
+html.light .glass-kpi-warn .text-\[\#FCA5A5\] { color: #991B1B !important; }
+html.light .glass-kpi-warn .bg-status-red\/25 { background-color: rgba(163, 58, 58, 0.16) !important; }
+html.light .glass-kpi-gold .bg-gold\/18 { background-color: rgba(154, 116, 52, 0.18) !important; }
+html.light .glass-surface .bg-black\/25,
+html.light .glass-surface .bg-black\/30,
+html.light .glass-surface .bg-black\/35,
+html.light .glass-surface-strong .bg-black\/25,
+html.light .glass-surface-strong .bg-black\/30,
+html.light .glass-surface-strong .bg-black\/35 { background-color: rgba(100, 27, 37, 0.055) !important; }
+html.light .glass-surface .hover\:bg-white\/4:hover,
+html.light .glass-surface-strong .hover\:bg-white\/4:hover { background-color: rgba(100, 27, 37, 0.045) !important; }
+html.light .glass-surface .bg-white\/5,
+html.light .glass-surface .bg-white\/6,
+html.light .glass-surface .bg-white\/8,
+html.light .glass-surface .bg-white\/10 { background-color: rgba(100, 27, 37, 0.06) !important; }
+html.light .glass-surface .text-\[\#9EE8C6\] { color: #166534 !important; }
+html.light .glass-surface .text-\[\#FCD48B\] { color: #92400E !important; }
+html.light .glass-surface .text-\[\#FCA5A5\],
+html.light .glass-surface .text-\[\#FFD9D9\] { color: #991B1B !important; }
+html.light .glass-surface .text-\[\#DCFCE7\] { color: #14532D !important; }
+
+/* Gold button stays crisp & high-contrast in BOTH modes */
+.btn-gold {
+  background: rgba(199, 165, 106, 0.2);
+  color: #F3E5C8;
+  border: 1px solid rgba(199, 165, 106, 0.65);
+  box-shadow: 0 6px 18px -8px rgba(199, 165, 106, 0.4);
+}
+.btn-gold:hover { background: rgba(199, 165, 106, 0.32); }
+html.light .btn-gold {
+  background: linear-gradient(135deg, #F4E4BE 0%, #EAD29B 100%);
+  color: #4A2E07 !important;
+  border: 1px solid rgba(154, 116, 52, 0.65);
+  box-shadow: 0 6px 16px -8px rgba(154, 116, 52, 0.45);
+}
+html.light .btn-gold:hover { background: linear-gradient(135deg, #EFE0B2 0%, #E2C581 100%); }
+
+/* Force white text inside .btn-burgundy regardless of parent card theme */
+.btn-burgundy,
+.btn-burgundy *,
+html.light .btn-burgundy,
+html.light .btn-burgundy * {
+  color: #F7EFE6 !important;
+}
+
+/* Keep StatusPill dark-mode semantic legibility in Light Mode */
+html.light .status-pill-green { background: rgba(57, 116, 91, 0.14); color: #1F5B42; border-color: rgba(57, 116, 91, 0.38); }
+html.light .status-pill-amber { background: rgba(183, 122, 40, 0.15); color: #8A530B; border-color: rgba(183, 122, 40, 0.42); }
+html.light .status-pill-red { background: rgba(163, 58, 58, 0.13); color: #8B2222; border-color: rgba(163, 58, 58, 0.38); }
+html.light .status-pill-gold { background: rgba(199, 165, 106, 0.22); color: #6E4F1B; border-color: rgba(154, 116, 52, 0.45); }
+
+/* Keep hero button & active tabs white text on burgundy buttons in BOTH modes */
+.btn-burgundy {
+  background: linear-gradient(135deg, #6E1E29 0%, #55151E 100%);
+  color: #F7EFE6 !important;
+  border: 1px solid rgba(226, 198, 148, 0.38);
+  box-shadow: 0 10px 24px -8px rgba(100, 27, 37, 0.65);
+}
+.btn-burgundy:hover {
+  background: linear-gradient(135deg, #832633 0%, #641B25 100%);
+}
+
+/* ============ Exact Reference Dashboard Cards (media_1798120248216_1b7fcffe) ============ */
+.kpi-ref-card {
+  position: relative;
+  background: linear-gradient(155deg, rgba(58, 46, 46, 0.72) 0%, rgba(30, 26, 28, 0.84) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(215, 184, 130, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(235, 205, 146, 0.42),
+    0 -2px 18px -6px rgba(199, 165, 106, 0.22),
+    0 12px 30px -12px rgba(0, 0, 0, 0.6);
+}
+.kpi-ref-card:hover {
+  border-color: rgba(226, 198, 148, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 222, 174, 0.55),
+    0 -2px 22px -4px rgba(199, 165, 106, 0.34),
+    0 16px 34px -10px rgba(0, 0, 0, 0.65);
+}
+
+.panel-ref-card {
+  background: linear-gradient(170deg, rgba(36, 31, 33, 0.86) 0%, rgba(25, 21, 23, 0.92) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(215, 184, 130, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 215, 0.1), 0 14px 36px -14px rgba(0, 0, 0, 0.62);
+}
+
+/* ============ Campus Heritage Backdrops (User's exact clear entrance gate) ============ */
+.hero-campus-backdrop {
+  background-image:
+    linear-gradient(98deg, rgba(46, 11, 18, 0.72) 0%, rgba(46, 11, 18, 0.16) 44%, rgba(28, 12, 16, 0.34) 100%),
+    linear-gradient(180deg, rgba(38, 10, 16, 0.62) 0%, rgba(38, 10, 16, 0.04) 24%, rgba(38, 10, 16, 0.04) 76%, rgba(46, 10, 18, 0.9) 100%),
+    url('/images/maca-hero-gate.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+html.light .hero-campus-backdrop {
+  background-image:
+    linear-gradient(98deg, rgba(250, 244, 236, 0.78) 0%, rgba(250, 244, 236, 0.12) 46%, rgba(46, 14, 20, 0.14) 100%),
+    linear-gradient(180deg, rgba(250, 244, 236, 0.78) 0%, rgba(250, 244, 236, 0.02) 26%, rgba(250, 244, 236, 0.02) 76%, rgba(56, 12, 20, 0.9) 100%),
+    url('/images/maca-hero-gate.jpg');
+  background-size: cover;
+  background-position: center center;
+}
+
+.campus-bg-layer {
+  background-image:
+    radial-gradient(ellipse 80% 55% at 78% 12%, rgba(62, 16, 24, 0.22) 0%, rgba(23, 20, 22, 0.94) 72%),
+    linear-gradient(180deg, rgba(28, 14, 18, 0.94) 0%, rgba(23, 20, 22, 0.98) 100%);
+}
+
+html.light .campus-bg-layer {
+  background-image:
+    radial-gradient(ellipse 75% 55% at 80% 10%, rgba(255, 246, 230, 0.92) 0%, rgba(244, 236, 226, 0.96) 70%),
+    linear-gradient(180deg, #F6EFE6 0%, #EFE6DA 100%);
+}
+
+/* Explore Features pill (Showcase Sheet 3 warm gold halo) */
+.explore-pill {
+  background: rgba(62, 16, 24, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(215, 184, 130, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.24), 0 0 24px -4px rgba(199, 165, 106, 0.32), 0 12px 28px -10px rgba(0, 0, 0, 0.5);
+  color: #F7EFE6;
+  transition: all 200ms ease;
+}
+.explore-pill:hover {
+  background: rgba(100, 27, 37, 0.82);
+  border-color: #E7CE99;
+  transform: translateY(-1px);
+  box-shadow: 0 0 28px -2px rgba(199, 165, 106, 0.45), 0 14px 32px -10px rgba(0, 0, 0, 0.55);
+}
+
+/* Animations */
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-track { display: flex; width: max-content; animation: tickerScroll 36s linear infinite; }
+.ticker-track:hover { animation-play-state: paused; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up { animation: fadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(199, 165, 106, 0.36); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(199, 165, 106, 0.62); }
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+  body { background: #FFFFFF !important; color: #111111 !important; }
+}
