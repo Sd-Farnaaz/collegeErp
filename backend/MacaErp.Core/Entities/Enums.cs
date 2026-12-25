@@ -112,3 +112,45 @@ public enum EditRequestStatus
     Approved,
     Rejected
 }
+
+public enum MaterialCategory
+{
+    Notes,
+    Syllabus,
+    Manual,
+    PYQ,
+    PPT,
+    Link
+}
+
+public enum AssignmentType
+{
+    Assignment,
+    Practical,
+    LabJournal
+}
+
+public enum AssignmentStatus
+{
+    Draft,
+    Published,
+    Closed
+}
+
+public enum SubmissionStatus
+{
+    Submitted,
+    Evaluated,
+    ResubmissionRequired
+}
+
+public enum NoticeCategory
+{
+    Pinned,
+    Academic,
+    Attendance,
+    Timetable,
+    Assignment,
+    Exam,
+    Event
+}

@@ -33,6 +33,15 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
     public DbSet<AttendanceEntry> AttendanceEntries => Set<AttendanceEntry>();
     public DbSet<AttendanceEditRequest> AttendanceEditRequests => Set<AttendanceEditRequest>();
 
+    // Module 4
+    public DbSet<SyllabusUnit> SyllabusUnits => Set<SyllabusUnit>();
+    public DbSet<StudyMaterial> StudyMaterials => Set<StudyMaterial>();
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
+    public DbSet<Notice> Notices => Set<Notice>();
+    public DbSet<NoticeReadReceipt> NoticeReadReceipts => Set<NoticeReadReceipt>();
+    public DbSet<AdmissionPoster> AdmissionPosters => Set<AdmissionPoster>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
@@ -277,6 +286,93 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
             e.Property(x => x.HodRemarks).HasMaxLength(300);
             e.HasOne(x => x.AttendanceSession).WithMany().HasForeignKey(x => x.AttendanceSessionId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 18. syllabus_units (SF-03 / ST-04)
+        b.Entity<SyllabusUnit>(e =>
+        {
+            e.ToTable("syllabus_units");
+            e.Property(x => x.Title).HasMaxLength(160).IsRequired();
+            e.Property(x => x.TopicsJson).HasColumnType("jsonb");
+            e.Property(x => x.Pedagogy).HasMaxLength(40);
+            e.Property(x => x.Remarks).HasMaxLength(300);
+            e.HasIndex(x => new { x.SubjectId, x.UnitNo }).IsUnique();
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Subject).WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // 19. study_materials (ST-07 / SF-07)
+        b.Entity<StudyMaterial>(e =>
+        {
+            e.ToTable("study_materials");
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.Title).HasMaxLength(180).IsRequired();
+            e.Property(x => x.MimeType).HasMaxLength(120);
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Subject).WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // 20. assignments (ST-08 / SF-08)
+        b.Entity<Assignment>(e =>
+        {
+            e.ToTable("assignments");
+            e.Property(x => x.Batch).HasMaxLength(4);
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.Title).HasMaxLength(180).IsRequired();
+            e.Property(x => x.MaxMarks).HasPrecision(6, 2);
+            e.Property(x => x.LatePenaltyPct).HasPrecision(5, 2);
+            e.Property(x => x.RubricJson).HasColumnType("jsonb");
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Subject).WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 21. assignment_submissions (Versioned History T-09)
+        b.Entity<AssignmentSubmission>(e =>
+        {
+            e.ToTable("assignment_submissions");
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(25);
+            e.Property(x => x.RawMarks).HasPrecision(6, 2);
+            e.Property(x => x.FinalMarks).HasPrecision(6, 2);
+            e.Property(x => x.RubricScoresJson).HasColumnType("jsonb");
+            e.Property(x => x.NormalizedGithubUrl).HasMaxLength(300);
+            // Blueprint guard: never overwrite attempt N-1
+            e.HasIndex(x => new { x.AssignmentId, x.StudentId, x.AttemptNo }).IsUnique();
+            e.HasIndex(x => new { x.AssignmentId, x.IsLatest });
+            e.HasOne(x => x.Assignment).WithMany(a => a.Submissions).HasForeignKey(x => x.AssignmentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 22. notices & 23. notice_read_receipts (ST-15)
+        b.Entity<Notice>(e =>
+        {
+            e.ToTable("notices");
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.AudienceFilterJson).HasColumnType("jsonb");
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+        });
+
+        b.Entity<NoticeReadReceipt>(e =>
+        {
+            e.ToTable("notice_read_receipts");
+            e.HasKey(x => new { x.NoticeId, x.UserId });
+            e.HasOne(x => x.Notice).WithMany(n => n.ReadReceipts).HasForeignKey(x => x.NoticeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // 24. admission_posters (HD-12)
+        b.Entity<AdmissionPoster>(e =>
+        {
+            e.ToTable("admission_posters");
+            e.Property(x => x.Title).HasMaxLength(180).IsRequired();
+            e.Property(x => x.Subtitle).HasMaxLength(240);
+            e.Property(x => x.ProgrammeHighlight).HasMaxLength(80);
+            e.Property(x => x.ContactPhone).HasMaxLength(25);
+            e.Property(x => x.ContactEmail).HasMaxLength(120);
+            e.Property(x => x.ThemeVariant).HasMaxLength(40);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
         });
     }
 

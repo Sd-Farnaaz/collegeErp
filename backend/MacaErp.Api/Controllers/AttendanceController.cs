@@ -137,6 +137,18 @@ public class AttendanceController(IServiceProvider sp) : ControllerBase
         }
 
         db.AttendanceSessions.Add(session);
+
+        // SF-03 Real Auto-Sync: Increment syllabus unit completed_hrs when lecture is tagged with UnitNo
+        if (req.UnitNo.HasValue && req.Source != SessionSource.Cancelled)
+        {
+            var unit = await db.SyllabusUnits.FirstOrDefaultAsync(
+                u => u.SubjectId == session.SubjectId && u.UnitNo == req.UnitNo.Value && u.IsActive, ct);
+            if (unit is not null)
+            {
+                unit.CompletedHrs++;
+            }
+        }
+
         await db.SaveChangesAsync(ct);
 
         await TryGetAudit()!.LogAsync(deptId.Value, userId, User.GetRole(), "ATTENDANCE_MARKED", "attendance_session", session.Id,
