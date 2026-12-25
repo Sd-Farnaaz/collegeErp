@@ -100,8 +100,9 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Neon PostgreSQL 16 (POOLED `-pooler` string for runtime)
-var pooledConnection = builder.Configuration.GetConnectionString("NeonPooled");
+// Neon PostgreSQL 16 (POOLED `-pooler` string for runtime; accepts URI or Npgsql format)
+var pooledConnection = ConnectionStringNormalizer.Normalize(
+    builder.Configuration.GetConnectionString("NeonPooled") ?? string.Empty);
 if (!string.IsNullOrWhiteSpace(pooledConnection))
 {
     builder.Services.AddDbContext<MacaDbContext>(options =>

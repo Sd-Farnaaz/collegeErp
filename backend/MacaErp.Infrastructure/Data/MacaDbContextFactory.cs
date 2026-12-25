@@ -22,8 +22,10 @@ public class MacaDbContextFactory : IDesignTimeDbContextFactory<MacaDbContext>
             .AddEnvironmentVariables()
             .Build();
 
-        var directConnection = config.GetConnectionString("NeonDirect")
+        var rawDirect = config.GetConnectionString("NeonDirect")
             ?? config["ConnectionStrings__NeonDirect"];
+
+        var directConnection = ConnectionStringNormalizer.Normalize(rawDirect ?? string.Empty);
 
         if (string.IsNullOrWhiteSpace(directConnection))
         {

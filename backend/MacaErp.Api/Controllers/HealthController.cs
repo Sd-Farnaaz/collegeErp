@@ -26,8 +26,15 @@ public class HealthController(IServiceProvider serviceProvider) : ControllerBase
             }
             else
             {
-                var canConnect = await db.Database.CanConnectAsync(ct);
-                dbStatus = canConnect ? "connected" : "unreachable";
+                try
+                {
+                    var canConnect = await db.Database.CanConnectAsync(ct);
+                    dbStatus = canConnect ? "connected" : "unreachable";
+                }
+                catch (Exception ex)
+                {
+                    dbStatus = $"unreachable ({ex.GetType().Name})";
+                }
             }
         }
 

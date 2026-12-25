@@ -66,4 +66,18 @@ public class Module1SecurityTests
         Assert.Equal(h1, h2);
         Assert.NotEqual(raw, h1);
     }
+
+    [Fact]
+    public void ConnectionStringNormalizer_Converts_Neon_Uri_To_Npgsql()
+    {
+        var uri = "postgresql://neondb_owner:my%40pass@ep-test-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
+        var normalized = MacaErp.Infrastructure.Data.ConnectionStringNormalizer.Normalize(uri);
+
+        Assert.Contains("Host=ep-test-pooler.ap-southeast-1.aws.neon.tech;", normalized);
+        Assert.Contains("Database=neondb;", normalized);
+        Assert.Contains("Username=neondb_owner;", normalized);
+        Assert.Contains("Password=my@pass;", normalized);
+        Assert.Contains("SSL Mode=Require;", normalized);
+        Assert.DoesNotContain("channel_binding", normalized);
+    }
 }
