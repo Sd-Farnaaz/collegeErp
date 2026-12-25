@@ -110,6 +110,33 @@ public class AdmissionsController(IServiceProvider sp) : ControllerBase
     }
 
     [Authorize(Roles = "hod")]
+    [HttpPatch("{id:guid}")]
+    public async Task<IActionResult> Patch(Guid id, [FromBody] PatchAdmissionPosterRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        if (deptId is null) return Forbid();
+
+        var entity = await db.AdmissionPosters.FirstOrDefaultAsync(p => p.Id == id && p.DepartmentId == deptId && p.IsActive, ct);
+        if (entity is null) return NotFound();
+
+        if (req.Title is not null) entity.Title = req.Title.Trim();
+        if (req.Subtitle is not null) entity.Subtitle = req.Subtitle.Trim();
+        if (req.ProgrammeHighlight is not null) entity.ProgrammeHighlight = req.ProgrammeHighlight.Trim();
+        if (req.EligibilityText is not null) entity.EligibilityText = req.EligibilityText.Trim();
+        if (req.LastDate.HasValue) entity.LastDate = req.LastDate;
+        if (req.ContactPhone is not null) entity.ContactPhone = req.ContactPhone.Trim();
+        if (req.ContactEmail is not null) entity.ContactEmail = req.ContactEmail.Trim();
+        if (req.ThemeVariant is not null) entity.ThemeVariant = req.ThemeVariant.Trim();
+        if (req.BannerImageUrl is not null) entity.BannerImageUrl = req.BannerImageUrl.Trim();
+        if (req.IsPublished.HasValue) entity.IsPublished = req.IsPublished.Value;
+
+        await db.SaveChangesAsync(ct);
+        return Ok(ToDto(entity));
+    }
+
+    [Authorize(Roles = "hod")]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {

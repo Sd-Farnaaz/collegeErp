@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using MacaErp.Api.Middleware;
+using MacaErp.Api.Serialization;
 using MacaErp.Api.Validators;
 using MacaErp.Core.Interfaces;
 using MacaErp.Infrastructure.Data;
@@ -17,7 +18,11 @@ var builder = WebApplication.CreateBuilder(args);
 // RFC 7807 ProblemDetails + FluentValidation
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.Converters.Add(new FlexibleTimeOnlyConverter());
+    });
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
 // Security & Domain Services

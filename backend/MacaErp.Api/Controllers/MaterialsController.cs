@@ -109,4 +109,25 @@ public class MaterialsController(IServiceProvider sp) : ControllerBase
 
         return Ok(new { item.Id, item.DownloadsCount, item.FileKey, item.ExternalUrl });
     }
+
+    [Authorize(Roles = "hod,staff")]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var item = await db.StudyMaterials.FirstOrDefaultAsync(m => m.Id == id && m.DepartmentId == deptId && m.IsActive, ct);
+        if (item is null) return NotFound();
+
+        if (!User.IsInRole("hod") && item.UploadedByUserId != userId)
+            return Forbid();
+
+        item.IsActive = false;
+        await db.SaveChangesAsync(ct);
+        return Ok(new { message = "Study material removed.", item.Id });
+    }
 }

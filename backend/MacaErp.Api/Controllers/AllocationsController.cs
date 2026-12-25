@@ -123,7 +123,19 @@ public class AllocationsController(IServiceProvider sp) : ControllerBase
             reason: entity.OverrideNote, after: new { entity.SubjectId, entity.CohortId, entity.Batch, entity.WeeklyHrs },
             ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
 
-        return CreatedAtAction(nameof(List), new { id = entity.Id }, new { id = entity.Id, workloadChecks = warnings });
+        var full = await db.SubjectAllocations.AsNoTracking()
+            .Include(a => a.Subject).Include(a => a.Cohort)
+            .Include(a => a.TheoryFaculty).Include(a => a.LabFaculty)
+            .FirstAsync(a => a.Id == entity.Id, ct);
+
+        var dto = new AllocationDto(
+            full.Id, full.SessionId, full.SubjectId, full.Subject.Code, full.Subject.Name,
+            full.CohortId, $"{full.Cohort.ProgrammeCode} {full.Cohort.Year} Sem-{full.Cohort.Semester} Div-{full.Cohort.Division}",
+            full.Batch, full.TheoryFacultyId, full.TheoryFaculty?.FullName,
+            full.LabFacultyId, full.LabFaculty?.FullName,
+            full.WeeklyHrs, full.OverrideNote, full.IsActive);
+
+        return CreatedAtAction(nameof(List), new { id = entity.Id }, new { id = entity.Id, allocation = dto, workloadChecks = warnings });
     }
 
     [Authorize(Roles = "hod")]

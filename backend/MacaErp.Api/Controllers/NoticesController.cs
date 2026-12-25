@@ -116,4 +116,25 @@ public class NoticesController(IServiceProvider sp) : ControllerBase
         var readCount = await db.NoticeReadReceipts.CountAsync(r => r.NoticeId == id, ct);
         return Ok(new { noticeId = id, readCount, totalDeptUsers = totalUsers });
     }
+
+    [Authorize(Roles = "hod,staff")]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var notice = await db.Notices.FirstOrDefaultAsync(n => n.Id == id && n.DepartmentId == deptId && n.IsActive, ct);
+        if (notice is null) return NotFound();
+
+        if (!User.IsInRole("hod") && notice.PublishedByUserId != userId)
+            return Forbid();
+
+        notice.IsActive = false;
+        await db.SaveChangesAsync(ct);
+        return Ok(new { message = "Notice deleted.", notice.Id });
+    }
 }

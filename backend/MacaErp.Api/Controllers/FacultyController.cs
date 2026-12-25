@@ -177,7 +177,18 @@ public class FacultyController(IServiceProvider sp, IPasswordHasher hasher) : Co
             after: new { faculty.Designation, faculty.MaxWeeklyLoad, faculty.PermissionFlags, Status = faculty.Status.ToString() },
             ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
 
-        return Ok(new { message = "Faculty updated.", faculty.Id });
+        var currentLoad = await db.SubjectAllocations.AsNoTracking()
+            .Where(a => a.DepartmentId == deptId && a.IsActive && (a.TheoryFacultyId == faculty.Id || a.LabFacultyId == faculty.Id))
+            .SumAsync(a => (int)a.WeeklyHrs, ct);
+
+        var updatedDto = new FacultyDto(
+            faculty.Id, faculty.UserId, faculty.EmployeeId, faculty.FullName, faculty.User.Email,
+            faculty.Designation, faculty.OfficeRoom, faculty.Qualification, faculty.Specialization,
+            faculty.JoiningDate, faculty.MaxWeeklyLoad, currentLoad,
+            WorkloadEvaluator.GetLoadStatus(currentLoad, faculty.MaxWeeklyLoad),
+            faculty.PermissionFlags, faculty.Phone, faculty.Status.ToString(), faculty.IsActive);
+
+        return Ok(updatedDto);
     }
 
     [Authorize(Roles = "hod")]

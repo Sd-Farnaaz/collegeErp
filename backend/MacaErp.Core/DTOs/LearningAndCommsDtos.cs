@@ -170,6 +170,18 @@ public record UpsertAdmissionPosterRequest(
     string? BannerImageUrl,
     bool IsPublished = true);
 
+public record PatchAdmissionPosterRequest(
+    string? Title = null,
+    string? Subtitle = null,
+    string? ProgrammeHighlight = null,
+    string? EligibilityText = null,
+    DateOnly? LastDate = null,
+    string? ContactPhone = null,
+    string? ContactEmail = null,
+    string? ThemeVariant = null,
+    string? BannerImageUrl = null,
+    bool? IsPublished = null);
+
 public record AdmissionPosterDto(
     Guid Id,
     string Title,

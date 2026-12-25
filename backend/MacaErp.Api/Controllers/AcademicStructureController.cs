@@ -230,4 +230,31 @@ public class AcademicStructureController(IServiceProvider sp) : ControllerBase
                 entity.Year.ToString(), entity.Semester, entity.Credits, entity.SubjectType.ToString(),
                 entity.NepCategory.ToString(), entity.TheoryHrsPerWeek, entity.PracticalHrsPerWeek, entity.IsActive));
     }
+
+    [Authorize(Roles = "hod")]
+    [HttpDelete("subjects/{id:guid}")]
+    public async Task<IActionResult> DeactivateSubject(Guid id, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        if (deptId is null) return Forbid();
+
+        var subject = await db.Subjects.FirstOrDefaultAsync(x => x.Id == id && x.DepartmentId == deptId, ct);
+        if (subject is null) return NotFound();
+
+        var hasActiveAllocations = await db.SubjectAllocations.AnyAsync(
+            a => a.SubjectId == id && a.DepartmentId == deptId && a.IsActive, ct);
+        if (hasActiveAllocations)
+            return Conflict(new { title = "Active allocations exist", detail = "Remove active subject allocations before deleting this subject." });
+
+        subject.IsActive = false;
+        await db.SaveChangesAsync(ct);
+
+        await TryGetAudit()!.LogAsync(deptId.Value, User.GetUserId(), "hod", "SUBJECT_DEACTIVATED", "subject", subject.Id,
+            after: new { subject.Code, subject.Name, IsActive = false },
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+
+        return Ok(new { message = "Subject deactivated.", subject.Id });
+    }
 }

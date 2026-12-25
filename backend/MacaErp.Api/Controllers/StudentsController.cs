@@ -330,4 +330,28 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
 
         return Ok(new CsvImportPreviewResult(dryRun, rowNum - 1, parsedRows.Count, errors.Count, errors, credentials));
     }
+
+    [Authorize(Roles = "hod")]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        if (deptId is null) return Forbid();
+
+        var student = await db.Students.Include(s => s.User)
+            .FirstOrDefaultAsync(s => s.Id == id && s.DepartmentId == deptId, ct);
+        if (student is null) return NotFound();
+
+        student.IsActive = false;
+        student.User.IsActive = false;
+        await db.SaveChangesAsync(ct);
+
+        await TryGetAudit()!.LogAsync(deptId.Value, User.GetUserId(), "hod", "STUDENT_DEACTIVATED", "student", student.Id,
+            after: new { student.CollegePrn, student.FullName, IsActive = false },
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+
+        return Ok(new { message = "Student deactivated and login disabled.", student.Id });
+    }
 }
