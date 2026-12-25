@@ -384,7 +384,7 @@ html.light .status-pill-gold { background: rgba(199, 165, 106, 0.22); color: #6E
   background-image:
     linear-gradient(98deg, rgba(46, 11, 18, 0.72) 0%, rgba(46, 11, 18, 0.16) 44%, rgba(28, 12, 16, 0.34) 100%),
     linear-gradient(180deg, rgba(38, 10, 16, 0.62) 0%, rgba(38, 10, 16, 0.04) 24%, rgba(38, 10, 16, 0.04) 76%, rgba(46, 10, 18, 0.9) 100%),
-    url('/images/maca-gate.jpg');
+    url('/images/maca-hero-gate.jpg');
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
@@ -394,7 +394,7 @@ html.light .hero-campus-backdrop {
   background-image:
     linear-gradient(98deg, rgba(250, 244, 236, 0.78) 0%, rgba(250, 244, 236, 0.12) 46%, rgba(46, 14, 20, 0.14) 100%),
     linear-gradient(180deg, rgba(250, 244, 236, 0.78) 0%, rgba(250, 244, 236, 0.02) 26%, rgba(250, 244, 236, 0.02) 76%, rgba(56, 12, 20, 0.9) 100%),
-    url('/images/maca-gate.jpg');
+    url('/images/maca-hero-gate.jpg');
   background-size: cover;
   background-position: center center;
 }
