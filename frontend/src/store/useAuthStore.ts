@@ -21,6 +21,10 @@ function getInitialUser(): { user: AuthUser | null; sessions: ActiveDeviceSessio
       const rawApi = localStorage.getItem(API_USER_KEY) || sessionStorage.getItem(API_USER_KEY);
       if (!rawApi) return { user: null, sessions: [] };
       const parsed = JSON.parse(rawApi) as AuthUser;
+      if (parsed.role === 'hod' && parsed.name === 'Dr. Head of Department') {
+        parsed.name = 'Dr. Syed Abeduddin';
+        parsed.avatarInitials = 'SA';
+      }
       // Silently refresh JWT in background using HttpOnly cookie
       void endpoints.auth
         .refresh()

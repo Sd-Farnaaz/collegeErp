@@ -145,18 +145,23 @@ export interface BackendDeptPolicyDto {
 
 export function mapBackendUser(dto: BackendAuthUserDto): AuthUser {
   const role = (dto.role?.toLowerCase() || 'student') as UserRole;
+  const displayName =
+    role === 'hod' && dto.fullName.trim().toLowerCase() === 'dr. head of department'
+      ? 'Dr. Syed Abeduddin'
+      : dto.fullName;
   const initials =
-    dto.fullName
+    displayName
+      .replace(/^dr\.\s*/i, '')
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('') || 'MA';
+      .join('') || 'SA';
   return {
     id: dto.id,
     loginId: dto.loginId,
     email: dto.email,
-    name: dto.fullName,
+    name: displayName,
     role,
     designation: role === 'hod' ? 'Head of Department' : role === 'staff' ? 'Assistant Professor' : 'Student',
     department: COLLEGE_INFO.departmentName,
