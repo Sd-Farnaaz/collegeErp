@@ -38,6 +38,36 @@ const HodDashboardPage = lazy(() =>
 const HodTimetableBuilderPage = lazy(() =>
   import('@/features/hod/HodTimetableBuilderPage').then((m) => ({ default: m.HodTimetableBuilderPage })),
 );
+const FacultyTeachingPlanPage = lazy(() =>
+  import('@/features/staff/FacultyTeachingPlanPage').then((m) => ({ default: m.FacultyTeachingPlanPage })),
+);
+const StudentAssignmentsPage = lazy(() =>
+  import('@/features/student/StudentAssignmentsPage').then((m) => ({ default: m.StudentAssignmentsPage })),
+);
+const StaffAssignmentsPage = lazy(() =>
+  import('@/features/staff/StaffAssignmentsPage').then((m) => ({ default: m.StaffAssignmentsPage })),
+);
+const StudentLlePage = lazy(() =>
+  import('@/features/student/StudentLlePage').then((m) => ({ default: m.StudentLlePage })),
+);
+const StaffLleStudioPage = lazy(() =>
+  import('@/features/staff/StaffLleStudioPage').then((m) => ({ default: m.StaffLleStudioPage })),
+);
+const StudentLabGridPage = lazy(() =>
+  import('@/features/student/StudentLabGridPage').then((m) => ({ default: m.StudentLabGridPage })),
+);
+const StaffLeaveProxyPage = lazy(() =>
+  import('@/features/staff/StaffLeaveProxyPage').then((m) => ({ default: m.StaffLeaveProxyPage })),
+);
+const HodApprovalsPage = lazy(() =>
+  import('@/features/hod/HodApprovalsPage').then((m) => ({ default: m.HodApprovalsPage })),
+);
+const HodOversightPage = lazy(() =>
+  import('@/features/hod/HodOversightPage').then((m) => ({ default: m.HodOversightPage })),
+);
+const HodAuditCenterPage = lazy(() =>
+  import('@/features/hod/HodAuditCenterPage').then((m) => ({ default: m.HodAuditCenterPage })),
+);
 const HodOnboardingPage = lazy(() =>
   import('@/features/hod/HodOnboardingPage').then((m) => ({ default: m.HodOnboardingPage })),
 );
@@ -227,7 +257,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['student', 'hod']}>
               <WithShell>
-                <UpcomingModulePage code="ST-08" title="Assignments & Practical Journals" phase="Phase 3" summary="5-tab lifecycle state view, upload progress bar with MIME/size validation, GitHub URL check, preserved v1/v2 history & rubric score cards." />
+                <StudentAssignmentsPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -237,7 +267,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['student', 'hod']}>
               <WithShell>
-                <UpcomingModulePage code="ST-09" title="LLE Online Assessments" phase="Phase 4" summary="Server-synced countdown timer, MCQ/MSQ/TF/Short/Code renderer, question palette, 15s IndexedDB auto-save & auto-submit lock." />
+                <StudentLlePage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -247,7 +277,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['student', 'hod']}>
               <WithShell>
-                <UpcomingModulePage code="ST-12" title="Computer Lab Allocation Grid" phase="Phase 4" summary="Interactive row × column PC workstation map showing assigned specs, Operational/Issue/Fault status & screenshot fault ticket drawer." />
+                <StudentLabGridPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -257,7 +287,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['staff', 'hod']}>
               <WithShell>
-                <UpcomingModulePage code="SF-03" title="Digital Teaching Plan & Syllabus Log" phase="Phase 3" summary="Unit-wise planned vs completed hours matrix, pedagogy tags & live auto-sync from locked attendance sessions." />
+                <FacultyTeachingPlanPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -267,7 +297,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['staff', 'hod']}>
               <WithShell>
-                <UpcomingModulePage code="SF-08" title="Assignments & Rubric Grading" phase="Phase 3" summary="Dynamic rubric builder, side-by-side PDF/GitHub preview, inline late-penalty scoring & duplicate URL detection." />
+                <StaffAssignmentsPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -277,7 +307,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['staff', 'hod']}>
               <WithShell>
-                <UpcomingModulePage code="SF-09" title="LLE Question Bank & Studio" phase="Phase 4" summary="Reusable multi-type authoring studio, random quiz builder, side-by-side manual grading queue, stats & explicit Publish toggle." />
+                <StaffLleStudioPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -287,7 +317,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['staff', 'hod']}>
               <WithShell>
-                <UpcomingModulePage code="SF-15" title="Faculty Leave & Proxy Handover" phase="Phase 4" summary="Affected timetable slot auto-fetcher, clash-checked colleague picker & mandatory proxy Accept/Decline gate before HOD approval." />
+                <StaffLeaveProxyPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -297,7 +327,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['hod']}>
               <WithShell>
-                <UpcomingModulePage code="HD-08" title="Unified Approval & Diff Queue" phase="Phase 4" summary="5-entity inbox (Student Apps, Post-Lock Attendance Diff, Leave/Proxy, FYP Titles, Lab Faults), SLA filters & bulk actions." />
+                <HodApprovalsPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -307,7 +337,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['hod']}>
               <WithShell>
-                <UpcomingModulePage code="HD-09" title="FYP & OJT Oversight" phase="Phase 5" summary="Automated Jaccard ≥70% duplicate-title similarity highlight, guide cap balancer, milestone heatmap & viva panel scheduler." />
+                <HodOversightPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -317,7 +347,7 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['hod']}>
               <WithShell>
-                <UpcomingModulePage code="HD-11" title="Audit Logs & NAAC Dossier" phase="Phase 5" summary="Strictly read-only searchable Audit Viewer displaying before_json → after_json diffs, NAAC export launcher & dept flags." />
+                <HodAuditCenterPage />
               </WithShell>
             </ProtectedRoute>
           }
