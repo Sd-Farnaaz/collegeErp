@@ -188,7 +188,7 @@ export function StaffAttendancePage() {
             ? 'Data Structures & Algorithms'
             : 'Software Engineering',
       facultyId: user?.facultyId || 'fac-01',
-      facultyName: user?.name || 'Prof. S. R. Deshmukh',
+      facultyName: user?.name || 'Khan Ansar',
       programme: 'BCA',
       semester: 5,
       division: 'A',

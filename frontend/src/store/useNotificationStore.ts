@@ -54,7 +54,7 @@ const SEED_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'n-4',
     title: '1 Proxy Coverage Request Awaiting Action',
-    message: 'Prof. Tanvir Ahmed requested proxy coverage for SY BCS Web Tech Lab on 26 Dec (11:30 AM, Lab 2).',
+    message: 'Naseema Kausar requested proxy coverage for SY BCS Web Tech Lab on 26 Dec (11:30 AM, Lab 2).',
     category: 'Tasks',
     timeLabel: '1 hr ago',
     createdAt: '2026-12-24T12:40:00Z',

@@ -52,7 +52,7 @@ export function FacultyDashboardPage() {
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#F7EFE6]">Faculty Workspace</h1>
             <p className="text-xs text-[#E5D9CE]/90 mt-1">
-              Welcome back, {user?.name || 'Prof. S. R. Deshmukh'} · Academic Year 2026–27
+              Welcome back, {user?.name || 'Khan Ansar'} · Academic Year 2026–27
             </p>
           </div>
           <GlassButton

@@ -410,7 +410,7 @@ export function HodOnboardingPage() {
                 <UserPlus className="w-4 h-4 text-gold" /> Add Department Teacher
               </h3>
               <p className="text-[11px] text-ivory-muted mt-1">
-                Department staff: Khan Ansar, Amer Syed, Naseema Kausar, Khan Irfan Illahi, Tahera Tabassum, Ariba.
+                Department staff: Khan Ansar, Amer Syed, Naseema Kausar, Khan Irfan Illahi, Tahera Afroz, Ariba Fatema.
               </p>
             </div>
             <form onSubmit={handleAddTeacher} className="space-y-3">

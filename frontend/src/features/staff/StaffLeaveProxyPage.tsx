@@ -20,7 +20,7 @@ export function StaffLeaveProxyPage() {
   const [leaveType, setLeaveType] = useState<StaffLeaveItem['leaveType']>('Casual Leave');
   const [fromDate, setFromDate] = useState('2026-12-28');
   const [toDate, setToDate] = useState('2026-12-28');
-  const [proxyName, setProxyName] = useState(facultyList[2]?.name || 'Dr. A. M. Qureshi');
+  const [proxyName, setProxyName] = useState(facultyList[2]?.name || 'Amer Syed');
   const [reason, setReason] = useState('');
 
   const handleSubmit = () => {
@@ -29,7 +29,7 @@ export function StaffLeaveProxyPage() {
       return;
     }
     createLeaveRequest({
-      facultyName: user?.name || 'Prof. S. R. Deshmukh',
+      facultyName: user?.name || 'Khan Ansar',
       leaveType,
       fromDate,
       toDate,

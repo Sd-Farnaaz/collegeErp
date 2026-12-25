@@ -46,11 +46,11 @@ interface FypGroup {
 }
 
 const INITIAL_GROUPS: FypGroup[] = [
-  { id: 'g-1', groupCode: 'GRP-01', title: 'Online College Attendance Management Portal', programme: 'BCA', guideName: 'Prof. S. R. Deshmukh', membersCount: 3, milestones: [2, 2, 1, 0, 0] },
-  { id: 'g-2', groupCode: 'GRP-02', title: 'Blockchain Academic Certificate Verifier', programme: 'BCS', guideName: 'Dr. A. M. Qureshi', membersCount: 4, milestones: [2, 2, 2, 1, 0], vivaDate: '2027-02-18' },
-  { id: 'g-3', groupCode: 'GRP-03', title: 'Smart Library Seat Booking System', programme: 'BCA', guideName: 'Prof. Tanvir Ahmed', membersCount: 3, milestones: [2, 1, 1, 0, 0] },
-  { id: 'g-4', groupCode: 'GRP-04', title: 'Aurangabad Heritage Tourism Guide App', programme: 'BCS', guideName: 'Prof. Syeda Maheen', membersCount: 3, milestones: [2, 2, 1, 1, 0] },
-  { id: 'g-5', groupCode: 'GRP-05', title: 'AI Chatbot for Student Helpdesk Support', programme: 'BCA', guideName: 'Prof. S. R. Deshmukh', membersCount: 2, milestones: [1, 1, 0, 0, 0] },
+  { id: 'g-1', groupCode: 'GRP-01', title: 'Online College Attendance Management Portal', programme: 'BCA', guideName: 'Khan Ansar', membersCount: 3, milestones: [2, 2, 1, 0, 0] },
+  { id: 'g-2', groupCode: 'GRP-02', title: 'Blockchain Academic Certificate Verifier', programme: 'BCS', guideName: 'Amer Syed', membersCount: 4, milestones: [2, 2, 2, 1, 0], vivaDate: '2027-02-18' },
+  { id: 'g-3', groupCode: 'GRP-03', title: 'Smart Library Seat Booking System', programme: 'BCA', guideName: 'Naseema Kausar', membersCount: 3, milestones: [2, 1, 1, 0, 0] },
+  { id: 'g-4', groupCode: 'GRP-04', title: 'Aurangabad Heritage Tourism Guide App', programme: 'BCS', guideName: 'Khan Irfan Illahi', membersCount: 3, milestones: [2, 2, 1, 1, 0] },
+  { id: 'g-5', groupCode: 'GRP-05', title: 'AI Chatbot for Student Helpdesk Support', programme: 'BCA', guideName: 'Khan Ansar', membersCount: 2, milestones: [1, 1, 0, 0, 0] },
 ];
 
 const OJT_RECORDS = [
