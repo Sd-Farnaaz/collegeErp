@@ -75,3 +75,40 @@ public enum FacultyStatus
     OnLeave,
     Relieved
 }
+
+public enum TimetableSlotStatus
+{
+    Draft,
+    Published,
+    Cancelled,
+    Rescheduled
+}
+
+public enum SessionSource
+{
+    Regular,
+    Extra,
+    Makeup,
+    Cancelled
+}
+
+public enum SessionType
+{
+    Theory,
+    Practical
+}
+
+public enum AttendanceStatus
+{
+    Present,
+    Absent,
+    DutyLeave,
+    Excused
+}
+
+public enum EditRequestStatus
+{
+    Pending,
+    Approved,
+    Rejected
+}

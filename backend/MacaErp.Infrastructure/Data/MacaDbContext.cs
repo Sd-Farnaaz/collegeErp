@@ -26,6 +26,13 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
     public DbSet<StudentEnrolment> StudentEnrolments => Set<StudentEnrolment>();
     public DbSet<SubjectAllocation> SubjectAllocations => Set<SubjectAllocation>();
 
+    // Module 3
+    public DbSet<DeptSettings> DeptSettings => Set<DeptSettings>();
+    public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
+    public DbSet<AttendanceSession> AttendanceSessions => Set<AttendanceSession>();
+    public DbSet<AttendanceEntry> AttendanceEntries => Set<AttendanceEntry>();
+    public DbSet<AttendanceEditRequest> AttendanceEditRequests => Set<AttendanceEditRequest>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
@@ -199,6 +206,77 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
             e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.TheoryFaculty).WithMany().HasForeignKey(x => x.TheoryFacultyId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.LabFaculty).WithMany().HasForeignKey(x => x.LabFacultyId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 13. dept_settings (HD-07)
+        b.Entity<DeptSettings>(e =>
+        {
+            e.ToTable("dept_settings");
+            e.Property(x => x.AttendanceThresholdPct).HasPrecision(5, 2);
+            e.Property(x => x.CriticalBandPct).HasPrecision(5, 2);
+            e.Property(x => x.DlCapPct).HasPrecision(5, 2);
+            e.HasIndex(x => x.DepartmentId).IsUnique();
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+        });
+
+        // 14. timetable_slots (HD-06)
+        b.Entity<TimetableSlot>(e =>
+        {
+            e.ToTable("timetable_slots");
+            e.Property(x => x.RoomCode).HasMaxLength(25).IsRequired();
+            e.Property(x => x.SessionType).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.Batch).HasMaxLength(4);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.RescheduleNote).HasMaxLength(250);
+            e.HasIndex(x => new { x.SessionId, x.DayOfWeek, x.RoomCode });
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Allocation).WithMany().HasForeignKey(x => x.AllocationId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.SubstituteFaculty).WithMany().HasForeignKey(x => x.SubstituteFacultyId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 15. attendance_sessions (SF-05 / SF-06)
+        b.Entity<AttendanceSession>(e =>
+        {
+            e.ToTable("attendance_sessions");
+            e.Property(x => x.Batch).HasMaxLength(4);
+            e.Property(x => x.SessionType).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.Source).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.TopicCovered).HasMaxLength(200).IsRequired();
+            // Blueprint guard: prevents double roll call on same slot + date (HTTP 409)
+            e.HasIndex(x => new { x.SlotId, x.SessionDate }).IsUnique();
+            e.HasIndex(x => new { x.CohortId, x.SubjectId, x.SessionDate });
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.AcademicSession).WithMany().HasForeignKey(x => x.AcademicSessionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Slot).WithMany().HasForeignKey(x => x.SlotId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Subject).WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Faculty).WithMany().HasForeignKey(x => x.FacultyId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 16. attendance_entries (Composite PK)
+        b.Entity<AttendanceEntry>(e =>
+        {
+            e.ToTable("attendance_entries");
+            e.HasKey(x => new { x.SessionId, x.StudentId });
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.UpdatedReason).HasMaxLength(250);
+            e.HasIndex(x => new { x.StudentId, x.SessionId });
+            e.HasOne(x => x.Session).WithMany(s => s.Entries).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 17. attendance_edit_requests (Post-Lock HOD Queue)
+        b.Entity<AttendanceEditRequest>(e =>
+        {
+            e.ToTable("attendance_edit_requests");
+            e.Property(x => x.OldStatus).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.NewStatus).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.Reason).HasMaxLength(300).IsRequired();
+            e.Property(x => x.HodRemarks).HasMaxLength(300);
+            e.HasOne(x => x.AttendanceSession).WithMany().HasForeignKey(x => x.AttendanceSessionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
