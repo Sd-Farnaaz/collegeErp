@@ -16,7 +16,7 @@ namespace MacaErp.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1/students")]
-public partial class StudentsController(IServiceProvider sp, IPasswordHasher hasher) : ControllerBase
+public partial class StudentsController(IServiceProvider sp, IPasswordHasher hasher, IConfiguration config) : ControllerBase
 {
     private MacaDbContext? TryGetDb() => sp.GetService<MacaDbContext>();
     private IAuditLogger? TryGetAudit() => sp.GetService<IAuditLogger>();
@@ -108,7 +108,7 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
             Email = email,
             FullName = req.FullName.Trim(),
             PasswordHash = hasher.Hash(tempPassword),
-            MustResetPw = true,
+            MustResetPw = config.GetValue("Auth:RequireFirstLoginReset", false),
             CreatedBy = User.GetUserId()
         };
         db.Users.Add(user);
@@ -353,5 +353,130 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
             ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
 
         return Ok(new { message = "Student deactivated and login disabled.", student.Id });
+    }
+
+    /// <summary>
+    /// HD-03 — ACID Semester Rollover (FY→SY→TY→Alumni; holds Detained; snapshots history).
+    /// </summary>
+    [Authorize(Roles = "hod")]
+    [HttpPost("rollover")]
+    public async Task<IActionResult> Rollover([FromBody] RolloverRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        if (req.EndDate <= req.StartDate)
+            return BadRequest(new { title = "EndDate must be after StartDate." });
+
+        var cohorts = await db.Cohorts.Where(c => c.DepartmentId == deptId && c.IsActive).ToListAsync(ct);
+        var cohortById = cohorts.ToDictionary(c => c.Id);
+        var students = await db.Students.Where(s => s.DepartmentId == deptId && s.IsActive && s.Status != StudentStatus.Alumni).ToListAsync(ct);
+
+        int promoted = 0, graduated = 0, held = 0;
+        var buckets = new Dictionary<string, RolloverActionRow>();
+
+        void Bump(string fromLabel, string toLabel, string action)
+        {
+            var key = $"{fromLabel}->{toLabel}|{action}";
+            if (buckets.TryGetValue(key, out var existing))
+                buckets[key] = existing with { Count = existing.Count + 1 };
+            else
+                buckets[key] = new RolloverActionRow(fromLabel, toLabel, 1, action);
+        }
+
+        Guid? newSessionId = null;
+        if (!req.DryRun)
+        {
+            var activeSessions = await db.AcademicSessions.Where(s => s.DepartmentId == deptId && s.IsActive).ToListAsync(ct);
+            foreach (var s in activeSessions) s.IsActive = false;
+
+            var newSession = new AcademicSession
+            {
+                DepartmentId = deptId.Value,
+                SessionLabel = req.NewSessionLabel.Trim(),
+                Term = req.NewTerm,
+                StartDate = req.StartDate,
+                EndDate = req.EndDate,
+                IsActive = true,
+                CreatedBy = userId
+            };
+            db.AcademicSessions.Add(newSession);
+            newSessionId = newSession.Id;
+        }
+
+        foreach (var stu in students)
+        {
+            if (!cohortById.TryGetValue(stu.CohortId, out var c)) continue;
+            var fromLabel = $"{c.ProgrammeCode} {c.Year} Sem-{c.Semester}";
+
+            if (stu.Status == StudentStatus.Detained)
+            {
+                held++;
+                Bump(fromLabel, fromLabel, "Hold");
+                continue;
+            }
+
+            if (c.Semester >= 6)
+            {
+                graduated++;
+                Bump(fromLabel, "Alumni", "Graduate");
+                if (!req.DryRun) stu.Status = StudentStatus.Alumni;
+                continue;
+            }
+
+            var nextSem = (short)(c.Semester + 1);
+            var nextYear = nextSem <= 2 ? StudyYear.FY : nextSem <= 4 ? StudyYear.SY : StudyYear.TY;
+            var target = cohorts.FirstOrDefault(x => x.ProgrammeCode == c.ProgrammeCode && x.Semester == nextSem && x.Division == c.Division)
+                         ?? cohorts.FirstOrDefault(x => x.ProgrammeCode == c.ProgrammeCode && x.Semester == nextSem);
+
+            var toLabel = $"{c.ProgrammeCode} {nextYear} Sem-{nextSem}";
+            promoted++;
+            Bump(fromLabel, toLabel, "Promote");
+
+            if (!req.DryRun && newSessionId.HasValue)
+            {
+                if (target is null)
+                {
+                    target = new Cohort
+                    {
+                        DepartmentId = deptId.Value,
+                        ProgrammeCode = c.ProgrammeCode,
+                        Year = nextYear,
+                        Semester = nextSem,
+                        Division = c.Division,
+                        Batches = c.Batches,
+                        IntakeCap = c.IntakeCap,
+                        CreatedBy = userId
+                    };
+                    db.Cohorts.Add(target);
+                    cohorts.Add(target);
+                }
+
+                db.StudentEnrolments.Add(new StudentEnrolment
+                {
+                    StudentId = stu.Id,
+                    SessionId = newSessionId.Value,
+                    CohortId = target.Id,
+                    Batch = stu.Batch,
+                    RollNo = stu.RollNo,
+                    Status = stu.Status,
+                    CreatedBy = userId
+                });
+                stu.CohortId = target.Id;
+            }
+        }
+
+        if (!req.DryRun)
+        {
+            await db.SaveChangesAsync(ct);
+            await TryGetAudit()!.LogAsync(deptId.Value, userId, "hod", "SEMESTER_ROLLOVER", "academic_session", newSessionId,
+                reason: $"Promoted={promoted}, Graduated={graduated}, Held={held}",
+                ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+        }
+
+        return Ok(new RolloverResultDto(req.DryRun, promoted, graduated, held, newSessionId, buckets.Values.ToList()));
     }
 }

@@ -16,7 +16,7 @@ namespace MacaErp.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1/faculty")]
-public class FacultyController(IServiceProvider sp, IPasswordHasher hasher) : ControllerBase
+public class FacultyController(IServiceProvider sp, IPasswordHasher hasher, IConfiguration config) : ControllerBase
 {
     private MacaDbContext? TryGetDb() => sp.GetService<MacaDbContext>();
     private IAuditLogger? TryGetAudit() => sp.GetService<IAuditLogger>();
@@ -108,7 +108,7 @@ public class FacultyController(IServiceProvider sp, IPasswordHasher hasher) : Co
             Email = email,
             FullName = req.FullName.Trim(),
             PasswordHash = hasher.Hash(tempPassword),
-            MustResetPw = true,
+            MustResetPw = config.GetValue("Auth:RequireFirstLoginReset", false),
             PermissionFlags = flags,
             CreatedBy = User.GetUserId()
         };

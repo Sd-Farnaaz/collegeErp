@@ -42,6 +42,17 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
     public DbSet<NoticeReadReceipt> NoticeReadReceipts => Set<NoticeReadReceipt>();
     public DbSet<AdmissionPoster> AdmissionPosters => Set<AdmissionPoster>();
 
+    // Modules 5 & 6
+    public DbSet<PasswordResetOtp> PasswordResetOtps => Set<PasswordResetOtp>();
+    public DbSet<LleAssessment> LleAssessments => Set<LleAssessment>();
+    public DbSet<LleQuestion> LleQuestions => Set<LleQuestion>();
+    public DbSet<LleAttempt> LleAttempts => Set<LleAttempt>();
+    public DbSet<LabPc> LabPcs => Set<LabPc>();
+    public DbSet<StaffLeaveRequest> StaffLeaveRequests => Set<StaffLeaveRequest>();
+    public DbSet<StudentApplication> StudentApplications => Set<StudentApplication>();
+    public DbSet<FypGroup> FypGroups => Set<FypGroup>();
+    public DbSet<OjtRecord> OjtRecords => Set<OjtRecord>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
@@ -373,6 +384,116 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
             e.Property(x => x.ContactEmail).HasMaxLength(120);
             e.Property(x => x.ThemeVariant).HasMaxLength(40);
             e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+        });
+
+        // 25. password_reset_otps (ST-01)
+        b.Entity<PasswordResetOtp>(e =>
+        {
+            e.ToTable("password_reset_otps");
+            e.Property(x => x.OtpHash).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => new { x.UserId, x.ExpiresAt });
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // 26. lle_assessments / 27. lle_questions / 28. lle_attempts (ST-09 & SF-09)
+        b.Entity<LleAssessment>(e =>
+        {
+            e.ToTable("lle_assessments");
+            e.Property(x => x.Title).HasMaxLength(180).IsRequired();
+            e.Property(x => x.MaxMarks).HasPrecision(6, 2);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Subject).WithMany().HasForeignKey(x => x.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<LleQuestion>(e =>
+        {
+            e.ToTable("lle_questions");
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.OptionsJson).HasColumnType("jsonb");
+            e.Property(x => x.Marks).HasPrecision(5, 2);
+            e.HasIndex(x => new { x.AssessmentId, x.OrderNo });
+            e.HasOne(x => x.Assessment).WithMany(a => a.Questions).HasForeignKey(x => x.AssessmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<LleAttempt>(e =>
+        {
+            e.ToTable("lle_attempts");
+            e.Property(x => x.AnswersJson).HasColumnType("jsonb");
+            e.Property(x => x.AutoScore).HasPrecision(6, 2);
+            e.Property(x => x.ManualScore).HasPrecision(6, 2);
+            e.Property(x => x.TotalScore).HasPrecision(6, 2);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.AssessmentId, x.StudentId }).IsUnique();
+            e.HasOne(x => x.Assessment).WithMany(a => a.Attempts).HasForeignKey(x => x.AssessmentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 29. lab_pcs (ST-12)
+        b.Entity<LabPc>(e =>
+        {
+            e.ToTable("lab_pcs");
+            e.Property(x => x.LabCode).HasMaxLength(25).IsRequired();
+            e.Property(x => x.Label).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.FaultSummary).HasMaxLength(300);
+            e.Property(x => x.ResolutionNote).HasMaxLength(300);
+            e.HasIndex(x => new { x.DepartmentId, x.LabCode, x.SeatNo }).IsUnique();
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+        });
+
+        // 30. staff_leave_requests (SF-15)
+        b.Entity<StaffLeaveRequest>(e =>
+        {
+            e.ToTable("staff_leave_requests");
+            e.Property(x => x.LeaveType).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.ProxyStatus).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.HodStatus).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Reason).HasMaxLength(400).IsRequired();
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Faculty).WithMany().HasForeignKey(x => x.FacultyId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ProxyFaculty).WithMany().HasForeignKey(x => x.ProxyFacultyId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.TargetSlot).WithMany().HasForeignKey(x => x.TargetSlotId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // 31. student_applications (HD-08 & QR Verify)
+        b.Entity<StudentApplication>(e =>
+        {
+            e.ToTable("student_applications");
+            e.Property(x => x.RefId).HasMaxLength(35).IsRequired();
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Subject).HasMaxLength(160).IsRequired();
+            e.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+            e.HasIndex(x => x.RefId).IsUnique();
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 32. fyp_groups & 33. ojt_records (HD-09)
+        b.Entity<FypGroup>(e =>
+        {
+            e.ToTable("fyp_groups");
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Domain).HasMaxLength(80);
+            e.Property(x => x.MemberPrnsJson).HasColumnType("jsonb");
+            e.Property(x => x.SimilarityScore).HasPrecision(5, 2);
+            e.Property(x => x.VivaMarks).HasPrecision(6, 2);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(25);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.GuideFaculty).WithMany().HasForeignKey(x => x.GuideFacultyId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<OjtRecord>(e =>
+        {
+            e.ToTable("ojt_records");
+            e.Property(x => x.CompanyName).HasMaxLength(160).IsRequired();
+            e.Property(x => x.RoleTitle).HasMaxLength(120).IsRequired();
+            e.Property(x => x.StipendInr).HasPrecision(10, 2);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

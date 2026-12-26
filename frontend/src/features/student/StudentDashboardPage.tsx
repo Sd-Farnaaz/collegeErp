@@ -108,14 +108,15 @@ export function StudentDashboardPage() {
         ? 'from-[#641B25] to-[#9E3A47]'
         : 'from-[#9A7434] to-[#C7A56A]';
 
-  // Exact radial ring stroke geometry
+  // Exact radial ring stroke geometry (defaults to 0% on first-time login until real attendance is recorded)
+  const attendancePct = 0;
   const ringR = 20;
   const ringCirc = 2 * Math.PI * ringR;
-  const ringOffset = ringCirc - (92 / 100) * ringCirc;
+  const ringOffset = ringCirc - (attendancePct / 100) * ringCirc;
 
   const bigR = 30;
   const bigCirc = 2 * Math.PI * bigR;
-  const bigOffset = bigCirc - (92 / 100) * bigCirc;
+  const bigOffset = bigCirc - (attendancePct / 100) * bigCirc;
 
   return (
     <div className="relative space-y-5">
@@ -210,7 +211,7 @@ export function StudentDashboardPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">92%</div>
+              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">{attendancePct}%</div>
               <div className="text-xs font-medium theme-text-muted mt-1.5">Attendance</div>
             </div>
             <svg width="50" height="50" className="-rotate-90 shrink-0">
@@ -244,7 +245,7 @@ export function StudentDashboardPage() {
                   : 'bg-[#C7A56A]/14 border-[#C7A56A]/45 text-[#E5CFA0]',
               )}
             >
-              Good Standing
+              {attendancePct === 0 ? 'No Lectures Yet' : attendancePct >= 75 ? 'Good Standing' : 'Shortage Alert'}
             </span>
           </div>
         </button>
@@ -261,7 +262,7 @@ export function StudentDashboardPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">3</div>
+              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">0</div>
               <div className="text-xs font-medium theme-text-muted mt-1.5">Tasks Due</div>
             </div>
             <div
@@ -275,7 +276,7 @@ export function StudentDashboardPage() {
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] theme-text-muted mt-3">Next: Tomorrow</div>
+          <div className="text-[11px] theme-text-muted mt-3">No pending tasks</div>
         </button>
 
         {/* KPI 3: Unread Notices (Live Wired to Notification Drawer!) */}
@@ -324,7 +325,7 @@ export function StudentDashboardPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">1</div>
+              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">0</div>
               <div className="text-xs font-medium theme-text-muted mt-1.5">Open Request</div>
             </div>
             <div
@@ -456,7 +457,7 @@ export function StudentDashboardPage() {
                   fill="none"
                 />
               </svg>
-              <span className="absolute text-base font-bold tabular-nums theme-text">92%</span>
+              <span className="absolute text-base font-bold tabular-nums theme-text">{attendancePct}%</span>
             </div>
             <div>
               <div className="text-[15px] font-semibold theme-text">Attendance</div>

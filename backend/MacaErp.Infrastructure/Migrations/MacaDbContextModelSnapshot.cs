@@ -1007,6 +1007,110 @@ namespace MacaErp.Infrastructure.Migrations
                     b.ToTable("faculty", (string)null);
                 });
 
+            modelBuilder.Entity("MacaErp.Core.Entities.FypGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Abstract")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("abstract");
+
+                    b.Property<Guid>("CohortId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cohort_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<string>("Domain")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("domain");
+
+                    b.Property<Guid?>("GuideFacultyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guide_faculty_id");
+
+                    b.Property<string>("HodRemarks")
+                        .HasColumnType("text")
+                        .HasColumnName("hod_remarks");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("MemberPrnsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("member_prns_json");
+
+                    b.Property<string>("SimilarToTitle")
+                        .HasColumnType("text")
+                        .HasColumnName("similar_to_title");
+
+                    b.Property<decimal>("SimilarityScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("similarity_score");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("character varying(25)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("VivaDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("viva_date");
+
+                    b.Property<decimal?>("VivaMarks")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("viva_marks");
+
+                    b.Property<string>("VivaRoom")
+                        .HasColumnType("text")
+                        .HasColumnName("viva_room");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fyp_groups");
+
+                    b.HasIndex("CohortId")
+                        .HasDatabaseName("ix_fyp_groups_cohort_id");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_fyp_groups_department_id");
+
+                    b.HasIndex("GuideFacultyId")
+                        .HasDatabaseName("ix_fyp_groups_guide_faculty_id");
+
+                    b.ToTable("fyp_groups", (string)null);
+                });
+
             modelBuilder.Entity("MacaErp.Core.Entities.HolidayCalendarEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1062,6 +1166,332 @@ namespace MacaErp.Infrastructure.Migrations
                         .HasDatabaseName("ix_holidays_calendar_department_id_holiday_date");
 
                     b.ToTable("holidays_calendar", (string)null);
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LabPc", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<string>("FaultSummary")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("fault_summary");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("LabCode")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("character varying(25)")
+                        .HasColumnName("lab_code");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("label");
+
+                    b.Property<DateTimeOffset?>("ReportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reported_at");
+
+                    b.Property<Guid?>("ReportedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reported_by_user_id");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("resolution_note");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by_user_id");
+
+                    b.Property<short>("SeatNo")
+                        .HasColumnType("smallint")
+                        .HasColumnName("seat_no");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lab_pcs");
+
+                    b.HasIndex("DepartmentId", "LabCode", "SeatNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lab_pcs_department_id_lab_code_seat_no");
+
+                    b.ToTable("lab_pcs", (string)null);
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LleAssessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CohortId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cohort_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("CreatedByFacultyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_faculty_id");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("instructions");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_published");
+
+                    b.Property<decimal>("MaxMarks")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("max_marks");
+
+                    b.Property<bool>("ResultsPublished")
+                        .HasColumnType("boolean")
+                        .HasColumnName("results_published");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lle_assessments");
+
+                    b.HasIndex("CohortId")
+                        .HasDatabaseName("ix_lle_assessments_cohort_id");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_lle_assessments_department_id");
+
+                    b.HasIndex("SubjectId")
+                        .HasDatabaseName("ix_lle_assessments_subject_id");
+
+                    b.ToTable("lle_assessments", (string)null);
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LleAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AnswersJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("answers_json");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
+
+                    b.Property<decimal>("AutoScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("auto_score");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Feedback")
+                        .HasColumnType("text")
+                        .HasColumnName("feedback");
+
+                    b.Property<DateTimeOffset?>("GradedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("graded_at");
+
+                    b.Property<Guid?>("GradedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("graded_by_user_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<decimal>("ManualScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("manual_score");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<int>("TabSwitchCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("tab_switch_count");
+
+                    b.Property<decimal>("TotalScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("total_score");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lle_attempts");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_lle_attempts_student_id");
+
+                    b.HasIndex("AssessmentId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lle_attempts_assessment_id_student_id");
+
+                    b.ToTable("lle_attempts", (string)null);
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LleQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
+
+                    b.Property<string>("CorrectAnswer")
+                        .HasColumnType("text")
+                        .HasColumnName("correct_answer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<decimal>("Marks")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("marks");
+
+                    b.Property<string>("OptionsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("options_json");
+
+                    b.Property<short>("OrderNo")
+                        .HasColumnType("smallint")
+                        .HasColumnName("order_no");
+
+                    b.Property<string>("Prompt")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("prompt");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lle_questions");
+
+                    b.HasIndex("AssessmentId", "OrderNo")
+                        .HasDatabaseName("ix_lle_questions_assessment_id_order_no");
+
+                    b.ToTable("lle_questions", (string)null);
                 });
 
             modelBuilder.Entity("MacaErp.Core.Entities.Notice", b =>
@@ -1162,6 +1592,146 @@ namespace MacaErp.Infrastructure.Migrations
                     b.ToTable("notice_read_receipts", (string)null);
                 });
 
+            modelBuilder.Entity("MacaErp.Core.Entities.OjtRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CertificateUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("certificate_url");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("company_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("MentorName")
+                        .HasColumnType("text")
+                        .HasColumnName("mentor_name");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("text")
+                        .HasColumnName("remarks");
+
+                    b.Property<string>("RoleTitle")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("role_title");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("StipendInr")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("stipend_inr");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ojt_records");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_ojt_records_department_id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_ojt_records_student_id");
+
+                    b.ToTable("ojt_records", (string)null);
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.PasswordResetOtp", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("OtpHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("otp_hash");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_password_reset_otps");
+
+                    b.HasIndex("UserId", "ExpiresAt")
+                        .HasDatabaseName("ix_password_reset_otps_user_id_expires_at");
+
+                    b.ToTable("password_reset_otps", (string)null);
+                });
+
             modelBuilder.Entity("MacaErp.Core.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1213,6 +1783,111 @@ namespace MacaErp.Infrastructure.Migrations
                         .HasDatabaseName("ix_refresh_tokens_user_id_expires_at");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.StaffLeaveRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<Guid>("FacultyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("faculty_id");
+
+                    b.Property<DateOnly>("FromDate")
+                        .HasColumnType("date")
+                        .HasColumnName("from_date");
+
+                    b.Property<string>("HodRemarks")
+                        .HasColumnType("text")
+                        .HasColumnName("hod_remarks");
+
+                    b.Property<string>("HodStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("hod_status");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("LeaveType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("leave_type");
+
+                    b.Property<Guid?>("ProxyFacultyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proxy_faculty_id");
+
+                    b.Property<string>("ProxyNote")
+                        .HasColumnType("text")
+                        .HasColumnName("proxy_note");
+
+                    b.Property<string>("ProxyStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("proxy_status");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<Guid?>("TargetSlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_slot_id");
+
+                    b.Property<DateOnly>("ToDate")
+                        .HasColumnType("date")
+                        .HasColumnName("to_date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_leave_requests");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_staff_leave_requests_department_id");
+
+                    b.HasIndex("FacultyId")
+                        .HasDatabaseName("ix_staff_leave_requests_faculty_id");
+
+                    b.HasIndex("ProxyFacultyId")
+                        .HasDatabaseName("ix_staff_leave_requests_proxy_faculty_id");
+
+                    b.HasIndex("TargetSlotId")
+                        .HasDatabaseName("ix_staff_leave_requests_target_slot_id");
+
+                    b.ToTable("staff_leave_requests", (string)null);
                 });
 
             modelBuilder.Entity("MacaErp.Core.Entities.Student", b =>
@@ -1370,6 +2045,103 @@ namespace MacaErp.Infrastructure.Migrations
                         .HasDatabaseName("ix_students_department_id_cohort_id_batch");
 
                     b.ToTable("students", (string)null);
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.StudentApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<DateOnly?>("FromDate")
+                        .HasColumnType("date")
+                        .HasColumnName("from_date");
+
+                    b.Property<string>("HodRemarks")
+                        .HasColumnType("text")
+                        .HasColumnName("hod_remarks");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RefId")
+                        .IsRequired()
+                        .HasMaxLength(35)
+                        .HasColumnType("character varying(35)")
+                        .HasColumnName("ref_id");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("subject");
+
+                    b.Property<DateOnly?>("ToDate")
+                        .HasColumnType("date")
+                        .HasColumnName("to_date");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_student_applications");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_student_applications_department_id");
+
+                    b.HasIndex("RefId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_student_applications_ref_id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_student_applications_student_id");
+
+                    b.ToTable("student_applications", (string)null);
                 });
 
             modelBuilder.Entity("MacaErp.Core.Entities.StudentEnrolment", b =>
@@ -2223,6 +2995,35 @@ namespace MacaErp.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MacaErp.Core.Entities.FypGroup", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.Cohort", "Cohort")
+                        .WithMany()
+                        .HasForeignKey("CohortId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fyp_groups_cohorts_cohort_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fyp_groups_departments_department_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Faculty", "GuideFaculty")
+                        .WithMany()
+                        .HasForeignKey("GuideFacultyId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_fyp_groups_faculty_guide_faculty_id");
+
+                    b.Navigation("Cohort");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("GuideFaculty");
+                });
+
             modelBuilder.Entity("MacaErp.Core.Entities.HolidayCalendarEntry", b =>
                 {
                     b.HasOne("MacaErp.Core.Entities.Department", "Department")
@@ -2233,6 +3034,81 @@ namespace MacaErp.Infrastructure.Migrations
                         .HasConstraintName("fk_holidays_calendar_departments_department_id");
 
                     b.Navigation("Department");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LabPc", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lab_pcs_departments_department_id");
+
+                    b.Navigation("Department");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LleAssessment", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.Cohort", "Cohort")
+                        .WithMany()
+                        .HasForeignKey("CohortId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lle_assessments_cohorts_cohort_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lle_assessments_departments_department_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lle_assessments_subjects_subject_id");
+
+                    b.Navigation("Cohort");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LleAttempt", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.LleAssessment", "Assessment")
+                        .WithMany("Attempts")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lle_attempts_lle_assessments_assessment_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lle_attempts_students_student_id");
+
+                    b.Navigation("Assessment");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LleQuestion", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.LleAssessment", "Assessment")
+                        .WithMany("Questions")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lle_questions_lle_assessments_assessment_id");
+
+                    b.Navigation("Assessment");
                 });
 
             modelBuilder.Entity("MacaErp.Core.Entities.Notice", b =>
@@ -2259,6 +3135,39 @@ namespace MacaErp.Infrastructure.Migrations
                     b.Navigation("Notice");
                 });
 
+            modelBuilder.Entity("MacaErp.Core.Entities.OjtRecord", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ojt_records_departments_department_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ojt_records_students_student_id");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.PasswordResetOtp", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_password_reset_otps_users_user_id");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MacaErp.Core.Entities.RefreshToken", b =>
                 {
                     b.HasOne("MacaErp.Core.Entities.User", "User")
@@ -2269,6 +3178,43 @@ namespace MacaErp.Infrastructure.Migrations
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.StaffLeaveRequest", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_leave_requests_departments_department_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Faculty", "Faculty")
+                        .WithMany()
+                        .HasForeignKey("FacultyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_leave_requests_faculty_faculty_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Faculty", "ProxyFaculty")
+                        .WithMany()
+                        .HasForeignKey("ProxyFacultyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_staff_leave_requests_faculty_proxy_faculty_id");
+
+                    b.HasOne("MacaErp.Core.Entities.TimetableSlot", "TargetSlot")
+                        .WithMany()
+                        .HasForeignKey("TargetSlotId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_staff_leave_requests_timetable_slots_target_slot_id");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Faculty");
+
+                    b.Navigation("ProxyFaculty");
+
+                    b.Navigation("TargetSlot");
                 });
 
             modelBuilder.Entity("MacaErp.Core.Entities.Student", b =>
@@ -2299,6 +3245,27 @@ namespace MacaErp.Infrastructure.Migrations
                     b.Navigation("Department");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.StudentApplication", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_applications_departments_department_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_applications_students_student_id");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("MacaErp.Core.Entities.StudentEnrolment", b =>
@@ -2507,6 +3474,13 @@ namespace MacaErp.Infrastructure.Migrations
                     b.Navigation("Cohorts");
 
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.LleAssessment", b =>
+                {
+                    b.Navigation("Attempts");
+
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("MacaErp.Core.Entities.Notice", b =>

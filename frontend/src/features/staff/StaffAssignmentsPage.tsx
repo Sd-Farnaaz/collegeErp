@@ -40,6 +40,8 @@ export function StaffAssignmentsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [subjectCode, setSubjectCode] = useState('BCA-301');
+  const [targetCohort, setTargetCohort] = useState('BCA 3rd Year');
+  const [attachmentName, setAttachmentName] = useState('');
   const [kind, setKind] = useState<AssignmentKind>('Practical');
   const [maxMarks, setMaxMarks] = useState(20);
   const [dueDate, setDueDate] = useState('2026-12-30');
@@ -140,10 +142,12 @@ export function StaffAssignmentsPage() {
           : subjectCode === 'BCA-302'
             ? 'Java Programming'
             : 'Full Stack Web Development',
-      cohort: 'TY BCA · Div A',
+      cohort: targetCohort,
       type: kind,
       title: title.trim(),
-      instructions: instructions.trim() || 'Submit PDF/ZIP report or GitHub URL before due date.',
+      instructions:
+        (instructions.trim() || 'Submit PDF/Photo/ZIP report or GitHub URL before due date.') +
+        (attachmentName ? ` [Attachment: ${attachmentName}]` : ''),
       maxMarks,
       dueDate,
       allowLate: latePenaltyPct > 0,
@@ -471,6 +475,29 @@ export function StaffAssignmentsPage() {
             <div>
               <label className="block theme-text-soft font-medium mb-1">Late Penalty %</label>
               <input type="number" min={0} max={50} value={latePenaltyPct} onChange={(e) => setLatePenaltyPct(Number(e.target.value) || 0)} className="w-full h-9 px-3 rounded-xl glass-input font-mono" />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block theme-text-soft font-medium mb-1">Target Class / Year *</label>
+              <select value={targetCohort} onChange={(e) => setTargetCohort(e.target.value)} className="w-full h-9 px-3 rounded-xl glass-input">
+                <option value="BCA 1st Year">BCA 1st Year</option>
+                <option value="BCA 2nd Year">BCA 2nd Year</option>
+                <option value="BCA 3rd Year">BCA 3rd Year</option>
+                <option value="BCS 1st Year">BCS 1st Year</option>
+                <option value="BCS 2nd Year">BCS 2nd Year</option>
+                <option value="BCS 3rd Year">BCS 3rd Year</option>
+              </select>
+            </div>
+            <div>
+              <label className="block theme-text-soft font-medium mb-1">Attach PDF / Photo (optional)</label>
+              <input
+                type="file"
+                accept=".pdf,image/*,.doc,.docx"
+                onChange={(e) => setAttachmentName(e.target.files?.[0]?.name || '')}
+                className="w-full h-9 px-2.5 py-1.5 rounded-xl glass-input text-[11px] file:mr-2 file:rounded-md file:border-0 file:bg-gold/25 file:px-2 file:py-0.5 file:text-gold-bright file:cursor-pointer"
+              />
             </div>
           </div>
 

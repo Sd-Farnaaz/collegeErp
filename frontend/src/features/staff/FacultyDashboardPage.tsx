@@ -25,8 +25,10 @@ const TEACHING_PACE = [
  */
 export function FacultyDashboardPage() {
   const user = useAuthStore((s) => s.user);
-  const { sessions, postLockRequests } = usePhase2Store();
+  const { timetable, sessions, postLockRequests } = usePhase2Store();
   const navigate = useNavigate();
+
+  const lectureCount = timetable.filter((t) => t.status !== 'Cancelled').length;
 
   const urgentLock = useMemo(() => {
     const urgent = sessions
@@ -71,40 +73,40 @@ export function FacultyDashboardPage() {
         <GlassCard className="flex flex-col justify-between gap-2.5">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-[11px] font-medium theme-text-muted">2 Lectures Today</div>
-              <div className="text-3xl font-bold tabular-nums theme-text mt-1">2</div>
+              <div className="text-[11px] font-medium theme-text-muted">{lectureCount} Lectures Scheduled</div>
+              <div className="text-3xl font-bold tabular-nums theme-text mt-1">{lectureCount}</div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-white/8 border border-gold/25 flex items-center justify-center theme-gold">
               <CalendarClock className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] theme-text-muted">Next: 10:30 AM · Lab 304</div>
+          <div className="text-[11px] theme-text-muted">{lectureCount > 0 ? 'Synced with Timetable' : 'No timetable slots yet'}</div>
         </GlassCard>
 
         <GlassCard className="flex flex-col justify-between gap-2.5">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-[11px] font-medium theme-text-muted">5 To Grade</div>
-              <div className="text-3xl font-bold tabular-nums theme-text mt-1">5</div>
+              <div className="text-[11px] font-medium theme-text-muted">To Grade</div>
+              <div className="text-3xl font-bold tabular-nums theme-text mt-1">0</div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-white/8 border border-gold/25 flex items-center justify-center theme-gold">
               <CheckSquare className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] theme-text-muted">Assignments pending review</div>
+          <div className="text-[11px] theme-text-muted">No pending assignments</div>
         </GlassCard>
 
         <GlassCard className="flex flex-col justify-between gap-2.5">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-[11px] font-medium theme-text-muted">1 Proxy Request</div>
-              <div className="text-3xl font-bold tabular-nums theme-text mt-1">1</div>
+              <div className="text-[11px] font-medium theme-text-muted">Proxy Requests</div>
+              <div className="text-3xl font-bold tabular-nums theme-text mt-1">0</div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-white/8 border border-gold/25 flex items-center justify-center theme-gold">
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] theme-text-muted">Pending approval · Today</div>
+          <div className="text-[11px] theme-text-muted">No proxy requests yet</div>
         </GlassCard>
 
         <GlassCard variant="gold" className="flex flex-col justify-between gap-2.5">

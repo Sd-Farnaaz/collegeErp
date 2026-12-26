@@ -534,4 +534,38 @@ public class AttendanceController(IServiceProvider sp) : ControllerBase
             overall.IsShortage, overall.IsCritical, overall.ClassesNeededForTarget,
             overall.SafeToMissBuffer, perSubject);
     }
+
+    /// <summary>
+    /// Quick roll-number marking ("1, 2, 3, 5-8") — marks matched Roll Nos Present and rest Absent.
+    /// </summary>
+    [Authorize(Roles = "hod,staff")]
+    [HttpPost("sessions/quick-by-rolls")]
+    public async Task<IActionResult> MarkQuickByRolls([FromBody] QuickRollAttendanceRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var slot = await db.TimetableSlots.Include(s => s.Allocation)
+            .FirstOrDefaultAsync(s => s.Id == req.SlotId && s.DepartmentId == deptId && s.IsActive, ct);
+        if (slot is null) return NotFound(new { title = "Timetable slot not found." });
+
+        var eligibleQuery = db.Students.AsNoTracking()
+            .Where(st => st.DepartmentId == deptId && st.IsActive && st.CohortId == slot.Allocation.CohortId);
+        if (!string.IsNullOrWhiteSpace(slot.Batch))
+            eligibleQuery = eligibleQuery.Where(st => st.Batch == slot.Batch);
+
+        var roster = await eligibleQuery.OrderBy(s => s.RollNo).ToListAsync(ct);
+        if (roster.Count == 0)
+            return BadRequest(new { title = "No active students enrolled in this slot's cohort/batch." });
+
+        var presentSet = Module5And6Engines.ParsePresentRollNos(req.PresentRollNos);
+        var entries = roster.Select(st => new AttendanceEntryInput(
+            st.Id,
+            Module5And6Engines.RollMatches(st.RollNo, presentSet) ? AttendanceStatus.Present : AttendanceStatus.Absent)).ToList();
+
+        return await MarkAttendance(new MarkAttendanceRequest(req.SlotId, req.SessionDate, req.Source, req.UnitNo, req.TopicCovered, entries), ct);
+    }
 }
