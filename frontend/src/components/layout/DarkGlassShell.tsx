@@ -296,13 +296,21 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
               <ThemeToggle />
 
               <Link
-                to="/auth/sessions"
+                to="/profile"
                 className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full glass-surface hover:border-gold/55 transition"
-                title="Account Security & Profile"
+                title="Profile & Settings"
               >
-                <div className="w-7 h-7 rounded-full bg-[#641B25] border border-[#C7A56A]/65 flex items-center justify-center text-[11px] font-bold text-[#F7EFE6]">
-                  {user.avatarInitials}
-                </div>
+                {user.profilePhotoUrl ? (
+                  <img
+                    src={user.profilePhotoUrl}
+                    alt={user.name}
+                    className="w-7 h-7 rounded-full object-cover border border-[#C7A56A]/75"
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-[#641B25] border border-[#C7A56A]/65 flex items-center justify-center text-[11px] font-bold text-[#F7EFE6]">
+                    {user.avatarInitials}
+                  </div>
+                )}
                 <div className="hidden sm:block text-left leading-tight">
                   <div className="text-xs font-semibold theme-text truncate max-w-[125px]">{user.name}</div>
                   <div className="text-[10px] theme-gold capitalize">{user.role}</div>

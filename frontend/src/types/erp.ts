@@ -53,6 +53,12 @@ export interface AuthUser {
   batch?: PracticalBatch;
   studentId?: string;
   facultyId?: string;
+  phone?: string;
+  address?: string;
+  qualification?: string;
+  specialization?: string;
+  officeRoom?: string;
+  profilePhotoUrl?: string;
   lastLoginAt: string;
 }
 

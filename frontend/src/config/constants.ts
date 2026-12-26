@@ -97,6 +97,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'ST-09', label: 'LLE Exams', path: '/student/lle', phase: 'P4', built: true, iconKey: 'timer' },
     { id: 'ST-12', label: 'Computer Lab', path: '/student/lab', phase: 'P4', built: true, iconKey: 'monitor' },
     { id: 'ST-01', label: 'Security', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
+    { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
   ],
   staff: [
     { id: 'SF-01', label: 'Faculty Workspace', path: '/staff/dashboard', phase: 'P2', built: true, iconKey: 'dashboard' },
@@ -107,6 +108,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'SF-09', label: 'LLE Studio', path: '/staff/lle-studio', phase: 'P4', built: true, iconKey: 'timer' },
     { id: 'SF-15', label: 'Leave & Proxy', path: '/staff/leave', phase: 'P4', built: true, iconKey: 'leave' },
     { id: 'ST-01', label: 'Security & Sessions', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
+    { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
   ],
   hod: [
     { id: 'HD-01', label: 'Command Centre', path: '/hod/dashboard', phase: 'P2', built: true, iconKey: 'dashboard' },
@@ -118,5 +120,6 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'HD-11', label: 'Audit & NAAC Dossier', path: '/hod/audit', phase: 'P5', built: true, iconKey: 'shield' },
     { id: 'HD-12', label: 'Admission Posters', path: '/hod/admissions', phase: 'P6', built: true, iconKey: 'sparkles' as never },
     { id: 'ST-01', label: 'Security & Sessions', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
+    { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
   ],
 };

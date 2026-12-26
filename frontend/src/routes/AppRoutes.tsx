@@ -82,6 +82,9 @@ const HodAllocationPage = lazy(() =>
 const VerifySlipPage = lazy(() =>
   import('@/pages/VerifySlipPage').then((m) => ({ default: m.VerifySlipPage })),
 );
+const ProfileSettingsPage = lazy(() =>
+  import('@/features/settings/ProfileSettingsPage').then((m) => ({ default: m.ProfileSettingsPage })),
+);
 
 function RouteLoader() {
   return (
@@ -125,6 +128,16 @@ export function AppRoutes() {
             <ProtectedRoute>
               <WithShell>
                 <ActiveSessionsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <WithShell>
+                <ProfileSettingsPage />
               </WithShell>
             </ProtectedRoute>
           }

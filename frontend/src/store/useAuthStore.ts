@@ -8,6 +8,19 @@ import type { ActiveDeviceSession, AuthUser, PermissionFlag, UserRole } from '@/
 
 const SESSION_KEY = 'maca_erp_auth_session_v1';
 const API_USER_KEY = 'maca_erp_api_user_v1';
+const PROFILE_OVERRIDES_KEY = 'maca_erp_profile_overrides_v1';
+
+function applyProfileOverrides(u: AuthUser): AuthUser {
+  try {
+    const raw = localStorage.getItem(PROFILE_OVERRIDES_KEY);
+    if (!raw) return u;
+    const all = JSON.parse(raw) as Record<string, Partial<AuthUser>>;
+    const patch = all[u.id];
+    return patch ? { ...u, ...patch } : u;
+  } catch {
+    return u;
+  }
+}
 
 interface SavedSession {
   userId: string;
@@ -35,7 +48,7 @@ function getInitialUser(): { user: AuthUser | null; sessions: ActiveDeviceSessio
         .catch(() => {
           // If refresh cookie is missing/expired, apiClient interceptor will handle 401
         });
-      return { user: parsed, sessions: [] };
+      return { user: applyProfileOverrides(parsed), sessions: [] };
     }
     const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
     if (!raw) return { user: null, sessions: [] };
@@ -77,6 +90,7 @@ interface AuthState {
   verifyOtpAndReset: (identifier: string, otp: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
   revokeDeviceSession: (sessionId: string) => void;
   revokeAllOtherSessions: () => void;
+  updateProfile: (patch: Partial<AuthUser>) => void;
   getLockoutStatus: (identifier: string) => { locked: boolean; lockedUntil: string | null; failedAttempts: number };
   hasFlag: (flag: PermissionFlag) => boolean;
 }
@@ -114,7 +128,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           password,
           deviceLabel: navigator.userAgent.slice(0, 64),
         });
-        const mappedUser = mapBackendUser(res.data.user);
+        const mappedUser = applyProfileOverrides(mapBackendUser(res.data.user));
         setAccessToken(res.data.accessToken);
         if (rememberMe) {
           localStorage.setItem(API_USER_KEY, JSON.stringify(mappedUser));
@@ -427,6 +441,33 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     acc.sessions = acc.sessions.filter((s) => s.isCurrent);
     saveMockDb(db);
     set({ sessions: acc.sessions });
+  },
+
+  updateProfile: (patch) => {
+    const current = get().user;
+    if (!current) return;
+    const nextUser: AuthUser = { ...current, ...patch };
+    if (patch.name) {
+      const initials = patch.name
+        .replace(/^dr\.\s*/i, '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? '')
+        .join('');
+      if (initials) nextUser.avatarInitials = initials;
+    }
+    try {
+      const raw = localStorage.getItem(PROFILE_OVERRIDES_KEY);
+      const all = raw ? (JSON.parse(raw) as Record<string, Partial<AuthUser>>) : {};
+      all[current.id] = { ...(all[current.id] || {}), ...patch, avatarInitials: nextUser.avatarInitials };
+      localStorage.setItem(PROFILE_OVERRIDES_KEY, JSON.stringify(all));
+      if (localStorage.getItem(API_USER_KEY)) localStorage.setItem(API_USER_KEY, JSON.stringify(nextUser));
+      if (sessionStorage.getItem(API_USER_KEY)) sessionStorage.setItem(API_USER_KEY, JSON.stringify(nextUser));
+    } catch {
+      // ignore storage errors
+    }
+    set({ user: nextUser });
   },
 
   hasFlag: (flag) => {
