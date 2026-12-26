@@ -131,27 +131,38 @@ export function LandingPage() {
     <div className="min-h-screen" style={{ backgroundColor: 'var(--app-bg)', color: 'var(--text-main)' }}>
       {/* ================= HERO — FAITHFUL TO SHOWCASE PDF SHEET 3 ================= */}
       <section id="home" className="relative min-h-[100svh] hero-campus-backdrop flex flex-col justify-between">
-        {/* Transparent Floating Top Nav Bar (No opaque heavy strip!) */}
-        <header className="relative z-30 w-full">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 h-24 flex items-center justify-between gap-4">
+        {/* Sleek Floating Institutional Glass Header */}
+        <header className="sticky top-0 z-30 w-full px-3 sm:px-6 pt-3">
+          <div
+            className={`max-w-7xl mx-auto px-4 sm:px-6 h-[74px] rounded-2xl border backdrop-blur-xl shadow-[0_12px_36px_-12px_rgba(0,0,0,0.45)] flex items-center justify-between gap-3 transition-all ${
+              isLight
+                ? 'bg-[#FFFDF9]/82 border-[#641B25]/18'
+                : 'bg-[#1B1215]/72 border-[#C7A56A]/30'
+            }`}
+          >
             {/* Crest + Official Department Name */}
-            <a href="#home" className="flex items-center gap-3.5 min-w-0">
+            <a href="#home" className="flex items-center gap-3 min-w-0">
               <img
                 src={COLLEGE_INFO.logoUrl}
                 alt="Maulana Azad College Official Emblem"
-                className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover bg-white ring-2 ring-[#C7A56A]/80 shadow-[0_8px_24px_rgba(0,0,0,0.4)] shrink-0"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover bg-white ring-2 ring-[#C7A56A]/85 shadow-[0_6px_18px_rgba(0,0,0,0.35)] shrink-0"
               />
               <div className="min-w-0 leading-tight">
-                <div
-                  className={`text-sm sm:text-[17px] font-bold tracking-tight truncate ${
-                    isLight ? 'text-[#241317]' : 'text-[#F7EFE6]'
-                  }`}
-                >
-                  {COLLEGE_INFO.shortName}
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`text-sm sm:text-[16px] font-bold tracking-tight truncate ${
+                      isLight ? 'text-[#241317]' : 'text-[#F7EFE6]'
+                    }`}
+                  >
+                    {COLLEGE_INFO.shortName}
+                  </span>
+                  <span className="hidden xl:inline-flex px-2 py-0.5 rounded-full text-[9.5px] font-semibold bg-[#641B25] text-[#E7CE99] border border-[#C7A56A]/40">
+                    NAAC &apos;A&apos;
+                  </span>
                 </div>
                 <div
-                  className={`text-[10.5px] sm:text-[11.5px] font-medium leading-snug max-w-[270px] ${
-                    isLight ? 'text-[#641B25]' : 'text-[#E5D9CE]/90'
+                  className={`text-[10px] sm:text-[11px] font-medium truncate max-w-[260px] sm:max-w-[330px] ${
+                    isLight ? 'text-[#641B25]' : 'text-[#E7CE99]/90'
                   }`}
                 >
                   {COLLEGE_INFO.departmentName}
@@ -159,23 +170,39 @@ export function LandingPage() {
               </div>
             </a>
 
-            {/* Centered Nav Links */}
+            {/* Centered Frosted Pill Navigation */}
             <nav
-              className={`hidden lg:flex items-center gap-7 text-[13.5px] font-medium ${
-                isLight ? 'text-[#3A1C22]' : 'text-[#F7EFE6]/92'
+              className={`hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full border text-[12.5px] font-medium ${
+                isLight
+                  ? 'bg-[#641B25]/5 border-[#641B25]/12 text-[#3A1C22]'
+                  : 'bg-white/5 border-[#C7A56A]/20 text-[#F7EFE6]/90'
               }`}
             >
-              <a href="#home" className="hover:text-[#C7A56A] transition">Home</a>
-              <a href="#admissions" className="hover:text-[#C7A56A] transition">Admissions</a>
-              <a href="#campus" className="hover:text-[#C7A56A] transition">Campus Life</a>
-              <a href="#faculty" className="hover:text-[#C7A56A] transition">Faculty</a>
-              <a href="#about" className="hover:text-[#C7A56A] transition">About</a>
-              <a href="#notices" className="hover:text-[#C7A56A] transition">Notices</a>
-              <a href="#contact" className="hover:text-[#C7A56A] transition">Contact</a>
+              {[
+                ['#home', 'Home'],
+                ['#admissions', 'Admissions'],
+                ['#campus', 'Campus'],
+                ['#faculty', 'Faculty'],
+                ['#about', 'About'],
+                ['#notices', 'Notices'],
+                ['#contact', 'Contact'],
+              ].map(([href, label]) => (
+                <a
+                  key={href}
+                  href={href}
+                  className={`px-3 py-1 rounded-full transition-all ${
+                    isLight
+                      ? 'hover:bg-[#641B25] hover:text-[#F7EFE6]'
+                      : 'hover:bg-[#641B25]/85 hover:text-[#E7CE99]'
+                  }`}
+                >
+                  {label}
+                </a>
+              ))}
             </nav>
 
-            {/* Right Controls: Pill Sun/Moon Toggle + Bell + Circular Avatar */}
-            <div className="flex items-center gap-2.5 shrink-0">
+            {/* Right Controls: Theme Toggle + Bell + Portal Sign In Pill */}
+            <div className="flex items-center gap-2 shrink-0">
               <ThemeToggle />
 
               <button
@@ -184,8 +211,8 @@ export function LandingPage() {
                 title="Open department notifications"
                 className={`relative w-9 h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition cursor-pointer ${
                   isLight
-                    ? 'bg-white/75 border-[#641B25]/25 text-[#3E1018] hover:bg-white'
-                    : 'bg-black/35 border-[#C7A56A]/40 text-[#F7EFE6] hover:bg-black/50'
+                    ? 'bg-white/80 border-[#641B25]/25 text-[#3E1018] hover:bg-white'
+                    : 'bg-black/35 border-[#C7A56A]/40 text-[#F7EFE6] hover:bg-black/55'
                 }`}
               >
                 <Bell className="w-4 h-4" />
@@ -199,10 +226,22 @@ export function LandingPage() {
               <button
                 onClick={() => navigate(user ? ROLE_HOME[user.role] : '/login')}
                 aria-label="Portal login"
-                className="w-9 h-9 rounded-full bg-[#641B25] border-2 border-[#C7A56A]/80 flex items-center justify-center text-xs font-bold text-[#F7EFE6] shadow-lg hover:bg-[#7F2431] transition cursor-pointer"
-                title={user ? `Open ${user.name}'s workspace` : 'Sign in'}
+                className="h-9 px-3.5 rounded-full bg-gradient-to-r from-[#641B25] to-[#832633] border border-[#C7A56A]/70 flex items-center gap-2 text-xs font-semibold text-[#F7EFE6] shadow-lg hover:brightness-110 transition cursor-pointer"
+                title={user ? `Open ${user.name}'s workspace` : 'Sign in to ERP'}
               >
-                {user ? user.avatarInitials : <UserRound className="w-4 h-4" />}
+                {user ? (
+                  <>
+                    <span className="w-5 h-5 rounded-full bg-[#C7A56A] text-[#171416] text-[10px] font-bold flex items-center justify-center">
+                      {user.avatarInitials}
+                    </span>
+                    <span className="hidden sm:inline">Workspace</span>
+                  </>
+                ) : (
+                  <>
+                    <UserRound className="w-3.5 h-3.5 text-[#E7CE99]" />
+                    <span className="hidden sm:inline">Portal Login</span>
+                  </>
+                )}
               </button>
 
               <button
@@ -560,31 +599,31 @@ export function LandingPage() {
             })}
           </div>
 
-          {/* Crisp HD Campus Photo Gallery */}
+          {/* 100% Real Maulana Azad College Photo Gallery */}
           <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               {
-                img: '/images/hod-campus.jpg',
-                tag: 'Heritage Block',
-                title: 'Main Academic Building',
-                sub: 'Indo-Saracenic architecture at Rauza Bagh',
+                img: '/images/maca-hero-gate.jpg',
+                tag: 'Campus Entrance',
+                title: 'Dr. Rafiq Zakaria Gate',
+                sub: 'Maulana Azad Educational Trust · Rauza Bagh',
               },
               {
-                img: '/images/faculty-lab.jpg',
-                tag: 'IT & Computing',
-                title: 'BCA & BCS Smart Labs',
-                sub: 'High-speed workstations & practical labs',
+                img: '/images/maca-campus.jpg',
+                tag: 'Heritage Campus',
+                title: 'Maulana Azad College',
+                sub: 'Official Campus Grounds & Academic Block',
               },
               {
-                img: '/images/student-campus.jpg',
+                img: '/images/maca-event.jpg',
                 tag: 'Student Life',
-                title: 'Sunlit Campus Courtyard',
-                sub: 'Collaborative spaces, library & NSS wings',
+                title: 'Campus Events & Activities',
+                sub: 'NCC, NSS, Seminars & Cultural Wings',
               },
               {
                 img: '/images/maca-gate.jpg',
                 tag: 'Green Campus',
-                title: 'Dr. Rafiq Zakaria Campus',
+                title: 'Aerial Campus View',
                 sub: 'District Green Champion Awardee',
               },
             ].map((photo) => (
