@@ -172,7 +172,7 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
 
       <div className="px-3.5 py-4 border-t border-[#C7A56A]/15 space-y-1">
         <Link
-          to="/verify/DL-0042"
+          to="/verify"
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-3 px-3.5 py-2 rounded-xl text-[12.5px] text-[#E5D9CE]/75 hover:text-[#E7CE99] hover:bg-white/6 transition"
         >

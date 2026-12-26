@@ -111,6 +111,7 @@ export function AppRoutes() {
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/verify" element={<VerifySlipPage />} />
         <Route path="/verify/:refId" element={<VerifySlipPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
 

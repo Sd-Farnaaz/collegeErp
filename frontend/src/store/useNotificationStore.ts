@@ -94,7 +94,7 @@ const SEED_NOTIFICATIONS: AppNotification[] = [
     timeLabel: '2 days ago',
     createdAt: '2026-12-22T14:00:00Z',
     read: true,
-    linkTo: '/verify/DL-0042',
+    linkTo: '/verify',
     roles: ['student', 'hod', 'public'],
   },
 ];
