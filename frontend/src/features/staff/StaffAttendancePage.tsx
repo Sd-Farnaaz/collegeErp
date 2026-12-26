@@ -9,6 +9,7 @@ import {
   Search,
   Users,
 } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useErpStore } from '@/store/useErpStore';
 import { PHASE2_ROSTER, usePhase2Store } from '@/store/usePhase2Store';
@@ -50,14 +51,14 @@ export function StaffAttendancePage() {
 
   const roster = useMemo(() => {
     const source =
-      dbStudents.length > 0
+      dbStudents.length > 0 || endpoints.isApiMode()
         ? dbStudents.map((st) => ({
             id: st.id,
             rollNo: st.rollNo,
             prn: st.prn,
             name: st.name,
             programme: st.programme,
-            semester: (st.semester === 1 || st.semester === 3 ? st.semester : 5) as 1 | 3 | 5,
+            semester: st.semester,
             division: st.division,
             batch: st.batch,
             defaultDlLocked: false,
@@ -66,7 +67,8 @@ export function StaffAttendancePage() {
     return source.filter((s) => {
       if (batch !== 'ALL' && s.batch !== batch) return false;
       if (classFilter !== 'ALL') {
-        const clsKey = `${s.programme}-${s.semester <= 2 ? 'FY' : s.semester <= 4 ? 'SY' : 'TY'}`;
+        const yr = s.semester <= 2 ? 'FY' : s.semester <= 4 ? 'SY' : 'TY';
+        const clsKey = `${s.programme}-${yr}`;
         if (clsKey !== classFilter) return false;
       }
       return true;
