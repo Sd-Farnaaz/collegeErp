@@ -82,9 +82,6 @@ const HodOnboardingPage = lazy(() =>
 const HodAllocationPage = lazy(() =>
   import('@/features/hod/HodAllocationPage').then((m) => ({ default: m.HodAllocationPage })),
 );
-const VerifySlipPage = lazy(() =>
-  import('@/pages/VerifySlipPage').then((m) => ({ default: m.VerifySlipPage })),
-);
 const ProfileSettingsPage = lazy(() =>
   import('@/features/settings/ProfileSettingsPage').then((m) => ({ default: m.ProfileSettingsPage })),
 );
@@ -111,8 +108,6 @@ export function AppRoutes() {
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/verify" element={<VerifySlipPage />} />
-        <Route path="/verify/:refId" element={<VerifySlipPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
         {/* ST-01 Mandatory First-Login Reset */}

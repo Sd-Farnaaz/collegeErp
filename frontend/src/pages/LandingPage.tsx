@@ -21,7 +21,6 @@ import {
   Menu,
   Phone,
   Pin,
-  QrCode,
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -271,9 +270,6 @@ export function LandingPage() {
                   {label}
                 </a>
               ))}
-              <Link to="/verify" onClick={() => setMobileMenu(false)} className="theme-gold pt-2 border-t theme-border flex items-center gap-1.5">
-                <QrCode className="w-4 h-4" /> Verify Slip (QR)
-              </Link>
             </div>
           )}
         </header>
@@ -375,9 +371,6 @@ export function LandingPage() {
                   <span className="inline-flex items-center gap-1.5">
                     <Lock className="w-3 h-3 text-[#C7A56A]" /> Protected JWT Auth
                   </span>
-                  <Link to="/verify" className="hover:text-[#C7A56A] font-medium transition">
-                    Verify QR Slip →
-                  </Link>
                 </div>
               </div>
             </div>
@@ -875,7 +868,6 @@ export function LandingPage() {
               <Link to="/login?role=student" className="hover:text-[#E7CE99] transition">Student Portal Login</Link>
               <Link to="/login?role=staff" className="hover:text-[#E7CE99] transition">Faculty Workspace Login</Link>
               <Link to="/login?role=hod" className="hover:text-[#E7CE99] transition">HOD Command Centre</Link>
-              <Link to="/verify" className="hover:text-[#E7CE99] transition">Verify Digital Slip (QR)</Link>
             </div>
           </div>
         </div>

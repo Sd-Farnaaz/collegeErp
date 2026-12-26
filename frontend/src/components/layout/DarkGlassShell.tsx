@@ -171,14 +171,6 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="px-3.5 py-4 border-t border-[#C7A56A]/15 space-y-1">
-        <Link
-          to="/verify"
-          onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-3 px-3.5 py-2 rounded-xl text-[12.5px] text-[#E5D9CE]/75 hover:text-[#E7CE99] hover:bg-white/6 transition"
-        >
-          <ShieldCheck className="w-4 h-4 text-[#C7A56A]" />
-          <span className="truncate">Verify Slip (QR)</span>
-        </Link>
         <button
           onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium text-[#E5D9CE]/80 hover:text-[#FCA5A5] hover:bg-[#A33A3A]/22 transition cursor-pointer"

@@ -620,9 +620,7 @@ export function StudentDashboardPage() {
                 </div>
               </div>
               <button
-                onClick={() =>
-                  navigate(latestApp ? `/verify/${encodeURIComponent(latestApp.refId)}` : '/student/applications')
-                }
+                onClick={() => navigate('/student/applications')}
                 className={cn(
                   'px-3.5 h-8 rounded-lg text-xs font-semibold shrink-0 cursor-pointer border transition',
                   isLight

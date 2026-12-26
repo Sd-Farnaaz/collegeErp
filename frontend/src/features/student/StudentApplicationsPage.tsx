@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, Clock, FileCheck2, QrCode, Send, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, FileCheck2, Send, XCircle } from 'lucide-react';
 import { endpoints } from '@/services/endpoints';
 import { useToastStore } from '@/store/useToastStore';
 import type { StudentApplicationDto, StudentApplicationType } from '@/types/erp';
@@ -104,11 +103,11 @@ export function StudentApplicationsPage() {
             <StatusPill tone="gold">Paperless Department Desk</StatusPill>
             <h1 className="text-2xl font-bold theme-text mt-2">Applications & Certificates</h1>
             <p className="text-xs theme-text-muted mt-0.5">
-              Apply for Bonafide Certificates, Duty Leave, or Medical Leave. Each submission gets a QR-verifiable reference ID.
+              Apply for Bonafide Certificates, Duty Leave, or Medical Leave and track HOD approval status.
             </p>
           </div>
           <div className="text-xs theme-text-muted">
-            HOD-approved slips become instantly authentic on <span className="text-gold font-medium">/verify/:refId</span>.
+            All decisions and HOD remarks appear directly below.
           </div>
         </div>
       </div>
@@ -223,7 +222,7 @@ export function StudentApplicationsPage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold theme-text">My Applications</h2>
-              <p className="text-xs theme-text-muted">Track approval status and open public QR verification slips.</p>
+              <p className="text-xs theme-text-muted">Track HOD approval status and remarks for your submitted requests.</p>
             </div>
           </div>
 
@@ -267,12 +266,6 @@ export function StudentApplicationsPage() {
                         </div>
                         <h3 className="text-sm font-semibold theme-text mt-1.5">{app.subject}</h3>
                       </div>
-
-                      <Link to={`/verify/${encodeURIComponent(app.refId)}`}>
-                        <GlassButton variant="gold" size="sm" icon={<QrCode className="w-3.5 h-3.5" />}>
-                          Verify QR
-                        </GlassButton>
-                      </Link>
                     </div>
 
                     <p className="text-xs theme-text-muted leading-relaxed">{app.reason}</p>

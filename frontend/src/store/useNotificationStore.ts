@@ -86,17 +86,6 @@ const SEED_NOTIFICATIONS: AppNotification[] = [
     linkTo: '/student/attendance',
     roles: ['student'],
   },
-  {
-    id: 'n-7',
-    title: 'Verified Duty Leave Slip Published (DL-0042)',
-    message: 'Your internal QR-verified approval slip is ready to verify and share with subject faculty.',
-    category: 'Circulars',
-    timeLabel: '2 days ago',
-    createdAt: '2026-12-22T14:00:00Z',
-    read: true,
-    linkTo: '/verify',
-    roles: ['student', 'hod', 'public'],
-  },
 ];
 
 function loadInitial(): AppNotification[] {
