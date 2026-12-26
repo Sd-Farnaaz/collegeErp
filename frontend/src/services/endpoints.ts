@@ -24,6 +24,12 @@ export interface BackendAuthResponse {
   user: BackendAuthUserDto;
 }
 
+export interface BackendCreatedAccountResponse<T> {
+  profile: T;
+  temporaryPassword: string;
+  mustResetPassword: boolean;
+}
+
 export interface BackendHealthDto {
   status: string;
   service: string;
@@ -94,7 +100,7 @@ export interface BackendStudentDto {
   cohortId: string;
   sessionId: string;
   batch: string;
-  admissionYear: number;
+  admissionYear: string | number;
   phone?: string;
   status?: string;
 }
@@ -129,9 +135,8 @@ export interface BackendTimetableSlotDto {
   roomCode: string;
   sessionType: 'Theory' | 'Practical';
   batch?: string | null;
-  isCancelled?: boolean;
+  status?: 'Draft' | 'Published' | 'Cancelled';
   cancelReason?: string | null;
-  isPublished?: boolean;
 }
 
 export interface BackendDeptPolicyDto {
@@ -141,6 +146,69 @@ export interface BackendDeptPolicyDto {
   dlCapPct: number;
   lockWindowHrs: number;
   allowUndertaking: boolean;
+}
+
+export interface BackendAdmissionPosterDto {
+  id: string;
+  title: string;
+  subtitle?: string;
+  programmeHighlight?: string;
+  eligibilityText?: string;
+  lastDate?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  themeVariant?: string;
+  bannerImageUrl?: string;
+  isPublished: boolean;
+  updatedAt?: string;
+}
+
+export interface BackendSyllabusUnitDto {
+  id: string;
+  subjectId: string;
+  subjectCode?: string;
+  subjectName?: string;
+  unitNo: number;
+  title: string;
+  topics?: string;
+  plannedHrs: number;
+  completedHrs: number;
+  pedagogy?: string;
+  targetWeek?: string;
+  remarks?: string;
+}
+
+export interface BackendAssignmentDto {
+  id: string;
+  subjectId: string;
+  subjectCode?: string;
+  subjectName?: string;
+  cohortId?: string;
+  batch?: string | null;
+  type: 'Assignment' | 'Practical' | 'LabJournal';
+  title: string;
+  instructions?: string;
+  maxMarks: number;
+  dueAt: string;
+  allowLate: boolean;
+  latePenaltyPct: number;
+  allowResubmission: boolean;
+  rubric?: string;
+  status: 'Draft' | 'Published' | 'Closed';
+  createdAt?: string;
+}
+
+export interface BackendNoticeDto {
+  id: string;
+  title: string;
+  body: string;
+  category: 'Pinned' | 'Academic' | 'Attendance' | 'Timetable' | 'Assignment' | 'Exam' | 'Event';
+  audienceFilterJson?: string;
+  pinned: boolean;
+  attachmentUrl?: string | null;
+  expiresAt?: string | null;
+  createdAt?: string;
+  isRead?: boolean;
 }
 
 export function mapBackendUser(dto: BackendAuthUserDto): AuthUser {
@@ -173,7 +241,7 @@ export function mapBackendUser(dto: BackendAuthUserDto): AuthUser {
 }
 
 /**
- * Contract-first typed API wrapper aligned 1:1 with https://maca-erp-api.onrender.com/swagger/v1/swagger.json
+ * Contract-first typed API wrapper aligned 1:1 with https://maca-erp-api.onrender.com/swagger/v1/swagger.json (54 paths)
  */
 export const endpoints = {
   isApiMode: () => API_CONFIG.mode === 'api',
@@ -219,12 +287,14 @@ export const endpoints = {
       apiClient.get<BackendSubjectDto[]>('/structure/subjects', { params }),
     createSubject: (payload: Omit<BackendSubjectDto, 'id'>) =>
       apiClient.post<BackendSubjectDto>('/structure/subjects', payload),
+    deleteSubject: (id: string) => apiClient.delete(`/structure/subjects/${id}`),
   },
 
   faculty: {
     list: (params?: { sessionId?: string; search?: string }) =>
       apiClient.get<BackendFacultyDto[]>('/faculty', { params }),
-    create: (payload: Record<string, unknown>) => apiClient.post<BackendFacultyDto>('/faculty', payload),
+    create: (payload: Record<string, unknown>) =>
+      apiClient.post<BackendCreatedAccountResponse<BackendFacultyDto>>('/faculty', payload),
     update: (id: string, payload: Record<string, unknown>) => apiClient.put<BackendFacultyDto>(`/faculty/${id}`, payload),
     deactivate: (id: string) => apiClient.patch(`/faculty/${id}/deactivate`, {}),
   },
@@ -232,9 +302,11 @@ export const endpoints = {
   students: {
     list: (params?: { cohortId?: string; batch?: string; search?: string }) =>
       apiClient.get<BackendStudentDto[]>('/students', { params }),
-    create: (payload: Record<string, unknown>) => apiClient.post<BackendStudentDto>('/students', payload),
+    create: (payload: Record<string, unknown>) =>
+      apiClient.post<BackendCreatedAccountResponse<BackendStudentDto>>('/students', payload),
     importCsv: (rows: Record<string, unknown>[], params?: { sessionId?: string; dryRun?: boolean }) =>
       apiClient.post('/students/import', rows, { params }),
+    remove: (id: string) => apiClient.delete(`/students/${id}`),
   },
 
   allocations: {
@@ -249,7 +321,7 @@ export const endpoints = {
       labFacultyId?: string | null;
       weeklyHrs: number;
       overrideNote?: string | null;
-    }) => apiClient.post<BackendAllocationDto>('/allocations', payload),
+    }) => apiClient.post<{ id: string; allocation: BackendAllocationDto }>('/allocations', payload),
     remove: (id: string) => apiClient.delete(`/allocations/${id}`),
   },
 
@@ -310,6 +382,80 @@ export const endpoints = {
     updatePolicy: (payload: BackendDeptPolicyDto) => apiClient.put('/attendance/policy', payload),
     defaulters: (cohortId?: string) =>
       apiClient.get('/attendance/defaulters', { params: cohortId ? { cohortId } : undefined }),
+  },
+
+  // Module 4: Learning & Comms
+  admissions: {
+    listPublic: () => apiClient.get<BackendAdmissionPosterDto[]>('/admissions/posters/public'),
+    list: () => apiClient.get<BackendAdmissionPosterDto[]>('/admissions/posters'),
+    create: (payload: Omit<BackendAdmissionPosterDto, 'id' | 'updatedAt'>) =>
+      apiClient.post<BackendAdmissionPosterDto>('/admissions/posters', payload),
+    update: (id: string, payload: Omit<BackendAdmissionPosterDto, 'id' | 'updatedAt'>) =>
+      apiClient.put<BackendAdmissionPosterDto>(`/admissions/posters/${id}`, payload),
+    patch: (id: string, payload: Partial<Omit<BackendAdmissionPosterDto, 'id' | 'updatedAt'>>) =>
+      apiClient.patch<BackendAdmissionPosterDto>(`/admissions/posters/${id}`, payload),
+    remove: (id: string) => apiClient.delete(`/admissions/posters/${id}`),
+  },
+
+  syllabus: {
+    list: (params?: { subjectId?: string }) =>
+      apiClient.get<BackendSyllabusUnitDto[]>('/syllabus', { params }),
+    createUnit: (payload: {
+      subjectId: string;
+      unitNo: number;
+      title: string;
+      topics?: string;
+      plannedHrs: number;
+      pedagogy?: string;
+      targetWeek?: string;
+      remarks?: string;
+    }) => apiClient.post<BackendSyllabusUnitDto>('/syllabus/units', payload),
+    updateUnit: (id: string, payload: {
+      title?: string;
+      topics?: string;
+      plannedHrs?: number;
+      completedHrs?: number;
+      pedagogy?: string;
+      targetWeek?: string;
+      remarks?: string;
+    }) => apiClient.put<BackendSyllabusUnitDto>(`/syllabus/units/${id}`, payload),
+    recalculate: () => apiClient.post('/syllabus/recalculate', {}),
+  },
+
+  assignments: {
+    list: (params?: { subjectId?: string; cohortId?: string }) =>
+      apiClient.get<BackendAssignmentDto[]>('/assignments', { params }),
+    create: (payload: Record<string, unknown>) =>
+      apiClient.post<BackendAssignmentDto>('/assignments', payload),
+    submit: (id: string, payload: { fileKey?: string; githubUrl?: string; studentNote?: string }) =>
+      apiClient.post(`/assignments/${id}/submit`, payload),
+    listSubmissions: (id: string) => apiClient.get(`/assignments/${id}/submissions`),
+    evaluate: (submissionId: string, payload: { rawMarks: number; rubricScores?: Record<string, number>; feedback?: string; requestResubmission?: boolean }) =>
+      apiClient.post(`/assignments/submissions/${submissionId}/evaluate`, payload),
+  },
+
+  materials: {
+    list: (params?: { subjectId?: string; category?: string }) =>
+      apiClient.get('/materials', { params }),
+    create: (payload: Record<string, unknown>) => apiClient.post('/materials', payload),
+    trackDownload: (id: string) => apiClient.post(`/materials/${id}/download`, {}),
+    remove: (id: string) => apiClient.delete(`/materials/${id}`),
+  },
+
+  notices: {
+    list: () => apiClient.get<BackendNoticeDto[]>('/notices'),
+    create: (payload: {
+      title: string;
+      body: string;
+      category: BackendNoticeDto['category'];
+      audienceFilterJson?: string;
+      pinned?: boolean;
+      attachmentUrl?: string | null;
+      expiresAt?: string | null;
+    }) => apiClient.post<BackendNoticeDto>('/notices', payload),
+    markRead: (id: string) => apiClient.post(`/notices/${id}/read`, {}),
+    getReceipts: (id: string) => apiClient.get(`/notices/${id}/receipts`),
+    remove: (id: string) => apiClient.delete(`/notices/${id}`),
   },
 
   verify: {

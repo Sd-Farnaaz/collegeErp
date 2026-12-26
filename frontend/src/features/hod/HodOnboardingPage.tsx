@@ -176,13 +176,23 @@ export function HodOnboardingPage() {
     }
     setBusy(true);
     try {
-      await endpoints.faculty.create({
+      const res = await endpoints.faculty.create({
         ...facForm,
         employeeId: facForm.employeeId.trim(),
         fullName: facForm.fullName.trim(),
         email: facForm.email.trim().toLowerCase(),
       });
       await hydrateFromLiveApi();
+      if (res.data?.temporaryPassword) {
+        setIssuedCreds([
+          {
+            prn: res.data.profile?.employeeId || facForm.employeeId.trim(),
+            name: res.data.profile?.fullName || facForm.fullName.trim(),
+            tempPassword: res.data.temporaryPassword,
+          },
+        ]);
+        setCredsOpen(true);
+      }
       pushToast({ title: 'Teacher Added to Neon DB', description: `${facForm.fullName} is now active.`, variant: 'success' });
       setFacForm((p) => ({ ...p, employeeId: '', fullName: '', email: '', phone: '', permissionFlags: [] }));
     } catch (err) {
@@ -218,7 +228,7 @@ export function HodOnboardingPage() {
     }
     setBusy(true);
     try {
-      await endpoints.students.create({
+      const res = await endpoints.students.create({
         ...stuForm,
         collegePrn: stuForm.collegePrn.trim().toUpperCase(),
         email: stuForm.email.trim().toLowerCase(),
@@ -228,11 +238,48 @@ export function HodOnboardingPage() {
         guardianRelation: 'Parent',
       });
       await hydrateFromLiveApi();
+      if (res.data?.temporaryPassword) {
+        setIssuedCreds([
+          {
+            prn: res.data.profile?.collegePrn || stuForm.collegePrn.trim().toUpperCase(),
+            name: res.data.profile?.fullName || stuForm.fullName.trim(),
+            tempPassword: res.data.temporaryPassword,
+          },
+        ]);
+        setCredsOpen(true);
+      }
       pushToast({ title: 'Student Enrolled in Neon DB', description: `${stuForm.fullName} (${stuForm.collegePrn}) added.`, variant: 'success' });
       setStuForm((p) => ({ ...p, collegePrn: '', universityPrn: '', rollNo: '', fullName: '', email: '', phone: '' }));
     } catch (err) {
       const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Failed to create student.';
       pushToast({ title: 'Could not add student', description: msg, variant: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteStudent = async (id: string, name: string) => {
+    setBusy(true);
+    try {
+      await endpoints.students.remove(id);
+      await hydrateFromLiveApi();
+      pushToast({ title: 'Student Removed', description: `${name} deactivated from Neon DB.`, variant: 'info' });
+    } catch {
+      pushToast({ title: 'Could not remove student', variant: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteSubject = async (id: string, code: string) => {
+    setBusy(true);
+    try {
+      await endpoints.structure.deleteSubject(id);
+      await hydrateFromLiveApi();
+      pushToast({ title: 'Subject Deleted', description: `${code} removed.`, variant: 'info' });
+    } catch (err) {
+      const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Subject may have active allocations.';
+      pushToast({ title: 'Could not delete subject', description: msg, variant: 'error' });
     } finally {
       setBusy(false);
     }
@@ -732,7 +779,8 @@ export function HodOnboardingPage() {
                     <th className="py-2 pr-3">Name</th>
                     <th className="py-2 pr-3">Cohort</th>
                     <th className="py-2 pr-3">Email</th>
-                    <th className="py-2">Status</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -743,7 +791,18 @@ export function HodOnboardingPage() {
                       <td className="py-2.5 pr-3 font-semibold text-ivory">{s.name}</td>
                       <td className="py-2.5 pr-3">{s.programme} {s.year} · Div {s.division} ({s.batch})</td>
                       <td className="py-2.5 pr-3 text-ivory-muted">{s.email}</td>
-                      <td className="py-2.5"><StatusPill tone="green">{s.status}</StatusPill></td>
+                      <td className="py-2.5 pr-3"><StatusPill tone="green">{s.status}</StatusPill></td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDeleteStudent(s.id, s.name)}
+                          className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"
+                          title="Delete student"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -819,9 +878,20 @@ export function HodOnboardingPage() {
 
             <div className="pt-2 space-y-1.5 max-h-56 overflow-y-auto">
               {db.subjects.map((s) => (
-                <div key={s.id} className="px-3 py-2 rounded-lg glass-subtle flex items-center justify-between text-xs">
-                  <span><strong className="text-gold-soft font-mono">{s.code}</strong> · {s.name}</span>
-                  <StatusPill tone="neutral">{s.programme} Sem {s.semester}</StatusPill>
+                <div key={s.id} className="px-3 py-2 rounded-lg glass-subtle flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate"><strong className="text-gold-soft font-mono">{s.code}</strong> · {s.name}</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <StatusPill tone="neutral">{s.programme} Sem {s.semester}</StatusPill>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleDeleteSubject(s.id, s.code)}
+                      className="p-1 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"
+                      title="Delete subject"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

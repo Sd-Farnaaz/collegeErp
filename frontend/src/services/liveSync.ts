@@ -1,6 +1,7 @@
 import { endpoints, type BackendCohortDto, type BackendHealthDto } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
+import { usePhase3Store, type AssignmentItem, type PedagogyTag, type TeachingPlanUnit } from '@/store/usePhase3Store';
 import type { HolidayItem } from '@/services/phase2Types';
 import type { DayOfWeek, TimetableSlotItem } from '@/utils/timetableConflicts';
 import type {
@@ -56,6 +57,9 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     allocationsRes,
     holidaysRes,
     slotsRes,
+    syllabusRes,
+    assignmentsRes,
+    noticesRes,
   ] = await Promise.allSettled([
     endpoints.structure.getSessions(),
     endpoints.structure.getCohorts(),
@@ -65,6 +69,9 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     endpoints.allocations.list(),
     endpoints.holidays.list(),
     endpoints.timetable.getSlots(),
+    endpoints.syllabus.list(),
+    endpoints.assignments.list(),
+    endpoints.notices.list(),
   ]);
 
   if (cohortsRes.status === 'fulfilled' && Array.isArray(cohortsRes.value.data)) {
@@ -200,7 +207,7 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
   if (slotsRes.status === 'fulfilled' && Array.isArray(slotsRes.value.data)) {
     const erpState = useErpStore.getState().db;
     const mapped: TimetableSlotItem[] = slotsRes.value.data
-      .filter((sl) => !sl.isCancelled)
+      .filter((sl) => sl.status !== 'Cancelled')
       .map((sl) => {
         const alloc = erpState.allocations.find((a) => a.id === sl.allocationId);
         const sub = erpState.subjects.find((s) => s.id === alloc?.subjectId);
@@ -223,7 +230,7 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
           sessionType: sl.sessionType,
           room: sl.roomCode,
           status: 'Scheduled',
-          isPublished: sl.isPublished ?? true,
+          isPublished: sl.status === 'Published',
         };
       });
     p2Patch.timetable = mapped;
@@ -232,6 +239,73 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
 
   if (Object.keys(p2Patch).length > 0) {
     usePhase2Store.setState(p2Patch);
+  }
+
+  const p3Patch: Partial<ReturnType<typeof usePhase3Store.getState>> = {};
+
+  if (syllabusRes.status === 'fulfilled' && Array.isArray(syllabusRes.value.data)) {
+    const mapped: TeachingPlanUnit[] = syllabusRes.value.data.map((u) => ({
+      id: u.id,
+      subjectCode: u.subjectCode || 'SUB',
+      subjectName: u.subjectName || 'Course Unit',
+      division: 'A',
+      unitNumber: u.unitNo,
+      title: u.title,
+      plannedHours: u.plannedHrs,
+      completedHours: u.completedHrs,
+      targetWeek: u.targetWeek || 'Week 1',
+      pedagogy: (u.pedagogy as PedagogyTag) || 'Board',
+      remarks: u.remarks || '',
+    }));
+    p3Patch.teachingPlan = mapped;
+    syncedCollections.push('syllabus');
+  }
+
+  if (assignmentsRes.status === 'fulfilled' && Array.isArray(assignmentsRes.value.data)) {
+    const mapped: AssignmentItem[] = assignmentsRes.value.data.map((a) => ({
+      id: a.id,
+      subjectCode: a.subjectCode || 'SUB',
+      subjectName: a.subjectName || 'Course Assignment',
+      cohort: 'TY BCA',
+      type: a.type === 'LabJournal' ? 'Lab Journal' : a.type,
+      title: a.title,
+      instructions: a.instructions || '',
+      maxMarks: a.maxMarks,
+      dueDate: a.dueAt.slice(0, 10),
+      allowLate: a.allowLate,
+      latePenaltyPct: a.latePenaltyPct,
+      allowResubmission: a.allowResubmission,
+      rubric: [],
+      createdAt: (a.createdAt || new Date().toISOString()).slice(0, 10),
+    }));
+    p3Patch.assignments = mapped;
+    syncedCollections.push('assignments');
+  }
+
+  if (Object.keys(p3Patch).length > 0) {
+    usePhase3Store.setState(p3Patch);
+  }
+
+  if (noticesRes.status === 'fulfilled' && Array.isArray(noticesRes.value.data)) {
+    const mapNoticeCategory = (cat: string): 'Academic' | 'Attendance' | 'Event' | 'Departmental' | 'Examination' => {
+      if (cat === 'Academic' || cat === 'Attendance' || cat === 'Event') return cat;
+      if (cat === 'Exam') return 'Examination';
+      return 'Departmental';
+    };
+    useErpStore.setState((s) => ({
+      db: {
+        ...s.db,
+        publicNotices: noticesRes.value.data.map((n) => ({
+          id: n.id,
+          title: n.title,
+          category: mapNoticeCategory(n.category),
+          summary: n.body,
+          date: (n.createdAt || new Date().toISOString()).slice(0, 10),
+          pinned: n.pinned,
+        })),
+      },
+    }));
+    syncedCollections.push('notices');
   }
 
   return { syncedCollections };

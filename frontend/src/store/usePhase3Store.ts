@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { API_CONFIG } from '@/config/constants';
+import { endpoints } from '@/services/endpoints';
+import { useErpStore } from '@/store/useErpStore';
 
 export type PedagogyTag = 'Board' | 'PPT' | 'Lab' | 'Live Demo' | 'Case Study';
 export type AssignmentKind = 'Assignment' | 'Practical' | 'Lab Journal';
@@ -304,6 +306,12 @@ export const usePhase3Store = create<Phase3State>((set, get) => ({
     set({ teachingPlan: next });
     const s = get();
     persist({ teachingPlan: next, assignments: s.assignments, submissions: s.submissions });
+    if (endpoints.isApiMode()) {
+      const updated = next.find((u) => u.id === unitId);
+      if (updated) {
+        void endpoints.syllabus.updateUnit(unitId, { completedHrs: updated.completedHours }).catch(() => undefined);
+      }
+    }
   },
 
   updateUnitPedagogy: (unitId, pedagogy, remarks) => {
@@ -311,6 +319,9 @@ export const usePhase3Store = create<Phase3State>((set, get) => ({
     set({ teachingPlan: next });
     const s = get();
     persist({ teachingPlan: next, assignments: s.assignments, submissions: s.submissions });
+    if (endpoints.isApiMode()) {
+      void endpoints.syllabus.updateUnit(unitId, { pedagogy, remarks }).catch(() => undefined);
+    }
   },
 
   createAssignment: (item) => {
@@ -323,6 +334,27 @@ export const usePhase3Store = create<Phase3State>((set, get) => ({
     set({ assignments: next });
     const s = get();
     persist({ teachingPlan: s.teachingPlan, assignments: next, submissions: s.submissions });
+    if (endpoints.isApiMode()) {
+      const subjects = useErpStore.getState().db.subjects;
+      const sub = subjects.find((x) => x.code === item.subjectCode) ?? subjects[0];
+      if (sub) {
+        void endpoints.assignments
+          .create({
+            subjectId: sub.id,
+            type: item.type === 'Lab Journal' ? 'LabJournal' : item.type,
+            title: item.title,
+            instructions: item.instructions,
+            maxMarks: item.maxMarks,
+            dueAt: new Date(item.dueDate).toISOString(),
+            allowLate: item.allowLate,
+            latePenaltyPct: item.latePenaltyPct,
+            allowResubmission: item.allowResubmission,
+            rubric: JSON.stringify(item.rubric),
+            status: 'Published',
+          })
+          .catch(() => undefined);
+      }
+    }
     return created;
   },
 
@@ -363,6 +395,15 @@ export const usePhase3Store = create<Phase3State>((set, get) => ({
     const next = [created, ...updatedOld];
     set({ submissions: next });
     persist({ teachingPlan: state.teachingPlan, assignments: state.assignments, submissions: next });
+    if (endpoints.isApiMode()) {
+      void endpoints.assignments
+        .submit(payload.assignmentId, {
+          fileKey: payload.fileName,
+          githubUrl: payload.githubUrl?.trim(),
+          studentNote: payload.studentNote?.trim(),
+        })
+        .catch(() => undefined);
+    }
     return created;
   },
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -109,7 +109,12 @@ export function LandingPage() {
   const { openDrawer, unreadCount } = useNotificationStore();
   const notices = useErpStore((s) => s.db.publicNotices);
   const admissionPosters = useAdmissionPosterStore((s) => s.posters).filter((p) => p.published);
+  const syncPublicPosters = useAdmissionPosterStore((s) => s.syncPublicPosters);
   const [mobileMenu, setMobileMenu] = useState(false);
+
+  useEffect(() => {
+    void syncPublicPosters();
+  }, [syncPublicPosters]);
 
   const isLight = mode === 'light';
   const bellUnread = unreadCount(user ? user.role : 'public');
