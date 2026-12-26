@@ -521,6 +521,17 @@ export const endpoints = {
       apiClient.patch(`/leaves/${id}/hod-review`, payload),
   },
 
+  applications: {
+    submit: (payload: {
+      type: 'Bonafide' | 'DutyLeave' | 'Leave';
+      subject: string;
+      reason: string;
+      fromDate?: string | null;
+      toDate?: string | null;
+    }) => apiClient.post('/applications', payload),
+    myList: () => apiClient.get('/applications/me'),
+  },
+
   approvals: {
     list: () => apiClient.get('/approvals'),
     reviewApplication: (id: string, payload: { approve: boolean; remarks?: string }) =>

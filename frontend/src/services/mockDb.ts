@@ -389,13 +389,11 @@ export function createSeedDatabase(): MockDatabase {
     'DL-0042': {
       refId: 'MACA/CS/26-27/DL/0042',
       valid: true,
-      type: 'Duty Leave Approval Slip (Internal Dept Copy)',
-      issuedTo: 'Aadil Khan (MACA24BCA001)',
-      cohort: 'TY BCA · Div A · Batch P2',
-      approvedBy: 'Dr. Syed Abeduddin (HOD)',
-      approvedAt: '24 Dec 2026 · 16:40 IST',
-      sha256: '9f4c82d1a07b6c3f88e42a1b90f3c7d5e12a4b6c8d9e0f1a2b3c4d5e70b3a24',
-      department: COLLEGE_INFO.departmentName,
+      type: 'Duty Leave Approval Slip',
+      status: 'Approved',
+      holderName: 'Aadil Khan',
+      programme: 'TY BCA',
+      issuedAtUtc: '2026-12-24T11:10:00Z',
     },
   };
 

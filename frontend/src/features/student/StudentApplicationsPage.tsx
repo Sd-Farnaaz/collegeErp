@@ -1,270 +1,305 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { QRCodeSVG } from 'qrcode.react';
-import { CheckCircle2, ExternalLink, FilePlus2, Paperclip, QrCode, Send } from 'lucide-react';
+import { CheckCircle2, Clock, FileCheck2, QrCode, Send, XCircle } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
+import { useToastStore } from '@/store/useToastStore';
+import type { StudentApplicationDto, StudentApplicationType } from '@/types/erp';
 import {
-  EmptyState,
-  FormField,
   GlassButton,
   GlassCard,
-  GlassModal,
-  ReceiptBanner,
-  SectionHeader,
+  KpiTile,
   StatusPill,
-  TabsBar,
-  formatNowTimestamp,
-  formatReceiptId,
 } from '@/components/glass';
-import { useAuthStore } from '@/store/useAuthStore';
-import {
-  useStudentPortalStore,
-  type StudentApplicationRecord,
-  type StudentAppType,
-} from '@/store/useStudentPortalStore';
-import { useToastStore } from '@/store/useToastStore';
 
-const APP_TYPES: StudentAppType[] = [
-  'Duty Leave',
-  'Undertaking',
-  'Attendance Correction',
-  'Subject Change',
-  'Profile Correction',
-  'Lab Clearance',
-];
-
-const appSchema = z.object({
-  type: z.enum([
-    'Duty Leave',
-    'Undertaking',
-    'Attendance Correction',
-    'Subject Change',
-    'Profile Correction',
-    'Lab Clearance',
-  ]),
-  subjectLine: z.string().trim().min(5, 'Enter a concise subject (min 5 chars).').max(100),
-  details: z.string().trim().min(15, 'Explain your request clearly (min 15 chars).').max(600),
-  fromDate: z.string().optional(),
-  toDate: z.string().optional(),
-  declaration: z.literal(true, {
-    errorMap: () => ({ message: 'Accept the declaration before submitting.' }),
-  }),
-});
-
-type AppFormValues = z.infer<typeof appSchema>;
-
-const STEPS: StudentApplicationRecord['status'][] = ['Pending', 'Verified', 'Recommended', 'Approved'];
+const APP_TYPE_LABEL: Record<string, string> = {
+  Bonafide: 'Bonafide Certificate',
+  DutyLeave: 'Duty Leave (Event / NSS / Sports)',
+  Leave: 'Personal / Medical Leave',
+};
 
 export function StudentApplicationsPage() {
-  const user = useAuthStore((s) => s.user);
-  const { applications, addApplication } = useStudentPortalStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
-  const [tab, setTab] = useState<'new' | 'tracker'>('new');
-  const [proofName, setProofName] = useState('');
-  const [receipt, setReceipt] = useState<{ refId: string; timestamp: string } | null>(null);
-  const [qrItem, setQrItem] = useState<StudentApplicationRecord | null>(null);
+  const [applications, setApplications] = useState<StudentApplicationDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<AppFormValues>({
-    resolver: zodResolver(appSchema),
-    defaultValues: { type: 'Duty Leave', subjectLine: '', details: '', fromDate: '', toDate: '' },
-  });
+  const [type, setType] = useState<StudentApplicationType>('Bonafide');
+  const [subject, setSubject] = useState('');
+  const [reason, setReason] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
-  const onSubmit = (values: AppFormValues) => {
-    const prefix = values.type === 'Duty Leave' ? 'DL' : values.type === 'Attendance Correction' ? 'AC' : 'APP';
-    const refId = formatReceiptId(prefix);
-    const timestamp = formatNowTimestamp();
+  const loadApplications = useCallback(async () => {
+    if (!endpoints.isApiMode()) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await endpoints.applications.myList();
+      const list = Array.isArray(res.data) ? (res.data as StudentApplicationDto[]) : [];
+      setApplications(list);
+    } catch {
+      pushToast({ title: 'Could not load applications', variant: 'warning' });
+    } finally {
+      setLoading(false);
+    }
+  }, [pushToast]);
 
-    addApplication({
-      id: `sa-${Date.now()}`,
-      refId,
-      studentName: user?.name ?? 'Student',
-      studentPrn: user?.loginId ?? 'MACA24BCA001',
-      type: values.type,
-      subjectLine: values.subjectLine,
-      details: values.details,
-      fromDate: values.fromDate || undefined,
-      toDate: values.toDate || undefined,
-      proofFileName: proofName || undefined,
-      submittedAt: timestamp,
-      status: 'Pending',
-    });
+  useEffect(() => {
+    void loadApplications();
+  }, [loadApplications]);
 
-    setReceipt({ refId, timestamp });
-    setProofName('');
-    reset({ type: 'Duty Leave', subjectLine: '', details: '', fromDate: '', toDate: '' });
-    setTab('tracker');
-    pushToast({ title: 'Application submitted', description: `Ref ${refId}`, variant: 'success' });
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (subject.trim().length < 3 || reason.trim().length < 8) {
+      pushToast({
+        title: 'Please complete subject and reason',
+        description: 'Reason should be at least 8 characters.',
+        variant: 'warning',
+      });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await endpoints.applications.submit({
+        type,
+        subject: subject.trim(),
+        reason: reason.trim(),
+        fromDate: fromDate || null,
+        toDate: toDate || null,
+      });
+      const created = res.data as StudentApplicationDto;
+      setApplications((prev) => [created, ...prev]);
+      setSubject('');
+      setReason('');
+      setFromDate('');
+      setToDate('');
+      pushToast({
+        title: 'Application submitted',
+        description: `Reference ID ${created.refId} generated for HOD approval.`,
+        variant: 'success',
+      });
+    } catch {
+      pushToast({ title: 'Submission failed', description: 'Please retry in a moment.', variant: 'error' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
+  const approvedCount = applications.filter((a) => a.status === 'Approved').length;
+  const pendingCount = applications.filter((a) => a.status === 'Pending').length;
+
   return (
-    <div className="space-y-6 animate-fade-up">
-      <SectionHeader
-        eyebrow="Paperless Requests & QR Slips"
-        title="Digital Applications"
-        subtitle="Apply for Duty Leave, Undertakings, Attendance Corrections, or Lab Clearance with proof and track approval live."
-      />
-
-      {receipt && (
-        <ReceiptBanner
-          title="Application submitted successfully"
-          refId={receipt.refId}
-          timestamp={receipt.timestamp}
-          description="Your request is queued for faculty verification and HOD approval."
-          onDismiss={() => setReceipt(null)}
+    <div className="space-y-5">
+      <div className="relative rounded-2xl overflow-hidden border border-gold/25 px-6 py-5">
+        <img
+          src="/images/student-campus.jpg"
+          alt="Maulana Azad College Campus"
+          className="absolute inset-0 w-full h-full object-cover opacity-26"
         />
-      )}
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <StatusPill tone="gold">Paperless Department Desk</StatusPill>
+            <h1 className="text-2xl font-bold theme-text mt-2">Applications & Certificates</h1>
+            <p className="text-xs theme-text-muted mt-0.5">
+              Apply for Bonafide Certificates, Duty Leave, or Medical Leave. Each submission gets a QR-verifiable reference ID.
+            </p>
+          </div>
+          <div className="text-xs theme-text-muted">
+            HOD-approved slips become instantly authentic on <span className="text-gold font-medium">/verify/:refId</span>.
+          </div>
+        </div>
+      </div>
 
-      <GlassCard className="p-4">
-        <TabsBar
-          active={tab}
-          onChange={setTab}
-          tabs={[
-            { value: 'new', label: 'New Application', icon: <FilePlus2 className="w-3.5 h-3.5" /> },
-            { value: 'tracker', label: 'Status Tracker & QR Slips', count: applications.length },
-          ]}
+      <div className="grid sm:grid-cols-3 gap-4">
+        <KpiTile
+          value={applications.length}
+          label="Total Submitted"
+          hint="All department requests"
+          icon={<FileCheck2 className="w-4 h-4" />}
         />
-      </GlassCard>
+        <KpiTile
+          value={pendingCount}
+          label="Pending Review"
+          hint="Awaiting HOD approval"
+          icon={<Clock className="w-4 h-4" />}
+        />
+        <KpiTile
+          value={approvedCount}
+          label="Approved & Verifiable"
+          hint="QR slip ready"
+          icon={<CheckCircle2 className="w-4 h-4" />}
+        />
+      </div>
 
-      {tab === 'new' ? (
-        <GlassCard className="max-w-3xl">
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-            <FormField label="Application Type" htmlFor="app-type" required error={errors.type?.message}>
-              <select id="app-type" {...register('type')} className="w-full h-10 px-3 rounded-xl glass-input text-xs">
-                {APP_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        <GlassCard variant="strong" padding="md" className="lg:col-span-5">
+          <h2 className="text-sm font-semibold theme-text mb-1">New Application</h2>
+          <p className="text-xs theme-text-muted mb-4">
+            Submit directly to Dr. Syed Abeduddin (HOD) with automatic reference tracking.
+          </p>
+
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div>
+              <label className="block text-[11px] font-medium theme-text-muted mb-1.5">Application Type</label>
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value as StudentApplicationType)}
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs theme-text"
+              >
+                <option value="Bonafide">Bonafide Certificate</option>
+                <option value="DutyLeave">Duty Leave (NSS / Event / Sports)</option>
+                <option value="Leave">Personal / Medical Leave</option>
               </select>
-            </FormField>
-
-            <FormField label="Subject Line" htmlFor="app-subject" required error={errors.subjectLine?.message}>
-              <input id="app-subject" {...register('subjectLine')} placeholder="e.g., Inter-collegiate tech event duty leave" className="w-full h-10 px-3.5 rounded-xl glass-input text-xs" />
-            </FormField>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField label="From Date (optional)" htmlFor="app-from">
-                <input id="app-from" type="date" {...register('fromDate')} className="w-full h-10 px-3 rounded-xl glass-input text-xs" />
-              </FormField>
-              <FormField label="To Date (optional)" htmlFor="app-to">
-                <input id="app-to" type="date" {...register('toDate')} className="w-full h-10 px-3 rounded-xl glass-input text-xs" />
-              </FormField>
             </div>
 
-            <FormField label="Details & Reason" htmlFor="app-details" required error={errors.details?.message}>
-              <textarea id="app-details" rows={4} {...register('details')} placeholder="Include affected dates and subject details…" className="w-full p-3 rounded-xl glass-input text-xs resize-none" />
-            </FormField>
-
-            <FormField label="Supporting Proof (PDF / Image)" htmlFor="app-proof" hint="Max 10 MB · Invite letter, certificate, or photo.">
-              <label htmlFor="app-proof" className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-dashed border-gold/40 theme-sub cursor-pointer text-xs">
-                <span className="inline-flex items-center gap-2 theme-text-soft truncate">
-                  <Paperclip className="w-4 h-4 theme-gold shrink-0" />
-                  {proofName || 'Attach proof file…'}
-                </span>
-                <span className="theme-gold font-semibold shrink-0">Browse</span>
-                <input id="app-proof" type="file" accept=".pdf,image/*" className="sr-only" onChange={(e) => setProofName(e.target.files?.[0]?.name ?? '')} />
-              </label>
-            </FormField>
-
-            <div className="space-y-1.5">
-              <label className="flex items-start gap-2.5 p-3 rounded-xl theme-sub border theme-border text-xs cursor-pointer">
-                <input type="checkbox" {...register('declaration')} className="w-4 h-4 mt-0.5 accent-[#C7A56A] shrink-0" />
-                <span className="theme-text-soft">
-                  <strong>Declaration:</strong> I confirm the information and attached proof are genuine and accurate.
-                </span>
-              </label>
-              {errors.declaration && <p role="alert" className="text-[11px] font-medium text-[#FCA5A5]">{errors.declaration.message}</p>}
+            <div>
+              <label className="block text-[11px] font-medium theme-text-muted mb-1.5">Subject / Purpose</label>
+              <input
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder={
+                  type === 'Bonafide'
+                    ? 'e.g., Bonafide for Scholarship / Bank Account'
+                    : 'e.g., Inter-college Tech Fest Duty Leave'
+                }
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs theme-text"
+                required
+              />
             </div>
 
-            <div className="flex justify-end">
-              <GlassButton type="submit" variant="primary" icon={<Send className="w-4 h-4" />}>
-                Submit Application
+            {type !== 'Bonafide' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium theme-text-muted mb-1.5">From Date</label>
+                  <input
+                    type="date"
+                    value={fromDate}
+                    onChange={(e) => setFromDate(e.target.value)}
+                    className="glass-input w-full rounded-xl px-3 py-2 text-xs theme-text"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium theme-text-muted mb-1.5">To Date</label>
+                  <input
+                    type="date"
+                    value={toDate}
+                    onChange={(e) => setToDate(e.target.value)}
+                    className="glass-input w-full rounded-xl px-3 py-2 text-xs theme-text"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-medium theme-text-muted mb-1.5">Detailed Reason</label>
+              <textarea
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Write a clear, concise explanation for department verification..."
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs theme-text"
+                required
+              />
+            </div>
+
+            <div className="pt-1 flex justify-end">
+              <GlassButton
+                type="submit"
+                variant="gold"
+                icon={<Send className="w-4 h-4" />}
+                disabled={submitting}
+              >
+                {submitting ? 'Submitting…' : 'Submit Application'}
               </GlassButton>
             </div>
           </form>
         </GlassCard>
-      ) : applications.length === 0 ? (
-        <EmptyState icon={<QrCode className="w-5 h-5" />} title="No applications yet" description="Submit your first request in the New Application tab." />
-      ) : (
-        <div className="space-y-4">
-          {applications.map((app) => {
-            const idxNow = app.status === 'Rejected' ? -1 : STEPS.indexOf(app.status);
-            return (
-              <GlassCard key={app.id} className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-xs font-semibold theme-gold">{app.refId}</span>
-                      <StatusPill tone="neutral">{app.type}</StatusPill>
-                      <StatusPill tone={app.status === 'Approved' ? 'green' : app.status === 'Rejected' ? 'red' : app.status === 'Pending' ? 'amber' : 'gold'}>
-                        {app.status}
-                      </StatusPill>
-                    </div>
-                    <h3 className="text-sm sm:text-base font-bold theme-text">{app.subjectLine}</h3>
-                    <p className="text-xs theme-text-muted">{app.details}</p>
-                    <p className="text-[11px] theme-text-muted">Submitted {app.submittedAt}{app.proofFileName ? ` · ${app.proofFileName}` : ''}</p>
-                  </div>
-                  {app.status === 'Approved' && (
-                    <GlassButton variant="gold" size="sm" icon={<QrCode className="w-3.5 h-3.5" />} onClick={() => setQrItem(app)}>
-                      View QR Slip
-                    </GlassButton>
-                  )}
-                </div>
 
-                {app.status !== 'Rejected' && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t theme-border">
-                    {STEPS.map((step, idx) => (
-                      <div key={step} className="flex items-center gap-1.5 text-[11px]">
-                        <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${idx <= idxNow ? 'text-[#9EE8C6]' : 'theme-text-muted opacity-40'}`} />
-                        <span className={idx <= idxNow ? 'theme-text font-semibold' : 'theme-text-muted'}>{step}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {app.remark && (
-                  <div className="rounded-xl theme-sub border theme-border px-3 py-2 text-xs theme-text-soft">
-                    <strong className="theme-gold">Remark:</strong> {app.remark}
-                  </div>
-                )}
-              </GlassCard>
-            );
-          })}
-        </div>
-      )}
-
-      <GlassModal
-        open={Boolean(qrItem)}
-        onClose={() => setQrItem(null)}
-        title="Verified Digital QR Slip"
-        subtitle={qrItem ? `${qrItem.refId} · ${qrItem.type}` : undefined}
-        footer={
-          qrItem && (
-            <Link to={`/verify/${encodeURIComponent(qrItem.refId.split('/').pop() ?? 'DL-0042')}`} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold btn-gold">
-              Open Verify Page <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
-          )
-        }
-      >
-        {qrItem && (
-          <div className="flex flex-col items-center text-center gap-4">
-            <div className="p-4 rounded-2xl bg-white">
-              <QRCodeSVG value={`${window.location.origin}/verify/${encodeURIComponent(qrItem.refId)}`} size={168} />
-            </div>
-            <div className="text-xs theme-text-soft space-y-1">
-              <div className="font-mono font-bold theme-gold">{qrItem.refId}</div>
-              <div>{qrItem.studentName} ({qrItem.studentPrn})</div>
-              <div className="text-[10px] font-mono theme-text-muted break-all">Digest: {qrItem.qrHash ?? 'verified'}</div>
+        <GlassCard variant="default" padding="md" className="lg:col-span-7 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold theme-text">My Applications</h2>
+              <p className="text-xs theme-text-muted">Track approval status and open public QR verification slips.</p>
             </div>
           </div>
-        )}
-      </GlassModal>
+
+          {loading ? (
+            <div className="py-10 text-center text-xs theme-text-muted">Loading your applications…</div>
+          ) : applications.length === 0 ? (
+            <div className="py-10 text-center border border-dashed theme-border rounded-xl">
+              <FileCheck2 className="w-8 h-8 text-gold/70 mx-auto mb-2" />
+              <div className="text-sm font-medium theme-text">No applications submitted yet</div>
+              <p className="text-xs theme-text-muted mt-1">
+                Use the form on the left to request a Bonafide Certificate or Leave slip.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {applications.map((app) => {
+                const tone =
+                  app.status === 'Approved' ? 'green' : app.status === 'Rejected' ? 'red' : 'amber';
+                return (
+                  <div
+                    key={app.id}
+                    className="rounded-xl border theme-border theme-chip p-4 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusPill tone={tone}>
+                            {app.status === 'Approved' ? (
+                              <CheckCircle2 className="w-3 h-3" />
+                            ) : app.status === 'Rejected' ? (
+                              <XCircle className="w-3 h-3" />
+                            ) : (
+                              <Clock className="w-3 h-3" />
+                            )}
+                            {app.status}
+                          </StatusPill>
+                          <span className="font-mono text-xs font-semibold text-gold">{app.refId}</span>
+                          <span className="text-[11px] theme-text-muted">
+                            · {APP_TYPE_LABEL[app.type] ?? app.type}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-semibold theme-text mt-1.5">{app.subject}</h3>
+                      </div>
+
+                      <Link to={`/verify/${encodeURIComponent(app.refId)}`}>
+                        <GlassButton variant="gold" size="sm" icon={<QrCode className="w-3.5 h-3.5" />}>
+                          Verify QR
+                        </GlassButton>
+                      </Link>
+                    </div>
+
+                    <p className="text-xs theme-text-muted leading-relaxed">{app.reason}</p>
+
+                    {(app.fromDate || app.toDate) && (
+                      <div className="text-[11px] theme-text-muted">
+                        Dates: {app.fromDate ?? '—'} to {app.toDate ?? app.fromDate ?? '—'}
+                      </div>
+                    )}
+
+                    {app.hodRemarks && (
+                      <div className="rounded-lg border theme-border bg-black/15 px-3 py-2 text-xs theme-text">
+                        <span className="font-semibold text-gold">HOD Remarks:</span> {app.hodRemarks}
+                      </div>
+                    )}
+
+                    <div className="text-[10px] theme-text-muted">
+                      Submitted {new Date(app.createdAt).toLocaleString()}
+                      {app.reviewedAt ? ` · Reviewed ${new Date(app.reviewedAt).toLocaleString()}` : ''}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </GlassCard>
+      </div>
     </div>
   );
 }
