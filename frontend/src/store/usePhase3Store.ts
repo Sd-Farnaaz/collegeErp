@@ -427,5 +427,11 @@ export const usePhase3Store = create<Phase3State>((set, get) => ({
     });
     set({ submissions: next });
     persist({ teachingPlan: state.teachingPlan, assignments: state.assignments, submissions: next });
+    if (endpoints.isApiMode()) {
+      const rawMarks = Object.values(rubricScores).reduce((a, b) => a + b, 0);
+      void endpoints.assignments
+        .evaluate(submissionId, { rawMarks, rubricScores, feedback, requestResubmission })
+        .catch(() => undefined);
+    }
   },
 }));

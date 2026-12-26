@@ -9,7 +9,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertTriangle, CheckSquare, Download, Users } from 'lucide-react';
+import { AlertTriangle, BellPlus, CheckSquare, Download, Users } from 'lucide-react';
+import { endpoints, type BackendNoticeDto } from '@/services/endpoints';
+import { hydrateFromLiveApi } from '@/services/liveSync';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
 import { useToastStore } from '@/store/useToastStore';
@@ -62,6 +64,37 @@ export function HodDashboardPage() {
   const [yearFilter, setYearFilter] = useState<'ALL' | 'FY' | 'SY' | 'TY'>('ALL');
   const [chartTab, setChartTab] = useState<'attendance' | 'syllabus'>('attendance');
   const [drillStudent, setDrillStudent] = useState<(typeof SHORTAGE_STUDENTS)[0] | null>(null);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeBody, setNoticeBody] = useState('');
+  const [noticeCategory, setNoticeCategory] = useState<BackendNoticeDto['category']>('Academic');
+  const [noticePinned, setNoticePinned] = useState(true);
+  const [postingNotice, setPostingNotice] = useState(false);
+
+  const handleCreateNotice = async () => {
+    if (!noticeTitle.trim() || !noticeBody.trim()) {
+      pushToast({ title: 'Notice title and message are required', variant: 'warning' });
+      return;
+    }
+    setPostingNotice(true);
+    try {
+      await endpoints.notices.create({
+        title: noticeTitle.trim(),
+        body: noticeBody.trim(),
+        category: noticeCategory,
+        pinned: noticePinned,
+      });
+      await hydrateFromLiveApi('hod');
+      setNoticeOpen(false);
+      setNoticeTitle('');
+      setNoticeBody('');
+      pushToast({ title: 'Official Notice Published', description: 'Synced to Notice Board & Notification Bell.', variant: 'success' });
+    } catch {
+      pushToast({ title: 'Failed to publish notice', variant: 'error' });
+    } finally {
+      setPostingNotice(false);
+    }
+  };
 
   const chartData = chartTab === 'attendance' ? ATTENDANCE_CHART : SYLLABUS_CHART;
 
@@ -132,6 +165,9 @@ export function HodDashboardPage() {
             <span className="h-9 px-3 rounded-full bg-black/45 border border-white/20 text-xs text-[#E5D9CE] inline-flex items-center">
               2026–27
             </span>
+            <GlassButton variant="primary" size="sm" icon={<BellPlus className="w-3.5 h-3.5" />} onClick={() => setNoticeOpen(true)}>
+              Post Notice
+            </GlassButton>
             <GlassButton variant="gold" size="sm" icon={<Download className="w-3.5 h-3.5" />} onClick={handleExport}>
               Export Report
             </GlassButton>
@@ -399,6 +435,49 @@ export function HodDashboardPage() {
             </p>
           </div>
         )}
+      </GlassModal>
+
+      <GlassModal
+        open={noticeOpen}
+        onClose={() => setNoticeOpen(false)}
+        title="Post Official Department Notice (ST-15)"
+        footer={
+          <>
+            <GlassButton variant="ghost" size="sm" onClick={() => setNoticeOpen(false)}>Cancel</GlassButton>
+            <GlassButton variant="gold" size="sm" disabled={postingNotice} onClick={() => void handleCreateNotice()}>
+              {postingNotice ? 'Publishing…' : 'Publish Notice'}
+            </GlassButton>
+          </>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="block theme-text-soft font-medium mb-1">Category</label>
+              <select
+                value={noticeCategory}
+                onChange={(e) => setNoticeCategory(e.target.value as BackendNoticeDto['category'])}
+                className="w-full h-9 px-3 rounded-xl glass-input"
+              >
+                {(['Academic', 'Pinned', 'Attendance', 'Timetable', 'Assignment', 'Exam', 'Event'] as const).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <label className="flex items-center gap-2 pt-5 theme-text-soft cursor-pointer">
+              <input type="checkbox" checked={noticePinned} onChange={(e) => setNoticePinned(e.target.checked)} className="accent-[#C7A56A]" />
+              Pin to Notice Board
+            </label>
+          </div>
+          <div>
+            <label className="block theme-text-soft font-medium mb-1">Headline *</label>
+            <input value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} placeholder="e.g. TY BCA Practical Exam Schedule" className="w-full h-9 px-3 rounded-xl glass-input" />
+          </div>
+          <div>
+            <label className="block theme-text-soft font-medium mb-1">Notice Body *</label>
+            <textarea rows={3} value={noticeBody} onChange={(e) => setNoticeBody(e.target.value)} placeholder="Enter official circular details…" className="w-full p-2.5 rounded-xl glass-input" />
+          </div>
+        </div>
       </GlassModal>
     </div>
   );

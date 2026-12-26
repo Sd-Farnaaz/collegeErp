@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Download, Plus, RefreshCw } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BookOpen, CheckCircle2, Download, ExternalLink, FileText, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
+import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
 import { usePhase3Store, type PedagogyTag } from '@/store/usePhase3Store';
 import { useToastStore } from '@/store/useToastStore';
@@ -15,10 +17,68 @@ const PEDAGOGY_OPTIONS: PedagogyTag[] = ['Board', 'PPT', 'Lab', 'Live Demo', 'Ca
  */
 export function FacultyTeachingPlanPage() {
   const { teachingPlan, incrementUnitHours, updateUnitPedagogy } = usePhase3Store();
+  const dbSubjects = useErpStore((s) => s.db.subjects);
   const attendanceSessions = usePhase2Store((s) => s.sessions);
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [subjectFilter, setSubjectFilter] = useState<string>('ALL');
+  const [materials, setMaterials] = useState<Array<{ id: string; title: string; category: string; unitNo?: number; externalUrl?: string }>>([]);
+  const [matTitle, setMatTitle] = useState('');
+  const [matCategory, setMatCategory] = useState<'Notes' | 'Syllabus' | 'Manual' | 'PYQ' | 'PPT' | 'Link'>('Notes');
+  const [matUrl, setMatUrl] = useState('');
+  const [matSubjectId, setMatSubjectId] = useState('');
+
+  const loadMaterials = async () => {
+    if (!endpoints.isApiMode()) return;
+    try {
+      const res = await endpoints.materials.list();
+      setMaterials(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    void loadMaterials();
+    if (dbSubjects.length > 0 && !matSubjectId) {
+      setMatSubjectId(dbSubjects[0].id);
+    }
+  }, [dbSubjects]);
+
+  const handleAddMaterial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const subId = matSubjectId || dbSubjects[0]?.id;
+    if (!subId || !matTitle.trim()) {
+      pushToast({ title: 'Select subject & enter material title', variant: 'warning' });
+      return;
+    }
+    try {
+      await endpoints.materials.create({
+        subjectId: subId,
+        unitNo: 1,
+        category: matCategory,
+        title: matTitle.trim(),
+        externalUrl: matUrl.trim() || undefined,
+        isPublished: true,
+      });
+      setMatTitle('');
+      setMatUrl('');
+      await loadMaterials();
+      pushToast({ title: 'Material Published to Vault', variant: 'success' });
+    } catch {
+      pushToast({ title: 'Failed to publish material', variant: 'error' });
+    }
+  };
+
+  const handleDeleteMaterial = async (id: string) => {
+    try {
+      await endpoints.materials.remove(id);
+      await loadMaterials();
+      pushToast({ title: 'Material Removed', variant: 'info' });
+    } catch {
+      pushToast({ title: 'Could not delete material', variant: 'error' });
+    }
+  };
 
   const subjects = useMemo(
     () => Array.from(new Set(teachingPlan.map((u) => u.subjectCode))),
@@ -233,6 +293,88 @@ export function FacultyTeachingPlanPage() {
             </tbody>
           </table>
         </div>
+      </GlassCard>
+
+      {/* SF-07 Study Materials Vault */}
+      <GlassCard className="p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold theme-text flex items-center gap-2">
+              <FileText className="w-4 h-4 text-gold" /> SF-07 · Study Materials Vault
+            </h2>
+            <p className="text-xs theme-text-muted">Publish Notes, Lab Manuals, PYQs, PPTs or reference links directly to Neon DB.</p>
+          </div>
+          <StatusPill tone="gold">{materials.length} Items</StatusPill>
+        </div>
+
+        <form onSubmit={(e) => void handleAddMaterial(e)} className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <select
+            value={matSubjectId || dbSubjects[0]?.id || ''}
+            onChange={(e) => setMatSubjectId(e.target.value)}
+            className="h-9 px-3 rounded-xl text-xs glass-input"
+          >
+            {dbSubjects.length === 0 ? (
+              <option value="">No Subjects</option>
+            ) : (
+              dbSubjects.map((s) => (
+                <option key={s.id} value={s.id}>{s.code} · {s.shortName}</option>
+              ))
+            )}
+          </select>
+          <select
+            value={matCategory}
+            onChange={(e) => setMatCategory(e.target.value as typeof matCategory)}
+            className="h-9 px-3 rounded-xl text-xs glass-input"
+          >
+            {(['Notes', 'Syllabus', 'Manual', 'PYQ', 'PPT', 'Link'] as const).map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <input
+            value={matTitle}
+            onChange={(e) => setMatTitle(e.target.value)}
+            placeholder="Material Title *"
+            className="h-9 px-3 rounded-xl text-xs glass-input"
+          />
+          <input
+            value={matUrl}
+            onChange={(e) => setMatUrl(e.target.value)}
+            placeholder="Drive / PDF URL (optional)"
+            className="h-9 px-3 rounded-xl text-xs glass-input"
+          />
+          <GlassButton type="submit" variant="gold" size="sm">
+            <Plus className="w-3.5 h-3.5" /> Publish Material
+          </GlassButton>
+        </form>
+
+        {materials.length > 0 && (
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            {materials.map((m) => (
+              <div key={m.id} className="rounded-xl p-3 glass-subtle flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <StatusPill tone="gold">{m.category}</StatusPill>
+                    <span className="font-semibold theme-text truncate">{m.title}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {m.externalUrl && (
+                    <a href={m.externalUrl} target="_blank" rel="noreferrer" className="p-1.5 rounded-lg hover:bg-white/10 text-gold-soft">
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteMaterial(m.id)}
+                    className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </GlassCard>
     </div>
   );

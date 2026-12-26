@@ -128,7 +128,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           pendingTempPassword: mappedUser.mustResetPassword ? password : null,
           isAuthenticated: true,
         });
-        void hydrateFromLiveApi();
+        void hydrateFromLiveApi(mappedUser.role);
         return {
           ok: true,
           mustResetPassword: mappedUser.mustResetPassword,

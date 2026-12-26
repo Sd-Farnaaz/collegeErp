@@ -1,7 +1,9 @@
 import { endpoints, type BackendCohortDto, type BackendHealthDto } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
-import { usePhase3Store, type AssignmentItem, type PedagogyTag, type TeachingPlanUnit } from '@/store/usePhase3Store';
+import { usePhase3Store, type AssignmentItem, type PedagogyTag, type SubmissionAttempt, type SubmissionStatus, type TeachingPlanUnit } from '@/store/usePhase3Store';
+import { useNotificationStore, type AppNotification } from '@/store/useNotificationStore';
+import type { AttendanceSessionRecord } from '@/services/phase2Types';
 import type { HolidayItem } from '@/services/phase2Types';
 import type { DayOfWeek, TimetableSlotItem } from '@/utils/timetableConflicts';
 import type {
@@ -44,7 +46,7 @@ export async function checkBackendHealth(): Promise<{
 /**
  * Hydrates Zustand stores strictly from live Render ASP.NET Core /api/v1/* endpoints.
  */
-export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[] }> {
+export async function hydrateFromLiveApi(role?: 'student' | 'staff' | 'hod'): Promise<{ syncedCollections: string[] }> {
   if (!endpoints.isApiMode()) return { syncedCollections: [] };
 
   const syncedCollections: string[] = [];
@@ -57,6 +59,9 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     allocationsRes,
     holidaysRes,
     slotsRes,
+    mySlotsRes,
+    myAttendanceRes,
+    attSessionsRes,
     syllabusRes,
     assignmentsRes,
     noticesRes,
@@ -69,6 +74,9 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     endpoints.allocations.list(),
     endpoints.holidays.list(),
     endpoints.timetable.getSlots(),
+    role === 'student' || role === 'staff' ? endpoints.timetable.me() : Promise.resolve({ data: [] }),
+    role === 'student' ? endpoints.attendance.me() : Promise.resolve({ data: null }),
+    role === 'staff' || role === 'hod' ? endpoints.attendance.getSessions() : Promise.resolve({ data: [] }),
     endpoints.syllabus.list(),
     endpoints.assignments.list(),
     endpoints.notices.list(),
@@ -204,9 +212,16 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     syncedCollections.push('holidays');
   }
 
-  if (slotsRes.status === 'fulfilled' && Array.isArray(slotsRes.value.data)) {
+  const rawSlots =
+    mySlotsRes.status === 'fulfilled' && Array.isArray(mySlotsRes.value.data) && mySlotsRes.value.data.length > 0
+      ? mySlotsRes.value.data
+      : slotsRes.status === 'fulfilled' && Array.isArray(slotsRes.value.data)
+        ? slotsRes.value.data
+        : null;
+
+  if (rawSlots) {
     const erpState = useErpStore.getState().db;
-    const mapped: TimetableSlotItem[] = slotsRes.value.data
+    const mapped: TimetableSlotItem[] = rawSlots
       .filter((sl) => sl.status !== 'Cancelled')
       .map((sl) => {
         const alloc = erpState.allocations.find((a) => a.id === sl.allocationId);
@@ -235,6 +250,46 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
       });
     p2Patch.timetable = mapped;
     syncedCollections.push('timetable');
+  }
+
+  if (myAttendanceRes.status === 'fulfilled' && myAttendanceRes.value.data && typeof myAttendanceRes.value.data === 'object') {
+    const data = myAttendanceRes.value.data as { subjects?: Array<{ subjectCode?: string; subjectName?: string; presentCount?: number; absentCount?: number; dutyLeaveCount?: number }> };
+    if (Array.isArray(data.subjects)) {
+      p2Patch.subjectHealth = data.subjects.map((sub) => ({
+        code: sub.subjectCode || 'SUB',
+        name: sub.subjectName || 'Subject',
+        present: sub.presentCount ?? 0,
+        absent: sub.absentCount ?? 0,
+        dutyLeave: sub.dutyLeaveCount ?? 0,
+      }));
+      syncedCollections.push('myAttendance');
+    }
+  }
+
+  if (attSessionsRes.status === 'fulfilled' && Array.isArray(attSessionsRes.value.data)) {
+    const mappedAtt: AttendanceSessionRecord[] = attSessionsRes.value.data.map((s: Record<string, unknown>) => ({
+      id: String(s.id),
+      slotId: String(s.slotId ?? ''),
+      date: String(s.sessionDate ?? new Date().toISOString().slice(0, 10)),
+      subjectId: String(s.subjectId ?? ''),
+      subjectCode: String(s.subjectCode ?? 'SUB'),
+      subjectName: String(s.subjectName ?? 'Lecture'),
+      facultyId: String(s.facultyId ?? ''),
+      facultyName: String(s.facultyName ?? 'Faculty'),
+      programme: 'BCA',
+      semester: 5,
+      division: 'A',
+      sessionType: s.sessionType === 'Practical' ? 'Practical' : 'Theory',
+      unitNumber: Number(s.unitNo ?? 1),
+      topicCovered: String(s.topicCovered ?? ''),
+      room: String(s.roomCode ?? 'Room'),
+      entries: {},
+      lockedDlStudentIds: [],
+      markedAt: String(s.markedAt ?? s.createdAt ?? new Date().toISOString()),
+      editHistory: [],
+    }));
+    p2Patch.sessions = mappedAtt;
+    syncedCollections.push('attendanceSessions');
   }
 
   if (Object.keys(p2Patch).length > 0) {
@@ -280,6 +335,39 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
     }));
     p3Patch.assignments = mapped;
     syncedCollections.push('assignments');
+
+    if (role === 'staff' || role === 'hod') {
+      const subResults = await Promise.allSettled(
+        mapped.map((asg) => endpoints.assignments.listSubmissions(asg.id)),
+      );
+      const allSubs: SubmissionAttempt[] = [];
+      subResults.forEach((sr, idx) => {
+        if (sr.status === 'fulfilled' && Array.isArray(sr.value.data)) {
+          sr.value.data.forEach((raw: Record<string, unknown>) => {
+            allSubs.push({
+              id: String(raw.id),
+              assignmentId: mapped[idx].id,
+              studentId: String(raw.studentId ?? ''),
+              studentName: String(raw.studentName ?? 'Student'),
+              rollNo: String(raw.rollNo ?? '—'),
+              attemptNo: Number(raw.attemptNo ?? 1),
+              isLatest: raw.isLatest !== false,
+              submittedAt: String(raw.submittedAt ?? new Date().toISOString()),
+              isLate: Boolean(raw.isLate),
+              fileName: raw.fileKey ? String(raw.fileKey) : undefined,
+              githubUrl: raw.githubUrl ? String(raw.githubUrl) : undefined,
+              studentNote: raw.studentNote ? String(raw.studentNote) : undefined,
+              status: (raw.status === 'Evaluated' || raw.status === 'Resubmission Req' ? raw.status : 'Submitted') as SubmissionStatus,
+              rawMarks: typeof raw.rawMarks === 'number' ? raw.rawMarks : undefined,
+              finalMarks: typeof raw.finalMarks === 'number' ? raw.finalMarks : undefined,
+              feedback: raw.feedback ? String(raw.feedback) : undefined,
+            });
+          });
+        }
+      });
+      p3Patch.submissions = allSubs;
+      syncedCollections.push('submissions');
+    }
   }
 
   if (Object.keys(p3Patch).length > 0) {
@@ -305,6 +393,17 @@ export async function hydrateFromLiveApi(): Promise<{ syncedCollections: string[
         })),
       },
     }));
+    const mappedNotifs: AppNotification[] = noticesRes.value.data.map((n) => ({
+      id: n.id,
+      title: n.title,
+      message: n.body,
+      category: n.category === 'Attendance' ? 'Attendance' : n.category === 'Assignment' ? 'Tasks' : 'Circulars',
+      timeLabel: (n.createdAt || new Date().toISOString()).slice(0, 10),
+      createdAt: n.createdAt || new Date().toISOString(),
+      read: Boolean(n.isRead),
+      roles: ['public', 'student', 'staff', 'hod'],
+    }));
+    useNotificationStore.setState({ items: mappedNotifs });
     syncedCollections.push('notices');
   }
 
