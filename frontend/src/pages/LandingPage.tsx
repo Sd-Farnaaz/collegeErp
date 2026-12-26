@@ -549,8 +549,8 @@ export function LandingPage() {
                       <a
                         href={poster.applyUrl}
                         target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-subtle text-gold-soft hover:text-ivory"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold theme-chip theme-text-soft hover:theme-gold transition"
                       >
                         Apply Info <ExternalLink className="w-3.5 h-3.5" />
                       </a>

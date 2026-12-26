@@ -19,6 +19,39 @@ const StudentDashboardPage = lazy(() =>
 const StudentAcademicsPage = lazy(() =>
   import('@/features/student/StudentAcademicsPage').then((m) => ({ default: m.StudentAcademicsPage })),
 );
+const StudentMaterialsPage = lazy(() =>
+  import('@/features/student/StudentMaterialsPage').then((m) => ({ default: m.StudentMaterialsPage })),
+);
+const StudentOnlineClassesPage = lazy(() =>
+  import('@/features/student/StudentOnlineClassesPage').then((m) => ({ default: m.StudentOnlineClassesPage })),
+);
+const StudentApplicationsPage = lazy(() =>
+  import('@/features/student/StudentApplicationsPage').then((m) => ({ default: m.StudentApplicationsPage })),
+);
+const StudentFypPage = lazy(() =>
+  import('@/features/student/StudentFypPage').then((m) => ({ default: m.StudentFypPage })),
+);
+const StudentOjtPage = lazy(() =>
+  import('@/features/student/StudentOjtPage').then((m) => ({ default: m.StudentOjtPage })),
+);
+const StudentNoticesPage = lazy(() =>
+  import('@/features/student/StudentNoticesPage').then((m) => ({ default: m.StudentNoticesPage })),
+);
+const StudentEventsPage = lazy(() =>
+  import('@/features/student/StudentEventsPage').then((m) => ({ default: m.StudentEventsPage })),
+);
+const StudentLostFoundPage = lazy(() =>
+  import('@/features/student/StudentLostFoundPage').then((m) => ({ default: m.StudentLostFoundPage })),
+);
+const StudentAiAssistantPage = lazy(() =>
+  import('@/features/student/StudentAiAssistantPage').then((m) => ({ default: m.StudentAiAssistantPage })),
+);
+const StudentHelpPage = lazy(() =>
+  import('@/features/student/StudentHelpPage').then((m) => ({ default: m.StudentHelpPage })),
+);
+const StudentSettingsPage = lazy(() =>
+  import('@/features/student/StudentSettingsPage').then((m) => ({ default: m.StudentSettingsPage })),
+);
 const StudentTimetablePage = lazy(() =>
   import('@/features/student/StudentTimetablePage').then((m) => ({ default: m.StudentTimetablePage })),
 );
@@ -270,6 +303,116 @@ export function AppRoutes() {
             <ProtectedRoute allowedRoles={['student', 'hod']}>
               <WithShell>
                 <StudentAcademicsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/materials"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentMaterialsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/online-classes"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentOnlineClassesPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/applications"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentApplicationsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/fyp"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentFypPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/ojt"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentOjtPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/notices"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentNoticesPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/events"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentEventsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/lost-found"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentLostFoundPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/ai-assistant"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentAiAssistantPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/help"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentHelpPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/settings"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentSettingsPage />
               </WithShell>
             </ProtectedRoute>
           }

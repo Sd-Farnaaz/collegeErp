@@ -90,6 +90,11 @@ export interface NavItemConfig {
     | 'wrench'
     | 'briefcase'
     | 'fileText'
+    | 'folder'
+    | 'award'
+    | 'search'
+    | 'sparkles'
+    | 'help'
     | 'settings';
   requiredFlag?: PermissionFlag;
 }
@@ -100,9 +105,20 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'ST-04', label: 'Academics', path: '/student/academics', phase: 'P2', built: true, iconKey: 'book' },
     { id: 'ST-05', label: 'Timetable', path: '/student/timetable', phase: 'P2', built: true, iconKey: 'calendar' },
     { id: 'ST-06', label: 'Attendance', path: '/student/attendance', phase: 'P2', built: true, iconKey: 'clipboard' },
+    { id: 'ST-07', label: 'Study Vault', path: '/student/materials', phase: 'P3', built: true, iconKey: 'folder' },
     { id: 'ST-08', label: 'Tasks & Journals', path: '/student/assignments', phase: 'P3', built: true, iconKey: 'fileCheck' },
     { id: 'ST-09', label: 'LLE Exams', path: '/student/lle', phase: 'P4', built: true, iconKey: 'timer' },
+    { id: 'ST-10', label: 'Online Classes', path: '/student/online-classes', phase: 'P4', built: true, iconKey: 'video' },
+    { id: 'ST-11', label: 'Applications', path: '/student/applications', phase: 'P4', built: true, iconKey: 'fileText' },
     { id: 'ST-12', label: 'Computer Lab', path: '/student/lab', phase: 'P4', built: true, iconKey: 'monitor' },
+    { id: 'ST-13', label: 'Final-Year Project', path: '/student/fyp', phase: 'P5', built: true, iconKey: 'rocket' },
+    { id: 'ST-14', label: 'OJT Logbook', path: '/student/ojt', phase: 'P5', built: true, iconKey: 'briefcase' },
+    { id: 'ST-15', label: 'Notices & Inbox', path: '/student/notices', phase: 'P3', built: true, iconKey: 'bell' },
+    { id: 'ST-16', label: 'Events & Certs', path: '/student/events', phase: 'P5', built: true, iconKey: 'award' },
+    { id: 'ST-17', label: 'Lost & Found', path: '/student/lost-found', phase: 'P5', built: true, iconKey: 'search' },
+    { id: 'ST-18', label: 'AI Study Helper', path: '/student/ai-assistant', phase: 'P6', built: true, iconKey: 'sparkles' },
+    { id: 'ST-19', label: 'Help Desk', path: '/student/help', phase: 'P4', built: true, iconKey: 'help' },
+    { id: 'ST-20', label: 'Preferences', path: '/student/settings', phase: 'P1', built: true, iconKey: 'sliders' },
     { id: 'ST-01', label: 'Security', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
     { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
   ],

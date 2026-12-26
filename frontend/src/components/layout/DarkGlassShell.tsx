@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
+  Award,
   Bell,
   BookOpen,
   Briefcase,
@@ -9,7 +10,9 @@ import {
   ClipboardCheck,
   FileCheck2,
   FileText,
+  FolderOpen,
   GitBranch,
+  HelpCircle,
   History,
   LayoutDashboard,
   LayoutGrid,
@@ -22,6 +25,7 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Timer,
   Upload,
   Users,
@@ -62,6 +66,11 @@ function renderIcon(key: NavItemConfig['iconKey'], className = 'w-4 h-4') {
     case 'wrench': return <Wrench className={className} />;
     case 'briefcase': return <Briefcase className={className} />;
     case 'fileText': return <FileText className={className} />;
+    case 'folder': return <FolderOpen className={className} />;
+    case 'award': return <Award className={className} />;
+    case 'search': return <Search className={className} />;
+    case 'sparkles': return <Sparkles className={className} />;
+    case 'help': return <HelpCircle className={className} />;
     default: return <Settings className={className} />;
   }
 }
@@ -127,6 +136,28 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
   if (!user) return null;
 
   const navItems = NAV_BY_ROLE[user.role];
+
+  const mobileQuickLinks =
+    user.role === 'student'
+      ? [
+          { label: 'Home', path: '/student/dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+          { label: 'Timetable', path: '/student/timetable', icon: <CalendarDays className="w-4 h-4" /> },
+          { label: 'Attendance', path: '/student/attendance', icon: <ClipboardCheck className="w-4 h-4" /> },
+          { label: 'Tasks', path: '/student/assignments', icon: <FileCheck2 className="w-4 h-4" /> },
+        ]
+      : user.role === 'staff'
+        ? [
+            { label: 'Home', path: '/staff/dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+            { label: 'Attend.', path: '/staff/attendance', icon: <ClipboardCheck className="w-4 h-4" /> },
+            { label: 'Roster', path: '/staff/roster', icon: <Users className="w-4 h-4" /> },
+            { label: 'Grading', path: '/staff/assignments', icon: <FileCheck2 className="w-4 h-4" /> },
+          ]
+        : [
+            { label: 'Home', path: '/hod/dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+            { label: 'Structure', path: '/hod/structure', icon: <BookOpen className="w-4 h-4" /> },
+            { label: 'Approvals', path: '/hod/approvals', icon: <CheckSquare className="w-4 h-4" /> },
+            { label: 'Notices', path: '/hod/notices-calendar', icon: <Bell className="w-4 h-4" /> },
+          ];
 
   const handleLogout = () => {
     logout();
@@ -333,11 +364,11 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-7 py-6 max-w-[1440px] w-full mx-auto animate-fade-up">
+        <main className="flex-1 px-4 sm:px-7 py-6 pb-24 lg:pb-6 max-w-[1440px] w-full mx-auto animate-fade-up">
           {children}
         </main>
 
-        <footer className="px-7 py-3.5 text-[11px] theme-text-muted theme-footer flex flex-col sm:flex-row items-center justify-between gap-2">
+        <footer className="px-7 py-3.5 pb-20 lg:pb-3.5 text-[11px] theme-text-muted theme-footer flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
             © {new Date().getFullYear()} {COLLEGE_INFO.shortName} ·{' '}
             <span className="theme-gold font-medium">{COLLEGE_INFO.departmentName}</span>
@@ -345,6 +376,38 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
           <span className="text-[10px]">{COLLEGE_INFO.campus}, {COLLEGE_INFO.cityShort}</span>
         </footer>
       </div>
+
+      {/* Responsive Mobile Bottom Quick-Bar */}
+      <nav
+        aria-label="Quick mobile navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-surface-strong border-x-0 border-b-0 rounded-t-2xl px-2 py-1.5 flex items-center justify-around no-print"
+        style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
+      >
+        {mobileQuickLinks.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={({ isActive }) =>
+              cn(
+                'flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold transition min-w-[58px]',
+                isActive ? 'text-gold-bright bg-burgundy/65 border border-gold/35' : 'theme-text-muted',
+              )
+            }
+          >
+            {item.icon}
+            <span className="truncate">{item.label}</span>
+          </NavLink>
+        ))}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="More navigation links"
+          className="flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold theme-text-muted hover:theme-text transition min-w-[58px] cursor-pointer"
+        >
+          <Menu className="w-4 h-4" />
+          <span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }
