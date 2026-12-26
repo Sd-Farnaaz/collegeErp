@@ -86,6 +86,10 @@ export interface NavItemConfig {
     | 'users'
     | 'sliders'
     | 'bell'
+    | 'video'
+    | 'wrench'
+    | 'briefcase'
+    | 'fileText'
     | 'settings';
   requiredFlag?: PermissionFlag;
 }
@@ -104,11 +108,19 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
   ],
   staff: [
     { id: 'SF-01', label: 'Faculty Workspace', path: '/staff/dashboard', phase: 'P2', built: true, iconKey: 'dashboard' },
+    { id: 'SF-02', label: 'Classes & Roster', path: '/staff/roster', phase: 'P2', built: true, iconKey: 'users' },
     { id: 'SF-03', label: 'Teaching Plan', path: '/staff/teaching-plan', phase: 'P3', built: true, iconKey: 'book' },
+    { id: 'SF-04', label: 'My Timetable', path: '/staff/timetable', phase: 'P2', built: true, iconKey: 'calendar' },
     { id: 'SF-05', label: 'Mark Attendance (35s)', path: '/staff/attendance', phase: 'P2', built: true, iconKey: 'clipboard' },
     { id: 'SF-06', label: 'Attendance History', path: '/staff/attendance-history', phase: 'P2', built: true, iconKey: 'history' },
+    { id: 'SF-07', label: 'Materials Upload', path: '/staff/materials', phase: 'P3', built: true, iconKey: 'upload' },
     { id: 'SF-08', label: 'Rubric Grading', path: '/staff/assignments', phase: 'P3', built: true, iconKey: 'fileCheck' },
     { id: 'SF-09', label: 'LLE Studio', path: '/staff/lle-studio', phase: 'P4', built: true, iconKey: 'timer' },
+    { id: 'SF-10', label: 'Online Classes', path: '/staff/online-classes', phase: 'P4', built: true, iconKey: 'video' },
+    { id: 'SF-11', label: 'Labs & No-Dues', path: '/staff/labs', phase: 'P4', built: true, iconKey: 'wrench' },
+    { id: 'SF-12', label: 'FYP Guidance', path: '/staff/fyp-guidance', phase: 'P5', built: true, iconKey: 'rocket' },
+    { id: 'SF-13', label: 'OJT Verification', path: '/staff/ojt-verification', phase: 'P5', built: true, iconKey: 'briefcase' },
+    { id: 'SF-14', label: 'App Verification', path: '/staff/applications', phase: 'P4', built: true, iconKey: 'fileText' },
     { id: 'SF-15', label: 'Leave & Proxy', path: '/staff/leave', phase: 'P4', built: true, iconKey: 'leave' },
     { id: 'ST-01', label: 'Security & Sessions', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
     { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },

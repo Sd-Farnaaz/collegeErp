@@ -61,6 +61,30 @@ const StudentLabGridPage = lazy(() =>
 const StaffLeaveProxyPage = lazy(() =>
   import('@/features/staff/StaffLeaveProxyPage').then((m) => ({ default: m.StaffLeaveProxyPage })),
 );
+const StaffRosterPage = lazy(() =>
+  import('@/features/staff/StaffRosterPage').then((m) => ({ default: m.StaffRosterPage })),
+);
+const StaffTimetablePage = lazy(() =>
+  import('@/features/staff/StaffTimetablePage').then((m) => ({ default: m.StaffTimetablePage })),
+);
+const StaffMaterialsPage = lazy(() =>
+  import('@/features/staff/StaffMaterialsPage').then((m) => ({ default: m.StaffMaterialsPage })),
+);
+const StaffOnlineClassesPage = lazy(() =>
+  import('@/features/staff/StaffOnlineClassesPage').then((m) => ({ default: m.StaffOnlineClassesPage })),
+);
+const StaffLabsPage = lazy(() =>
+  import('@/features/staff/StaffLabsPage').then((m) => ({ default: m.StaffLabsPage })),
+);
+const StaffFypGuidancePage = lazy(() =>
+  import('@/features/staff/StaffFypGuidancePage').then((m) => ({ default: m.StaffFypGuidancePage })),
+);
+const StaffOjtVerificationPage = lazy(() =>
+  import('@/features/staff/StaffOjtVerificationPage').then((m) => ({ default: m.StaffOjtVerificationPage })),
+);
+const StaffApplicationsPage = lazy(() =>
+  import('@/features/staff/StaffApplicationsPage').then((m) => ({ default: m.StaffApplicationsPage })),
+);
 const HodApprovalsPage = lazy(() =>
   import('@/features/hod/HodApprovalsPage').then((m) => ({ default: m.HodApprovalsPage })),
 );
@@ -388,6 +412,86 @@ export function AppRoutes() {
             <ProtectedRoute allowedRoles={['staff', 'hod']}>
               <WithShell>
                 <StaffLeaveProxyPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/roster"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffRosterPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/timetable"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffTimetablePage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/materials"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffMaterialsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/online-classes"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffOnlineClassesPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/labs"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffLabsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/fyp-guidance"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffFypGuidancePage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/ojt-verification"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffOjtVerificationPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/applications"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffApplicationsPage />
               </WithShell>
             </ProtectedRoute>
           }

@@ -3,10 +3,12 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
+  Briefcase,
   CalendarDays,
   CheckSquare,
   ClipboardCheck,
   FileCheck2,
+  FileText,
   GitBranch,
   History,
   LayoutDashboard,
@@ -23,7 +25,9 @@ import {
   Timer,
   Upload,
   Users,
+  Video,
   WifiOff,
+  Wrench,
   X,
 } from 'lucide-react';
 import { COLLEGE_INFO, NAV_BY_ROLE, type NavItemConfig } from '@/config/constants';
@@ -54,6 +58,10 @@ function renderIcon(key: NavItemConfig['iconKey'], className = 'w-4 h-4') {
     case 'users': return <Users className={className} />;
     case 'sliders': return <SlidersHorizontal className={className} />;
     case 'bell': return <Bell className={className} />;
+    case 'video': return <Video className={className} />;
+    case 'wrench': return <Wrench className={className} />;
+    case 'briefcase': return <Briefcase className={className} />;
+    case 'fileText': return <FileText className={className} />;
     default: return <Settings className={className} />;
   }
 }
