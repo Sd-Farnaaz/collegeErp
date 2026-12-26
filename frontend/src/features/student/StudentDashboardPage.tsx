@@ -123,14 +123,15 @@ export function StudentDashboardPage() {
         ? 'from-[#641B25] to-[#9E3A47]'
         : 'from-[#9A7434] to-[#C7A56A]';
 
-  // Exact radial ring stroke geometry (defaults to 0% on first-time login until real attendance is recorded)
+  // Exact radial ring stroke geometry (live API %; 0% when no attendance marked yet)
+  const displayAttendancePct = subjectHealth.length > 0 ? liveAttendancePct : 0;
   const ringR = 20;
   const ringCirc = 2 * Math.PI * ringR;
-  const ringOffset = ringCirc - (liveAttendancePct / 100) * ringCirc;
+  const ringOffset = ringCirc - (displayAttendancePct / 100) * ringCirc;
 
   const bigR = 30;
   const bigCirc = 2 * Math.PI * bigR;
-  const bigOffset = bigCirc - (liveAttendancePct / 100) * bigCirc;
+  const bigOffset = bigCirc - (displayAttendancePct / 100) * bigCirc;
 
   return (
     <div className="relative space-y-5">
@@ -225,7 +226,7 @@ export function StudentDashboardPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">{subjectHealth.length > 0 ? `${liveAttendancePct}%` : '—'}</div>
+              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">{displayAttendancePct}%</div>
               <div className="text-xs font-medium theme-text-muted mt-1.5">Attendance</div>
             </div>
             <svg width="50" height="50" className="-rotate-90 shrink-0">
@@ -477,7 +478,7 @@ export function StudentDashboardPage() {
                   fill="none"
                 />
               </svg>
-              <span className="absolute text-base font-bold tabular-nums theme-text">{subjectHealth.length > 0 ? `${liveAttendancePct}%` : '—'}</span>
+              <span className="absolute text-base font-bold tabular-nums theme-text">{displayAttendancePct}%</span>
             </div>
             <div>
               <div className="text-[15px] font-semibold theme-text">Attendance</div>
