@@ -83,6 +83,9 @@ export interface NavItemConfig {
     | 'shield'
     | 'leave'
     | 'history'
+    | 'users'
+    | 'sliders'
+    | 'bell'
     | 'settings';
   requiredFlag?: PermissionFlag;
 }
@@ -112,11 +115,15 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
   ],
   hod: [
     { id: 'HD-01', label: 'Command Centre', path: '/hod/dashboard', phase: 'P2', built: true, iconKey: 'dashboard' },
+    { id: 'HD-02', label: 'Academic Structure', path: '/hod/structure', phase: 'P1', built: true, iconKey: 'book' },
     { id: 'HD-03', label: 'Teachers & Students', path: '/hod/onboarding', phase: 'P1', built: true, iconKey: 'upload' },
+    { id: 'HD-04', label: 'Faculty Directory', path: '/hod/faculty', phase: 'P1', built: true, iconKey: 'users' },
     { id: 'HD-05', label: 'Subject Allocation', path: '/hod/allocation', phase: 'P1', built: true, iconKey: 'gitBranch' },
     { id: 'HD-06', label: 'Master Timetable', path: '/hod/timetable', phase: 'P2', built: true, iconKey: 'grid' },
+    { id: 'HD-07', label: 'Policy & Defaulters', path: '/hod/policy-defaulters', phase: 'P2', built: true, iconKey: 'sliders' },
     { id: 'HD-08', label: 'Approval Queue', path: '/hod/approvals', phase: 'P4', built: true, iconKey: 'checkSquare' },
     { id: 'HD-09', label: 'FYP & OJT Oversight', path: '/hod/oversight', phase: 'P5', built: true, iconKey: 'rocket' },
+    { id: 'HD-10', label: 'Notices & Calendar', path: '/hod/notices-calendar', phase: 'P2', built: true, iconKey: 'bell' },
     { id: 'HD-11', label: 'Audit & NAAC Dossier', path: '/hod/audit', phase: 'P5', built: true, iconKey: 'shield' },
     { id: 'HD-12', label: 'Admission Posters', path: '/hod/admissions', phase: 'P6', built: true, iconKey: 'sparkles' as never },
     { id: 'ST-01', label: 'Security & Sessions', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },

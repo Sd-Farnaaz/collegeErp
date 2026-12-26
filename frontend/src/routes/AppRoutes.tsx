@@ -79,6 +79,18 @@ const HodOnboardingPage = lazy(() =>
 const HodAllocationPage = lazy(() =>
   import('@/features/hod/HodAllocationPage').then((m) => ({ default: m.HodAllocationPage })),
 );
+const HodStructurePage = lazy(() =>
+  import('@/features/hod/HodStructurePage').then((m) => ({ default: m.HodStructurePage })),
+);
+const HodFacultyDirectoryPage = lazy(() =>
+  import('@/features/hod/HodFacultyDirectoryPage').then((m) => ({ default: m.HodFacultyDirectoryPage })),
+);
+const HodPolicyDefaultersPage = lazy(() =>
+  import('@/features/hod/HodPolicyDefaultersPage').then((m) => ({ default: m.HodPolicyDefaultersPage })),
+);
+const HodNoticesCalendarPage = lazy(() =>
+  import('@/features/hod/HodNoticesCalendarPage').then((m) => ({ default: m.HodNoticesCalendarPage })),
+);
 const VerifySlipPage = lazy(() =>
   import('@/pages/VerifySlipPage').then((m) => ({ default: m.VerifySlipPage })),
 );
@@ -144,6 +156,46 @@ export function AppRoutes() {
         />
 
         {/* Phase 1 Live HOD Modules */}
+        <Route
+          path="/hod/structure"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodStructurePage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod/faculty"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodFacultyDirectoryPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod/policy-defaulters"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodPolicyDefaultersPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod/notices-calendar"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodNoticesCalendarPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/hod/onboarding"
           element={

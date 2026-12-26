@@ -19,8 +19,10 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Timer,
   Upload,
+  Users,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -49,6 +51,9 @@ function renderIcon(key: NavItemConfig['iconKey'], className = 'w-4 h-4') {
     case 'shield': return <ShieldCheck className={className} />;
     case 'leave': return <PlaneTakeoff className={className} />;
     case 'history': return <History className={className} />;
+    case 'users': return <Users className={className} />;
+    case 'sliders': return <SlidersHorizontal className={className} />;
+    case 'bell': return <Bell className={className} />;
     default: return <Settings className={className} />;
   }
 }
