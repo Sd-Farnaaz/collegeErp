@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -24,8 +24,9 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { API_CONFIG, COLLEGE_INFO, NAV_BY_ROLE, type NavItemConfig } from '@/config/constants';
+import { COLLEGE_INFO, NAV_BY_ROLE, type NavItemConfig } from '@/config/constants';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useErpStore } from '@/store/useErpStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { cn } from '@/utils/cn';
@@ -54,11 +55,61 @@ function renderIcon(key: NavItemConfig['iconKey'], className = 'w-4 h-4') {
 
 export function DarkGlassShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuthStore();
+  const { db } = useErpStore();
   const { openDrawer, unreadCount } = useNotificationStore();
   const online = useOnlineStatus();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const searchResults = useMemo(() => {
+    if (!user) return [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const results: { id: string; title: string; subtitle: string; path: string }[] = [];
+
+    for (const item of NAV_BY_ROLE[user.role]) {
+      if (item.label.toLowerCase().includes(q) || item.path.toLowerCase().includes(q)) {
+        results.push({ id: `nav-${item.path}`, title: item.label, subtitle: 'Portal Page', path: item.path });
+      }
+    }
+
+    for (const sub of db.subjects) {
+      if (`${sub.code} ${sub.name} ${sub.programme} sem ${sub.semester}`.toLowerCase().includes(q)) {
+        results.push({
+          id: `sub-${sub.id}`,
+          title: `${sub.code} · ${sub.name}`,
+          subtitle: `${sub.programme} Sem ${sub.semester} · Subject`,
+          path: user.role === 'student' ? '/student/academics' : user.role === 'staff' ? '/staff/teaching-plan' : '/hod/onboarding',
+        });
+      }
+    }
+
+    if (user.role !== 'student') {
+      for (const f of db.faculty) {
+        if (`${f.name} ${f.employeeId} ${f.email}`.toLowerCase().includes(q)) {
+          results.push({
+            id: `fac-${f.id}`,
+            title: f.name,
+            subtitle: `${f.employeeId} · Faculty`,
+            path: user.role === 'hod' ? '/hod/onboarding' : '/staff/dashboard',
+          });
+        }
+      }
+      for (const st of db.students) {
+        if (`${st.name} ${st.prn} ${st.rollNo}`.toLowerCase().includes(q)) {
+          results.push({
+            id: `stu-${st.id}`,
+            title: st.name,
+            subtitle: `${st.prn} · ${st.programme} Sem ${st.semester}`,
+            path: user.role === 'hod' ? '/hod/onboarding' : '/staff/attendance',
+          });
+        }
+      }
+    }
+
+    return results.slice(0, 8);
+  }, [searchQuery, user, db.subjects, db.faculty, db.students]);
 
   if (!user) return null;
 
@@ -182,9 +233,42 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search anything..."
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setSearchQuery('');
+                    if (e.key === 'Enter' && searchResults.length > 0) {
+                      navigate(searchResults[0].path);
+                      setSearchQuery('');
+                    }
+                  }}
+                  placeholder="Search pages, subjects, teachers or students..."
                   className="w-full h-10 pl-11 pr-4 rounded-full glass-input text-xs"
                 />
+                {searchQuery.trim().length > 0 && (
+                  <div className="absolute left-0 right-0 top-12 rounded-2xl glass-surface-strong border border-gold/35 shadow-2xl overflow-hidden z-50">
+                    {searchResults.length === 0 ? (
+                      <div className="px-4 py-3 text-xs theme-text-muted">
+                        No matches for &ldquo;{searchQuery}&rdquo;
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-white/5 max-h-72 overflow-y-auto">
+                        {searchResults.map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => {
+                              navigate(r.path);
+                              setSearchQuery('');
+                            }}
+                            className="w-full text-left px-4 py-2.5 hover:bg-white/8 transition flex items-center justify-between gap-2 cursor-pointer"
+                          >
+                            <span className="text-xs font-semibold theme-text truncate">{r.title}</span>
+                            <span className="text-[10.5px] theme-gold shrink-0">{r.subtitle}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -214,7 +298,7 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
               <Link
                 to="/auth/sessions"
                 className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full glass-surface hover:border-gold/55 transition"
-                title={API_CONFIG.mode === 'mock' ? 'Mock Mode · Ready for ASP.NET Core API' : 'Live API Mode'}
+                title="Account Security & Profile"
               >
                 <div className="w-7 h-7 rounded-full bg-[#641B25] border border-[#C7A56A]/65 flex items-center justify-center text-[11px] font-bold text-[#F7EFE6]">
                   {user.avatarInitials}

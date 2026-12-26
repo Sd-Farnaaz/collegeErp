@@ -93,7 +93,7 @@ export function HodAuditCenterPage() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">
-              HD-11 · SYS-04 Immutable Audit Ledger
+              Immutable Audit Ledger
             </div>
             <h1 className="text-2xl font-bold theme-text">Audit Logs &amp; NAAC Dossier Center</h1>
             <p className="text-xs theme-text-muted mt-0.5">
@@ -164,9 +164,9 @@ export function HodAuditCenterPage() {
         <GlassCard className="lg:col-span-5 space-y-3">
           <h2 className="text-sm font-semibold theme-text">Department Feature Flags</h2>
           {[
-            { label: 'AI Study Assistant Preview (ST-18)', value: aiPreviewFlag, toggle: () => setAiPreviewFlag((v) => !v) },
-            { label: 'Lost & Found Module (ST-17)', value: lostFoundFlag, toggle: () => setLostFoundFlag((v) => !v) },
-            { label: 'Auto Late Assignment Penalty (SF-08)', value: latePenaltyFlag, toggle: () => setLatePenaltyFlag((v) => !v) },
+            { label: 'AI Study Assistant Preview', value: aiPreviewFlag, toggle: () => setAiPreviewFlag((v) => !v) },
+            { label: 'Lost & Found Module', value: lostFoundFlag, toggle: () => setLostFoundFlag((v) => !v) },
+            { label: 'Auto Late Assignment Penalty', value: latePenaltyFlag, toggle: () => setLatePenaltyFlag((v) => !v) },
           ].map((f) => (
             <div key={f.label} className="rounded-xl theme-sub border theme-border p-3 flex items-center justify-between gap-3 text-xs">
               <span className="theme-text font-medium">{f.label}</span>

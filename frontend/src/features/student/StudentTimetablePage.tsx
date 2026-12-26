@@ -55,11 +55,11 @@ export function StudentTimetablePage() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#E7CE99] mb-1">
-              ST-05 · Dynamic Timetable
+              Dynamic Timetable
             </div>
             <h1 className="text-2xl font-bold text-[#F7EFE6]">Weekly Schedule &amp; Practical Batches</h1>
             <p className="text-xs text-[#E5D9CE]/85 mt-1">
-              Auto-filtered to your division with live Substitute, Cancelled, Extra &amp; Online lecture badges.
+              Auto-filtered to your programme & semester with live Substitute, Cancelled, Extra &amp; Online lecture badges.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +215,7 @@ export function StudentTimetablePage() {
             <div className="rounded-xl theme-sub border theme-border p-3.5 space-y-2">
               <div className="flex items-center gap-2"><UserCheck className="w-3.5 h-3.5 theme-gold" /> <strong>Faculty:</strong> {selectedSlot.substituteFacultyName || selectedSlot.facultyName}</div>
               <div className="flex items-center gap-2"><MapPin className="w-3.5 h-3.5 theme-gold" /> <strong>Room / Lab:</strong> {selectedSlot.room}</div>
-              <div className="flex items-center gap-2"><Clock className="w-3.5 h-3.5 theme-gold" /> <strong>Cohort:</strong> {selectedSlot.programme} Sem {selectedSlot.semester} · Div {selectedSlot.division}</div>
+              <div className="flex items-center gap-2"><Clock className="w-3.5 h-3.5 theme-gold" /> <strong>Cohort:</strong> {selectedSlot.programme} Sem {selectedSlot.semester}</div>
               {selectedSlot.note && <div className="pt-1 border-t theme-border theme-text-muted">{selectedSlot.note}</div>}
             </div>
           </div>

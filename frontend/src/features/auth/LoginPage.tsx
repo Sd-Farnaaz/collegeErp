@@ -10,7 +10,6 @@ import {
   Mail,
 } from 'lucide-react';
 import { COLLEGE_INFO, ROLE_HOME } from '@/config/constants';
-import { checkBackendHealth } from '@/services/liveSync';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, StatusPill, ThemeToggle } from '@/components/glass';
@@ -49,18 +48,6 @@ export function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [apiHealth, setApiHealth] = useState<'checking' | 'connected' | 'offline'>('checking');
-
-  useEffect(() => {
-    let active = true;
-    void checkBackendHealth().then((res) => {
-      if (!active) return;
-      setApiHealth(res.reachable && res.dbConnected ? 'connected' : 'offline');
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     const status = getLockoutStatus(identifier);
@@ -195,7 +182,7 @@ export function LoginPage() {
           {/* Left Institutional Glass Panel */}
           <GlassCard variant="strong" padding="lg" className="lg:col-span-5 flex flex-col justify-between">
             <div>
-              <StatusPill tone="gold" className="mb-4">ST-01 · Secure Portal Access</StatusPill>
+              <StatusPill tone="gold" className="mb-4">Secure Portal Access</StatusPill>
               <h1 className="text-2xl font-bold text-ivory leading-tight">
                 {mode === 'login' ? 'Sign in to BCA & BCS ERP' : 'OTP Password Recovery'}
               </h1>
@@ -203,33 +190,13 @@ export function LoginPage() {
                 Department-only authentication resolved from your active enrolment. Students cannot self-register or pick arbitrary cohorts.
               </p>
 
-              {/* Live Render Backend Status */}
-              <div className="mt-6 rounded-xl p-3.5 bg-white/5 border border-gold/25 space-y-2">
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-semibold text-gold-soft">Live Backend (Render + Neon)</span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 font-medium ${
-                      apiHealth === 'connected'
-                        ? 'text-emerald-400'
-                        : apiHealth === 'checking'
-                          ? 'text-gold-soft'
-                          : 'text-rose-400'
-                    }`}
-                  >
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        apiHealth === 'connected'
-                          ? 'bg-emerald-400 animate-pulse'
-                          : apiHealth === 'checking'
-                            ? 'bg-gold animate-pulse'
-                            : 'bg-rose-400'
-                      }`}
-                    />
-                    {apiHealth === 'connected' ? 'DB Connected' : apiHealth === 'checking' ? 'Waking API…' : 'Offline'}
-                  </span>
+              {/* Institutional Access Note */}
+              <div className="mt-6 rounded-xl p-3.5 bg-white/5 border border-gold/25 space-y-1.5">
+                <div className="text-[11px] font-semibold text-gold-soft">
+                  Official Department Portal · Maulana Azad College
                 </div>
                 <p className="text-[11px] text-ivory-muted leading-relaxed">
-                  Authenticated via Argon2id + JWT rotation against <span className="text-gold-soft font-mono">maca-erp-api</span>.
+                  Role-based access for Students, Faculty, and HOD of {COLLEGE_INFO.departmentName}.
                   {roleParam ? ` Selected portal: ${roleParam.toUpperCase()}.` : ''}
                 </p>
               </div>

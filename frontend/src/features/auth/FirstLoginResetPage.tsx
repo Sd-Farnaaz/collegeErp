@@ -172,7 +172,7 @@ export function FirstLoginResetPage() {
 
         <div className="mt-5 pt-4 border-t border-gold/15 flex items-center gap-2 text-[11px] text-ivory-muted">
           <ShieldCheck className="w-4 h-4 text-gold shrink-0" />
-          <span>Logged immutably to departmental <code className="text-gold-soft">audit_logs</code> (Argon2id hashed server-side).</span>
+          <span>Recorded securely in departmental activity logs.</span>
         </div>
       </GlassCard>
     </div>

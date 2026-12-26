@@ -1,5 +1,4 @@
 import { KeyRound, Laptop, LogOut, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
-import { API_CONFIG } from '@/config/constants';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, KpiTile, SectionHeader, StatusPill } from '@/components/glass';
@@ -15,7 +14,7 @@ export function ActiveSessionsPage() {
   return (
     <div className="space-y-5">
       <SectionHeader
-        eyebrow="ST-01 · Authentication & Security"
+        eyebrow="Account Security & Sessions"
         title="Active Device Sessions & Auth Status"
         subtitle="Inspect signed-in devices, permission flags, and JWT token rotation settings."
         actions={
@@ -47,9 +46,9 @@ export function ActiveSessionsPage() {
           icon={<Laptop className="w-4 h-4" />}
         />
         <KpiTile
-          value={`${API_CONFIG.accessTokenTtlMin}m`}
-          label="Access JWT Lifetime"
-          hint="Silent refresh via HttpOnly cookie"
+          value="15m"
+          label="Session Timeout"
+          hint="Auto-renewed while active"
           icon={<KeyRound className="w-4 h-4" />}
           variant="gold"
         />
@@ -127,8 +126,8 @@ export function ActiveSessionsPage() {
               ['Login ID', user.loginId],
               ['Email', user.email],
               ['Designation', user.designation],
-              ['Programme', user.programme ? `${user.programme} · ${user.year} Sem ${user.semester} · Div ${user.division} (${user.batch})` : 'Department-wide / Faculty'],
-              ['Data Mode', API_CONFIG.mode === 'mock' ? 'Mock Store (Ready for /api/v1)' : 'Live ASP.NET Core API'],
+              ['Programme', user.programme ? `${user.programme} · ${user.year} Sem ${user.semester} (${user.batch})` : 'Department-wide / Faculty'],
+              ['Department', user.department],
             ].map(([k, v]) => (
               <div key={k} className="pb-2 border-b border-gold/12">
                 <div className="text-[10.5px] uppercase tracking-wider text-ivory-muted">{k}</div>

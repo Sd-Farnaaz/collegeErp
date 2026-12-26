@@ -143,7 +143,7 @@ export function StaffLleStudioPage() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">
-              SF-09 · Authoring Studio &amp; Grading
+              Authoring Studio &amp; Grading
             </div>
             <h1 className="text-2xl font-bold theme-text">LLE Question Bank &amp; Evaluation</h1>
             <p className="text-xs theme-text-muted mt-0.5">

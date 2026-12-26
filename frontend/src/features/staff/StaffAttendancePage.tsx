@@ -294,12 +294,12 @@ export function StaffAttendancePage() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">
-              SF-05 · Fast-Tap Workflow (&lt; 35s)
+              Fast-Tap Workflow (&lt; 35s)
             </div>
             <h1 className="text-2xl font-bold theme-text">Mark Lecture Attendance</h1>
           </div>
           <StatusPill tone={online ? 'green' : 'amber'}>
-            <Database className="w-3 h-3" /> {online ? 'Live + Offline Ready' : 'Offline — Saving to IndexedDB'}
+            <Database className="w-3 h-3" /> {online ? 'Online' : 'Offline — Saving to IndexedDB'}
           </StatusPill>
         </div>
       </div>
@@ -329,7 +329,7 @@ export function StaffAttendancePage() {
         <GlassCard padding="sm" className="flex items-center justify-between gap-2">
           <div>
             <div className="text-base font-bold theme-text">{batch === 'ALL' ? 'Whole Div A' : `Batch ${batch}`}</div>
-            <div className="text-[11px] theme-text-muted">BCA 3rd Year · Div A</div>
+            <div className="text-[11px] theme-text-muted">BCA 3rd Year</div>
           </div>
           <select
             value={batch}
@@ -338,7 +338,7 @@ export function StaffAttendancePage() {
           >
             <option value="P1">Batch P1</option>
             <option value="P2">Batch P2</option>
-            <option value="ALL">Full Div A</option>
+            <option value="ALL">Full Class (All Batches)</option>
           </select>
         </GlassCard>
       </div>
@@ -525,7 +525,7 @@ export function StaffAttendancePage() {
                 rows={2}
                 value={topicCovered}
                 onChange={(e) => setTopicCovered(e.target.value)}
-                placeholder="Required — auto-syncs to Teaching Plan (SF-03)"
+                placeholder="Required — auto-syncs to Teaching Plan"
                 className="w-full p-2.5 rounded-xl glass-input text-xs"
               />
             </div>

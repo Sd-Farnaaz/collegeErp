@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { COLLEGE_INFO } from '@/config/constants';
+import { endpoints, type BackendAdmissionPosterDto } from '@/services/endpoints';
 
 export type AdmissionStream = 'BCA_CET' | 'BCS_MERIT';
 
@@ -96,13 +97,59 @@ function savePosters(posters: AdmissionPoster[]): void {
 
 interface AdmissionPosterState {
   posters: AdmissionPoster[];
+  backendIds: Record<string, string>;
+  syncPublicPosters: () => Promise<void>;
   updatePoster: (id: string, patch: Partial<AdmissionPoster>) => void;
   togglePublish: (id: string) => void;
   resetDefaults: () => void;
 }
 
+function mapDtoToPoster(dto: BackendAdmissionPosterDto, index: number): AdmissionPoster {
+  const isBca = /bca|cet/i.test(`${dto.title} ${dto.programmeHighlight ?? ''}`);
+  const stream: AdmissionStream = isBca ? 'BCA_CET' : 'BCS_MERIT';
+  const fallback = DEFAULT_POSTERS[index % DEFAULT_POSTERS.length];
+  return {
+    id: dto.id,
+    stream,
+    badge: dto.programmeHighlight || fallback.badge,
+    headline: dto.title || fallback.headline,
+    subheadline: dto.subtitle || fallback.subheadline,
+    eligibility: dto.eligibilityText || fallback.eligibility,
+    admissionBasis: isBca ? 'CET Score Based (CAP & Institutional Quota)' : '12th Marks-Based Merit List (No CET Required)',
+    intake: fallback.intake,
+    lastDate: dto.lastDate || fallback.lastDate,
+    highlights: fallback.highlights,
+    helpline: dto.contactPhone || COLLEGE_INFO.phone,
+    applyUrl: 'https://www.maca.ac.in',
+    posterImageUrl: dto.bannerImageUrl || fallback.posterImageUrl,
+    isCustomUpload: Boolean(dto.bannerImageUrl?.startsWith('data:image')),
+    published: dto.isPublished,
+    updatedAt: dto.updatedAt || new Date().toISOString(),
+    updatedBy: 'HOD · Dept. of Management Science & CS',
+  };
+}
+
 export const useAdmissionPosterStore = create<AdmissionPosterState>((set, get) => ({
   posters: loadPosters(),
+  backendIds: {},
+
+  syncPublicPosters: async () => {
+    if (!endpoints.isApiMode()) return;
+    try {
+      const res = await endpoints.admissions.listPublic();
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        const mapped = res.data.map(mapDtoToPoster);
+        const ids: Record<string, string> = {};
+        mapped.forEach((p) => {
+          ids[p.id] = p.id;
+        });
+        savePosters(mapped);
+        set({ posters: mapped, backendIds: ids });
+      }
+    } catch {
+      // keep local fallback if public list is empty/unreachable
+    }
+  },
 
   updatePoster: (id, patch) => {
     const next = get().posters.map((p) =>
@@ -110,6 +157,32 @@ export const useAdmissionPosterStore = create<AdmissionPosterState>((set, get) =
     );
     savePosters(next);
     set({ posters: next });
+    if (endpoints.isApiMode()) {
+      const target = next.find((p) => p.id === id);
+      if (target) {
+        const payload = {
+          title: target.headline,
+          subtitle: target.subheadline,
+          programmeHighlight: target.badge,
+          eligibilityText: target.eligibility,
+          lastDate: target.lastDate,
+          contactPhone: target.helpline,
+          contactEmail: COLLEGE_INFO.email,
+          themeVariant: target.stream,
+          bannerImageUrl: target.posterImageUrl.startsWith('data:image') ? target.posterImageUrl : undefined,
+          isPublished: target.published,
+        };
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(target.id);
+        void (isUuid
+          ? endpoints.admissions.update(target.id, payload)
+          : endpoints.admissions.create(payload).then((res) => {
+              const updated = get().posters.map((p) => (p.id === id ? { ...p, id: res.data.id } : p));
+              savePosters(updated);
+              set({ posters: updated });
+            })
+        ).catch(() => undefined);
+      }
+    }
   },
 
   togglePublish: (id) => {
@@ -118,6 +191,13 @@ export const useAdmissionPosterStore = create<AdmissionPosterState>((set, get) =
     );
     savePosters(next);
     set({ posters: next });
+    if (endpoints.isApiMode()) {
+      const target = next.find((p) => p.id === id);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id);
+      if (target && isUuid) {
+        void endpoints.admissions.patch(id, { isPublished: target.published }).catch(() => undefined);
+      }
+    }
   },
 
   resetDefaults: () => {

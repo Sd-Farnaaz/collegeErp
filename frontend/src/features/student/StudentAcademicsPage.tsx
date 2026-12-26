@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, GraduationCap, Layers, Search, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BookOpen, CheckCircle2, ExternalLink, FileText, GraduationCap, Layers, Search, Sparkles } from 'lucide-react';
 import { GlassCard, SectionHeader, StatusPill } from '@/components/glass';
+import { endpoints } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase3Store } from '@/store/usePhase3Store';
@@ -11,6 +12,15 @@ export function StudentAcademicsPage() {
   const { teachingPlan } = usePhase3Store();
   const [search, setSearch] = useState('');
   const [selectedSem, setSelectedSem] = useState<number>(user?.semester ?? 5);
+  const [materials, setMaterials] = useState<Array<{ id: string; title: string; category: string; externalUrl?: string }>>([]);
+
+  useEffect(() => {
+    if (!endpoints.isApiMode()) return;
+    void endpoints.materials
+      .list()
+      .then((res) => setMaterials(Array.isArray(res.data) ? res.data : []))
+      .catch(() => undefined);
+  }, []);
 
   const activeSession = db.sessions.find((s) => s.isActive) ?? db.sessions[0];
   const programme = user?.programme ?? 'BCA';
@@ -38,7 +48,7 @@ export function StudentAcademicsPage() {
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <SectionHeader
-          eyebrow={`ST-04 · NEP 2020 Curriculum · ${programme}`}
+          eyebrow={`NEP 2020 Curriculum · ${programme}`}
           title="My Academics & Syllabus"
           subtitle={`Enrolled ${programme} subjects, NEP 2020 category breakdown & live unit-wise syllabus completion (${activeSession?.label ?? '2026-27'}).`}
         />
@@ -144,6 +154,39 @@ export function StudentAcademicsPage() {
             );
           })}
         </div>
+      )}
+
+      {materials.length > 0 && (
+        <GlassCard className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-ivory flex items-center gap-2">
+              <FileText className="w-4 h-4 text-gold" /> Department Study Materials
+            </h3>
+            <StatusPill tone="gold">{materials.length} Resources</StatusPill>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {materials.map((m) => (
+              <div key={m.id} className="rounded-xl p-3.5 glass-subtle flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <StatusPill tone="gold">{m.category}</StatusPill>
+                  <div className="font-semibold text-ivory mt-1 truncate">{m.title}</div>
+                </div>
+                {m.externalUrl && (
+                  <a
+                    href={m.externalUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => void endpoints.materials.trackDownload(m.id).catch(() => undefined)}
+                    className="p-2 rounded-lg bg-white/8 hover:bg-white/15 text-gold-soft shrink-0"
+                    title="Open Resource"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </GlassCard>
       )}
     </div>
   );

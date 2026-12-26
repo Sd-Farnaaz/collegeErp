@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -11,6 +11,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useErpStore } from '@/store/useErpStore';
+import { usePhase2Store } from '@/store/usePhase2Store';
+import { usePhase3Store } from '@/store/usePhase3Store';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useToastStore } from '@/store/useToastStore';
@@ -28,50 +31,13 @@ interface ScheduleSlot {
   topic: string;
 }
 
-const TODAY_SCHEDULE: ScheduleSlot[] = [
-  {
-    id: 'sch-1',
-    time: '10:00 AM - 11:15 AM',
-    subject: 'Data Structures',
-    faculty: 'Prof. Khan',
-    room: 'Lab 3',
-    progress: 55,
-    status: 'Ongoing',
-    topic: 'Unit 3 · Binary Search Trees & Traversal',
-  },
-  {
-    id: 'sch-2',
-    time: '11:30 AM - 12:45 PM',
-    subject: 'Web Technology',
-    faculty: 'Prof. Sheikh',
-    room: 'Room 204',
-    progress: 0,
-    status: 'Upcoming',
-    topic: 'Unit 4 · React Hooks & REST Consumption',
-  },
-  {
-    id: 'sch-3',
-    time: '02:00 PM - 04:00 PM',
-    subject: 'Practical Lab',
-    faculty: 'Prof. Syed',
-    room: 'Lab 1',
-    progress: 0,
-    status: 'Lab',
-    topic: 'Batch P2 · Full Stack Journal Experiment 06',
-  },
-];
-
-const SYLLABUS_PROGRESS = [
-  { name: 'Data Structures & Algorithms', pct: 78 },
-  { name: 'Web Development (Full Stack)', pct: 85 },
-  { name: 'Database Management Systems', pct: 64 },
-  { name: 'Software Engineering', pct: 72 },
-];
-
 type LightAccent = 'champagne' | 'burgundy' | 'sage';
 
 export function StudentDashboardPage() {
   const user = useAuthStore((s) => s.user);
+  const dbSubjects = useErpStore((s) => s.db.subjects);
+  const { timetable, subjectHealth } = usePhase2Store();
+  const { assignments, submissions, teachingPlan } = usePhase3Store();
   const mode = useThemeStore((s) => s.mode);
   const isLight = mode === 'light';
   const navigate = useNavigate();
@@ -82,6 +48,55 @@ export function StudentDashboardPage() {
   const [lleModalOpen, setLleModalOpen] = useState(false);
   const [lightAccent, setLightAccent] = useState<LightAccent>('champagne');
   const [nowStr, setNowStr] = useState('');
+
+  const liveAttendancePct = useMemo(() => {
+    if (subjectHealth.length === 0) return 0;
+    let attended = 0;
+    let total = 0;
+    for (const sh of subjectHealth) {
+      attended += sh.present + sh.dutyLeave;
+      total += sh.present + sh.absent + sh.dutyLeave;
+    }
+    return total > 0 ? Math.round((attended / total) * 100) : 0;
+  }, [subjectHealth]);
+
+  const tasksDueCount = useMemo(() => {
+    const uid = user?.id || '';
+    return assignments.filter((a) => !submissions.some((s) => s.assignmentId === a.id && s.studentId === uid)).length;
+  }, [assignments, submissions, user?.id]);
+
+  const todaySchedule = useMemo<ScheduleSlot[]>(() => {
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const todayName = dayNames[new Date().getDay()];
+    const matching = timetable.filter((t) => t.day === todayName && t.status !== 'Cancelled');
+    return matching.map((t, idx) => ({
+      id: t.id,
+      time: `${t.startTime} - ${t.endTime}`,
+      subject: t.subjectName,
+      faculty: t.facultyName,
+      room: t.room,
+      progress: idx === 0 ? 50 : 0,
+      status: t.sessionType === 'Practical' ? 'Lab' : idx === 0 ? 'Ongoing' : 'Upcoming',
+      topic: `${t.subjectCode} · ${t.sessionType}${t.batch ? ` · Batch ${t.batch}` : ''}`,
+    }));
+  }, [timetable]);
+
+  const syllabusProgress = useMemo(() => {
+    if (teachingPlan.length > 0) {
+      const grouped = new Map<string, { name: string; planned: number; completed: number }>();
+      for (const u of teachingPlan) {
+        const cur = grouped.get(u.subjectCode) || { name: u.subjectName, planned: 0, completed: 0 };
+        cur.planned += u.plannedHours;
+        cur.completed += u.completedHours;
+        grouped.set(u.subjectCode, cur);
+      }
+      return Array.from(grouped.values()).slice(0, 4).map((g) => ({
+        name: g.name,
+        pct: g.planned > 0 ? Math.min(100, Math.round((g.completed / g.planned) * 100)) : 0,
+      }));
+    }
+    return dbSubjects.slice(0, 4).map((s) => ({ name: s.name, pct: 0 }));
+  }, [teachingPlan, dbSubjects]);
 
   useEffect(() => {
     const updateClock = () => {
@@ -96,10 +111,10 @@ export function StudentDashboardPage() {
   }, []);
 
   const unread = unreadCount(user ? user.role : 'student');
-  const displayName = user?.role === 'student' ? 'Student' : user?.name || 'Student';
+  const displayName = user?.name || 'Student';
   const cohortLabel = user?.programme
     ? `${user.year} ${user.programme} · Div ${user.division} · ${user.batch}`
-    : 'TY BCA · Div A · P2';
+    : 'Department of Management Science & CS';
 
   const lightAccentBar =
     lightAccent === 'sage'
@@ -108,15 +123,15 @@ export function StudentDashboardPage() {
         ? 'from-[#641B25] to-[#9E3A47]'
         : 'from-[#9A7434] to-[#C7A56A]';
 
-  // Exact radial ring stroke geometry (defaults to 0% on first-time login until real attendance is recorded)
-  const attendancePct = 0;
+  // Exact radial ring stroke geometry (live API %; 0% when no attendance marked yet)
+  const displayAttendancePct = subjectHealth.length > 0 ? liveAttendancePct : 0;
   const ringR = 20;
   const ringCirc = 2 * Math.PI * ringR;
-  const ringOffset = ringCirc - (attendancePct / 100) * ringCirc;
+  const ringOffset = ringCirc - (displayAttendancePct / 100) * ringCirc;
 
   const bigR = 30;
   const bigCirc = 2 * Math.PI * bigR;
-  const bigOffset = bigCirc - (attendancePct / 100) * bigCirc;
+  const bigOffset = bigCirc - (displayAttendancePct / 100) * bigCirc;
 
   return (
     <div className="relative space-y-5">
@@ -211,7 +226,7 @@ export function StudentDashboardPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">{attendancePct}%</div>
+              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">{displayAttendancePct}%</div>
               <div className="text-xs font-medium theme-text-muted mt-1.5">Attendance</div>
             </div>
             <svg width="50" height="50" className="-rotate-90 shrink-0">
@@ -245,7 +260,7 @@ export function StudentDashboardPage() {
                   : 'bg-[#C7A56A]/14 border-[#C7A56A]/45 text-[#E5CFA0]',
               )}
             >
-              {attendancePct === 0 ? 'No Lectures Yet' : attendancePct >= 75 ? 'Good Standing' : 'Shortage Alert'}
+              {subjectHealth.length === 0 ? 'No Sessions Marked' : liveAttendancePct >= 75 ? 'Good Standing' : 'Below 75%'}
             </span>
           </div>
         </button>
@@ -262,7 +277,7 @@ export function StudentDashboardPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">0</div>
+              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">{tasksDueCount}</div>
               <div className="text-xs font-medium theme-text-muted mt-1.5">Tasks Due</div>
             </div>
             <div
@@ -364,7 +379,12 @@ export function StudentDashboardPage() {
             </button>
           </div>
           <div className="space-y-3 flex-1">
-            {TODAY_SCHEDULE.map((slot) => (
+            {todaySchedule.length === 0 ? (
+              <div className="rounded-[14px] p-4 border border-dashed border-gold/30 text-xs theme-text-muted text-center">
+                No lectures scheduled for today yet. Check Full Week Timetable.
+              </div>
+            ) : (
+              todaySchedule.map((slot) => (
               <button
                 key={slot.id}
                 onClick={() => setSelectedSlot(slot)}
@@ -412,7 +432,8 @@ export function StudentDashboardPage() {
                   </span>
                 </div>
               </button>
-            ))}
+            ))
+            )}
           </div>
         </div>
 
@@ -457,7 +478,7 @@ export function StudentDashboardPage() {
                   fill="none"
                 />
               </svg>
-              <span className="absolute text-base font-bold tabular-nums theme-text">{attendancePct}%</span>
+              <span className="absolute text-base font-bold tabular-nums theme-text">{displayAttendancePct}%</span>
             </div>
             <div>
               <div className="text-[15px] font-semibold theme-text">Attendance</div>
@@ -472,7 +493,10 @@ export function StudentDashboardPage() {
 
           <div className="text-xs font-semibold theme-text mb-3">Syllabus Progress</div>
           <div className="space-y-3.5 flex-1">
-            {SYLLABUS_PROGRESS.map((s) => (
+            {syllabusProgress.length === 0 ? (
+              <div className="text-xs theme-text-muted">No syllabus units synced yet.</div>
+            ) : (
+              syllabusProgress.map((s) => (
               <div key={s.name} className="group">
                 <div className="flex items-center justify-between text-[11.5px] mb-1.5">
                   <span className="theme-text-soft group-hover:theme-text transition truncate pr-2">
@@ -497,7 +521,8 @@ export function StudentDashboardPage() {
                   />
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
 

@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { API_CONFIG } from '@/config/constants';
+import { endpoints } from '@/services/endpoints';
 import type { UserRole } from '@/types/erp';
 
 export type NotifCategory = 'Attendance' | 'Tasks' | 'Circulars' | 'System';
@@ -98,6 +100,14 @@ const SEED_NOTIFICATIONS: AppNotification[] = [
 ];
 
 function loadInitial(): AppNotification[] {
+  if (API_CONFIG.mode === 'api') {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    return [];
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return SEED_NOTIFICATIONS;
@@ -139,12 +149,16 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   closeDrawer: () => set({ drawerOpen: false }),
   toggleDrawer: () => set((s) => ({ drawerOpen: !s.drawerOpen })),
 
-  markRead: (id) =>
+  markRead: (id) => {
+    if (endpoints.isApiMode()) {
+      void endpoints.notices.markRead(id).catch(() => undefined);
+    }
     set((s) => {
       const next = s.items.map((n) => (n.id === id ? { ...n, read: true } : n));
       persist(next);
       return { items: next };
-    }),
+    });
+  },
 
   markAllRead: (role) =>
     set((s) => {

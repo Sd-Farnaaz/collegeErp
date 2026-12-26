@@ -53,7 +53,7 @@ export function StaffLeaveProxyPage() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">
-              SF-15 · Mandatory Proxy Gate
+              Mandatory Proxy Gate
             </div>
             <h1 className="text-2xl font-bold theme-text">Faculty Leave &amp; Proxy Handover</h1>
             <p className="text-xs theme-text-muted mt-0.5">
@@ -123,7 +123,7 @@ export function StaffLeaveProxyPage() {
                       respondProxy(lv.id, true);
                       pushToast({
                         title: 'Proxy Accepted!',
-                        description: 'Leave request forwarded to HOD Unified Approval Queue (HD-08).',
+                        description: 'Leave request forwarded to HOD Unified Approval Queue.',
                         variant: 'success',
                       });
                     }}
