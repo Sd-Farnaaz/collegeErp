@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Database,
   Download,
@@ -7,6 +7,7 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
 import { usePhase3Store } from '@/store/usePhase3Store';
@@ -31,6 +32,37 @@ export function HodAuditCenterPage() {
   const [lostFoundFlag, setLostFoundFlag] = useState(true);
   const [latePenaltyFlag, setLatePenaltyFlag] = useState(true);
 
+  useEffect(() => {
+    if (!endpoints.isApiMode()) return;
+    void endpoints.governance
+      .listAuditLogs({ page: 1, pageSize: 50 })
+      .then((res) => {
+        const rows = Array.isArray(res.data) ? res.data : (res.data as { items?: unknown[] })?.items ?? [];
+        if (Array.isArray(rows) && rows.length > 0) {
+          useErpStore.setState((s) => ({
+            db: {
+              ...s.db,
+              auditLogs: rows.map((r: Record<string, unknown>) => ({
+                id: String(r.id),
+                actorUserId: String(r.actorUserId ?? ''),
+                actorName: String(r.actorName ?? r.actorRole ?? 'System'),
+                actorRole: (String(r.actorRole ?? 'hod').toLowerCase() as 'student' | 'staff' | 'hod'),
+                action: String(r.action ?? 'ACTION'),
+                entityType: String(r.entityType ?? 'system'),
+                entityId: String(r.entityId ?? ''),
+                reason: String(r.reason ?? ''),
+                beforeJson: (r.beforeJson as Record<string, unknown> | null) ?? null,
+                afterJson: (r.afterJson as Record<string, unknown> | null) ?? null,
+                ipAddress: String(r.ipAddress ?? '—'),
+                createdAt: String(r.createdAt ?? new Date().toISOString()),
+              })),
+            },
+          }));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();
     return db.auditLogs.filter((log) => {
@@ -54,8 +86,8 @@ export function HodAuditCenterPage() {
     pushToast({ title: 'Audit Ledger Exported (CSV)', variant: 'success' });
   };
 
-  const exportNaacJsonPack = () => {
-    const pack = {
+  const exportNaacJsonPack = async () => {
+    let pack: unknown = {
       generatedAt: new Date().toISOString(),
       institution: COLLEGE_INFO.fullName,
       department: COLLEGE_INFO.departmentName,
@@ -72,6 +104,14 @@ export function HodAuditCenterPage() {
       },
       auditLogs: db.auditLogs,
     };
+    if (endpoints.isApiMode()) {
+      try {
+        const res = await endpoints.governance.exportNaac();
+        if (res.data) pack = res.data;
+      } catch {
+        // fallback to hydrated state snapshot
+      }
+    }
     const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

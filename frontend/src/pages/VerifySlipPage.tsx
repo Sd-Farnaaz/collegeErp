@@ -1,14 +1,27 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { ArrowLeft, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { COLLEGE_INFO } from '@/config/constants';
+import { endpoints } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
+import type { PublicSlipVerification } from '@/types/erp';
 import { GlassButton, GlassCard, StatusPill, ThemeToggle } from '@/components/glass';
 
 export function VerifySlipPage() {
   const { refId = 'DL-0042' } = useParams();
   const verifications = useErpStore((s) => s.db.verifications);
-  const record = verifications[refId];
+  const [liveRecord, setLiveRecord] = useState<PublicSlipVerification | null>(null);
+
+  useEffect(() => {
+    if (!endpoints.isApiMode() || !refId) return;
+    void endpoints.verify
+      .publicSlip(refId)
+      .then((res) => setLiveRecord(res.data))
+      .catch(() => setLiveRecord(null));
+  }, [refId]);
+
+  const record = liveRecord ?? verifications[refId];
 
   const verifyUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/verify/${refId}` : `https://maca.ac.in/verify/${refId}`;

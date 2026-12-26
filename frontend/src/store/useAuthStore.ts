@@ -323,6 +323,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   requestPasswordOtp: async (identifier) => {
     const clean = identifier.trim().toLowerCase();
+    if (API_CONFIG.mode === 'api') {
+      try {
+        const res = await endpoints.auth.requestOtp(clean);
+        const data = res.data as { demoOtp?: string };
+        set({ otpTarget: clean, demoOtpCode: data?.demoOtp ?? null });
+        return { ok: true, demoOtp: data?.demoOtp };
+      } catch (err) {
+        const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Could not send OTP.';
+        return { ok: false, error: msg };
+      }
+    }
     await new Promise((r) => window.setTimeout(r, 280));
     const db = loadMockDb();
     const acc = db.accounts.find(
@@ -337,12 +348,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   verifyOtpAndReset: async (identifier, otp, newPassword) => {
+    if (newPassword.length < 8) {
+      return { ok: false, error: 'Password must be at least 8 characters.' };
+    }
+    if (API_CONFIG.mode === 'api') {
+      try {
+        await endpoints.auth.resetWithOtp({
+          identifier: identifier.trim().toLowerCase(),
+          otp: otp.trim(),
+          newPassword,
+        });
+        set({ otpTarget: null, demoOtpCode: null });
+        return { ok: true };
+      } catch (err) {
+        const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Invalid or expired OTP.';
+        return { ok: false, error: msg };
+      }
+    }
     const expected = get().demoOtpCode;
     if (!expected || otp.trim() !== expected) {
       return { ok: false, error: 'Invalid OTP code. Check the 6-digit code generated above.' };
-    }
-    if (newPassword.length < 8) {
-      return { ok: false, error: 'Password must be at least 8 characters.' };
     }
     const db = loadMockDb();
     const clean = identifier.trim().toLowerCase();
@@ -376,6 +401,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   revokeDeviceSession: (sessionId) => {
     const user = get().user;
     if (!user) return;
+    if (API_CONFIG.mode === 'api') {
+      void endpoints.auth.revokeSession(sessionId).catch(() => undefined);
+      set((s) => ({ sessions: s.sessions.filter((x) => x.id !== sessionId) }));
+      return;
+    }
     const db = loadMockDb();
     const acc = db.accounts.find((a) => a.id === user.id);
     if (!acc) return;

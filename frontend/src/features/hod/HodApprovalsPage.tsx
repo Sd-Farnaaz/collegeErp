@@ -71,10 +71,17 @@ export function HodApprovalsPage() {
       return;
     }
     decideApproval(rejectTarget.id, 'Rejected', remarks.trim());
-    if (endpoints.isApiMode() && rejectTarget.kind === 'Post-Lock Edit') {
-      void endpoints.attendance
-        .reviewEditRequest(rejectTarget.id, { approve: false, hodRemarks: remarks.trim() })
-        .catch(() => undefined);
+    if (endpoints.isApiMode()) {
+      const rem = remarks.trim();
+      if (rejectTarget.kind === 'Post-Lock Edit') {
+        void endpoints.attendance.reviewEditRequest(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
+      } else if (rejectTarget.kind === 'Student App') {
+        void endpoints.approvals.reviewApplication(rejectTarget.id, { approve: false, remarks: rem }).catch(() => undefined);
+      } else if (rejectTarget.kind === 'FYP Title') {
+        void endpoints.approvals.reviewFyp(rejectTarget.id, { approve: false, remarks: rem }).catch(() => undefined);
+      } else if (rejectTarget.kind === 'Staff Leave') {
+        void endpoints.leaves.hodReview(rejectTarget.id, { approve: false, remarks: rem }).catch(() => undefined);
+      }
     }
     setRejectTarget(null);
     setRemarks('');
@@ -203,10 +210,16 @@ export function HodApprovalsPage() {
                   icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                   onClick={() => {
                     decideApproval(item.id, 'Approved', 'Approved by HOD.');
-                    if (endpoints.isApiMode() && item.kind === 'Post-Lock Edit') {
-                      void endpoints.attendance
-                        .reviewEditRequest(item.id, { approve: true, hodRemarks: 'Approved by HOD.' })
-                        .catch(() => undefined);
+                    if (endpoints.isApiMode()) {
+                      if (item.kind === 'Post-Lock Edit') {
+                        void endpoints.attendance.reviewEditRequest(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
+                      } else if (item.kind === 'Student App') {
+                        void endpoints.approvals.reviewApplication(item.id, { approve: true, remarks: 'Approved by HOD.' }).catch(() => undefined);
+                      } else if (item.kind === 'FYP Title') {
+                        void endpoints.approvals.reviewFyp(item.id, { approve: true, remarks: 'Approved by HOD.' }).catch(() => undefined);
+                      } else if (item.kind === 'Staff Leave') {
+                        void endpoints.leaves.hodReview(item.id, { approve: true, remarks: 'Approved by HOD.' }).catch(() => undefined);
+                      }
                     }
                     pushToast({ title: `Approved ${item.refId}`, description: 'Atomic side-effect & audit diff logged.', variant: 'success' });
                   }}

@@ -259,6 +259,11 @@ export const endpoints = {
     me: () => apiClient.get<BackendAuthUserDto>('/auth/me'),
     resetPassword: (payload: { currentPassword: string; newPassword: string }) =>
       apiClient.post<{ message: string }>('/auth/reset-password', payload),
+    listSessions: () => apiClient.get('/auth/sessions'),
+    revokeSession: (id: string) => apiClient.delete(`/auth/sessions/${id}`),
+    requestOtp: (identifier: string) => apiClient.post('/auth/otp/request', { identifier }),
+    resetWithOtp: (payload: { identifier: string; otp: string; newPassword: string }) =>
+      apiClient.post('/auth/otp/reset', payload),
   },
 
   scope: {
@@ -307,6 +312,8 @@ export const endpoints = {
     importCsv: (rows: Record<string, unknown>[], params?: { sessionId?: string; dryRun?: boolean }) =>
       apiClient.post('/students/import', rows, { params }),
     remove: (id: string) => apiClient.delete(`/students/${id}`),
+    rollover: (payload: { newSessionLabel: string; newTerm: 'Odd' | 'Even'; startDate: string; endDate: string; dryRun: boolean }) =>
+      apiClient.post('/students/rollover', payload),
   },
 
   allocations: {
@@ -382,6 +389,14 @@ export const endpoints = {
     updatePolicy: (payload: BackendDeptPolicyDto) => apiClient.put('/attendance/policy', payload),
     defaulters: (cohortId?: string) =>
       apiClient.get('/attendance/defaulters', { params: cohortId ? { cohortId } : undefined }),
+    quickByRolls: (payload: {
+      slotId: string;
+      sessionDate: string;
+      source?: 'Regular' | 'Extra' | 'Makeup' | 'Cancelled';
+      unitNo?: number;
+      topicCovered?: string;
+      presentRollNos: string[];
+    }) => apiClient.post('/attendance/sessions/quick-by-rolls', payload),
   },
 
   // Module 4: Learning & Comms
@@ -456,6 +471,84 @@ export const endpoints = {
     markRead: (id: string) => apiClient.post(`/notices/${id}/read`, {}),
     getReceipts: (id: string) => apiClient.get(`/notices/${id}/receipts`),
     remove: (id: string) => apiClient.delete(`/notices/${id}`),
+  },
+
+  // Modules 5 & 6: LLE, Labs, Leaves, Approvals, Oversight, Governance & QR Verify
+  lle: {
+    listAssessments: () => apiClient.get('/lle/assessments'),
+    createAssessment: (payload: {
+      subjectId: string;
+      cohortId?: string;
+      title: string;
+      instructions?: string;
+      durationMinutes: number;
+      maxMarks: number;
+      isPublished?: boolean;
+    }) => apiClient.post('/lle/assessments', payload),
+    listQuestions: (id: string) => apiClient.get(`/lle/assessments/${id}/questions`),
+    addQuestions: (id: string, questions: Array<Record<string, unknown>>) =>
+      apiClient.post(`/lle/assessments/${id}/questions`, { questions }),
+    submitAttempt: (id: string, payload: { startedAt: string; answers: Record<string, unknown>; tabSwitchCount?: number }) =>
+      apiClient.post(`/lle/assessments/${id}/submit`, payload),
+    listAttempts: (id: string) => apiClient.get(`/lle/assessments/${id}/attempts`),
+    gradeAttempt: (attemptId: string, payload: { manualScore: number; feedback?: string }) =>
+      apiClient.patch(`/lle/attempts/${attemptId}/grade`, payload),
+    publishAssessment: (id: string, payload: { isPublished: boolean; resultsPublished: boolean }) =>
+      apiClient.patch(`/lle/assessments/${id}/publish`, payload),
+  },
+
+  labs: {
+    listPcs: () => apiClient.get('/labs/pcs'),
+    reportFault: (id: string, faultSummary: string) =>
+      apiClient.post(`/labs/pcs/${id}/report`, { faultSummary }),
+    resolveFault: (id: string, payload: { resolutionNote: string; newStatus: 'Working' | 'Faulty' | 'UnderRepair' }) =>
+      apiClient.patch(`/labs/pcs/${id}/resolve`, payload),
+  },
+
+  leaves: {
+    list: () => apiClient.get('/leaves'),
+    create: (payload: {
+      leaveType: 'Casual' | 'Medical' | 'Duty' | 'Earned';
+      fromDate: string;
+      toDate: string;
+      reason: string;
+      proxyFacultyId?: string;
+      targetSlotId?: string;
+    }) => apiClient.post('/leaves', payload),
+    proxyRespond: (id: string, accept: boolean) =>
+      apiClient.patch(`/leaves/${id}/proxy-respond`, { accept }),
+    hodReview: (id: string, payload: { approve: boolean; remarks?: string }) =>
+      apiClient.patch(`/leaves/${id}/hod-review`, payload),
+  },
+
+  approvals: {
+    list: () => apiClient.get('/approvals'),
+    reviewApplication: (id: string, payload: { approve: boolean; remarks?: string }) =>
+      apiClient.patch(`/approvals/applications/${id}/review`, payload),
+    reviewFyp: (id: string, payload: { approve: boolean; remarks?: string }) =>
+      apiClient.patch(`/approvals/fyp/${id}/review`, payload),
+  },
+
+  oversight: {
+    listFypGroups: () => apiClient.get('/fyp/groups'),
+    createFypGroup: (payload: {
+      cohortId: string;
+      title: string;
+      domain?: string;
+      abstract?: string;
+      memberPrns: string[];
+      guideFacultyId?: string;
+    }) => apiClient.post('/fyp/groups', payload),
+    scheduleViva: (id: string, payload: { vivaDate: string; vivaRoom?: string; vivaMarks?: number }) =>
+      apiClient.patch(`/fyp/groups/${id}/viva`, payload),
+    listOjt: () => apiClient.get('/ojt'),
+    createOjt: (payload: Record<string, unknown>) => apiClient.post('/ojt', payload),
+  },
+
+  governance: {
+    listAuditLogs: (params?: { action?: string; entityType?: string; search?: string; page?: number; pageSize?: number }) =>
+      apiClient.get('/audit-logs', { params }),
+    exportNaac: () => apiClient.get('/naac/export'),
   },
 
   verify: {

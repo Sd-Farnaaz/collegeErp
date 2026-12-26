@@ -434,8 +434,34 @@ export function HodOnboardingPage() {
     pushToast({ title: `Imported ${res.imported} Student(s)`, variant: 'success' });
   };
 
-  const handleExecuteRollover = () => {
+  const handleExecuteRollover = async () => {
     if (!user) return;
+    if (endpoints.isApiMode()) {
+      setBusy(true);
+      try {
+        const yearStart = new Date().getFullYear();
+        await endpoints.students.rollover({
+          newSessionLabel: newLabel,
+          newTerm,
+          startDate: `${yearStart}-07-01`,
+          endDate: `${yearStart}-12-31`,
+          dryRun: false,
+        });
+        await hydrateFromLiveApi('hod');
+        setConfirmOpen(false);
+        pushToast({
+          title: `Rollover to ${newLabel} (${newTerm}) Complete`,
+          description: 'Cohorts promoted & new session activated in Neon DB.',
+          variant: 'success',
+        });
+      } catch (err) {
+        const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Rollover failed.';
+        pushToast({ title: 'Rollover Failed', description: msg, variant: 'error' });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const res = executeSemesterRollover(newLabel, newTerm, { id: user.id, name: user.name, role: user.role });
     setConfirmOpen(false);
     pushToast({

@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { KeyRound, Laptop, LogOut, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, KpiTile, SectionHeader, StatusPill } from '@/components/glass';
@@ -6,6 +8,26 @@ import { GlassButton, GlassCard, KpiTile, SectionHeader, StatusPill } from '@/co
 export function ActiveSessionsPage() {
   const { user, sessions, revokeDeviceSession, revokeAllOtherSessions } = useAuthStore();
   const pushToast = useToastStore((s) => s.pushToast);
+
+  useEffect(() => {
+    if (!endpoints.isApiMode()) return;
+    void endpoints.auth
+      .listSessions()
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        useAuthStore.setState({
+          sessions: list.map((s: Record<string, unknown>, idx: number) => ({
+            id: String(s.id),
+            deviceLabel: String(s.deviceLabel ?? 'Web Browser'),
+            browser: String(s.browser ?? 'Browser Session'),
+            ipAddress: String(s.ipAddress ?? '—'),
+            lastActiveAt: String(s.lastActiveAt ?? s.createdAt ?? new Date().toISOString()),
+            isCurrent: Boolean(s.isCurrent ?? idx === 0),
+          })),
+        });
+      })
+      .catch(() => undefined);
+  }, []);
 
   if (!user) return null;
 
