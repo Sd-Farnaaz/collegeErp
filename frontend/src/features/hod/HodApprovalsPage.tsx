@@ -22,31 +22,90 @@ export function HodApprovalsPage() {
 
   useEffect(() => {
     if (!endpoints.isApiMode()) return;
-    void endpoints.attendance
-      .getEditRequests()
+    void endpoints.approvals
+      .list()
       .then((res) => {
-        const list = Array.isArray(res.data) ? res.data : [];
-        if (list.length === 0) return;
-        const mapped: ApprovalItem[] = list.map((r: Record<string, unknown>) => ({
-          id: String(r.id),
-          kind: 'Post-Lock Edit',
-          refId: `ATT-${String(r.id).slice(0, 6).toUpperCase()}`,
-          title: `Post-Lock Attendance Edit (${String(r.newStatus ?? 'Updated')})`,
-          requester: String(r.requestedByName ?? r.requestedBy ?? 'Faculty'),
-          summary: String(r.reason ?? 'Post-48h attendance correction'),
-          slaHours: 48,
-          status: r.status === 'Approved' ? 'Approved' : r.status === 'Rejected' ? 'Rejected' : 'Pending',
-          beforeDiff: { status: String(r.previousStatus ?? 'Absent') },
-          afterDiff: { status: String(r.newStatus ?? 'Present') },
-          remarks: r.hodRemarks ? String(r.hodRemarks) : undefined,
-          createdAt: String(r.createdAt ?? new Date().toISOString()),
-        }));
-        usePhase4Store.setState((s) => ({
-          approvals: [
-            ...mapped,
-            ...s.approvals.filter((a) => a.kind !== 'Post-Lock Edit'),
-          ],
-        }));
+        const data = (res.data ?? {}) as Record<string, unknown[]>;
+        const mapped: ApprovalItem[] = [];
+
+        const editReqs = Array.isArray(data.attendanceEditRequests) ? data.attendanceEditRequests : [];
+        for (const raw of editReqs) {
+          const r = raw as Record<string, unknown>;
+          mapped.push({
+            id: String(r.id),
+            kind: 'Post-Lock Edit',
+            refId: `ATT-${String(r.id).slice(0, 6).toUpperCase()}`,
+            title: `Post-Lock Edit · ${String(r.studentName ?? 'Student')}`,
+            requester: String(r.studentName ?? 'Faculty'),
+            summary: String(r.reason ?? 'Post-48h attendance correction'),
+            slaHours: 48,
+            status: 'Pending',
+            beforeDiff: { status: String(r.oldStatus ?? 'Absent') },
+            afterDiff: { status: String(r.newStatus ?? 'Present') },
+          });
+        }
+
+        const studentApps = Array.isArray(data.studentApplications) ? data.studentApplications : [];
+        for (const raw of studentApps) {
+          const a = raw as Record<string, unknown>;
+          mapped.push({
+            id: String(a.id),
+            kind: 'Student App',
+            refId: String(a.refId ?? `APP-${String(a.id).slice(0, 6).toUpperCase()}`),
+            title: `${String(a.type ?? 'Application')}: ${String(a.subject ?? '')}`,
+            requester: `${String(a.studentName ?? 'Student')} (${String(a.collegePrn ?? '')})`,
+            summary: String(a.reason ?? ''),
+            slaHours: 12,
+            status: 'Pending',
+          });
+        }
+
+        const leaves = Array.isArray(data.staffLeaves) ? data.staffLeaves : [];
+        for (const raw of leaves) {
+          const l = raw as Record<string, unknown>;
+          mapped.push({
+            id: String(l.id),
+            kind: 'Staff Leave',
+            refId: `LV-${String(l.id).slice(0, 6).toUpperCase()}`,
+            title: `${String(l.leaveType ?? 'Leave')} (${String(l.fromDate ?? '')} to ${String(l.toDate ?? '')})`,
+            requester: String(l.facultyName ?? 'Faculty'),
+            summary: `${String(l.reason ?? '')}${l.proxyName ? ` · Proxy: ${String(l.proxyName)} (${String(l.proxyStatus ?? '')})` : ''}`,
+            slaHours: 24,
+            status: 'Pending',
+          });
+        }
+
+        const fyps = Array.isArray(data.fypTitles) ? data.fypTitles : [];
+        for (const raw of fyps) {
+          const f = raw as Record<string, unknown>;
+          mapped.push({
+            id: String(f.id),
+            kind: 'FYP Title',
+            refId: `FYP-${String(f.id).slice(0, 6).toUpperCase()}`,
+            title: String(f.title ?? 'FYP Proposal'),
+            requester: String(f.cohortLabel ?? 'TY'),
+            summary: `${String(f.domain ?? 'General')} · Similarity ${String(f.similarityScore ?? 0)}%${f.similarToTitle ? ` (near "${String(f.similarToTitle)}")` : ''}`,
+            slaHours: 24,
+            status: 'Pending',
+          });
+        }
+
+        const labs = Array.isArray(data.labRepairs) ? data.labRepairs : [];
+        for (const raw of labs) {
+          const p = raw as Record<string, unknown>;
+          mapped.push({
+            id: String(p.id),
+            kind: 'Lab Repair',
+            refId: `${String(p.labCode ?? 'LAB')}-${String(p.label ?? '')}`,
+            title: `${String(p.labCode ?? 'Lab')} ${String(p.label ?? '')} (${String(p.status ?? 'Faulty')})`,
+            requester: 'Lab Incharge',
+            summary: String(p.faultSummary ?? 'Hardware fault reported'),
+            slaHours: 36,
+            status: 'Pending',
+          });
+        }
+
+        usePhase4Store.setState({ approvals: mapped });
       })
       .catch(() => undefined);
   }, []);

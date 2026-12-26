@@ -10,7 +10,9 @@ import {
   Palette,
   Sparkles,
 } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
+import type { StudentApplicationDto } from '@/types/erp';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
 import { usePhase3Store } from '@/store/usePhase3Store';
@@ -48,6 +50,20 @@ export function StudentDashboardPage() {
   const [lleModalOpen, setLleModalOpen] = useState(false);
   const [lightAccent, setLightAccent] = useState<LightAccent>('champagne');
   const [nowStr, setNowStr] = useState('');
+  const [myApps, setMyApps] = useState<StudentApplicationDto[]>([]);
+
+  useEffect(() => {
+    if (!endpoints.isApiMode()) return;
+    void endpoints.applications
+      .myList()
+      .then((res) => {
+        if (Array.isArray(res.data)) setMyApps(res.data as StudentApplicationDto[]);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const openAppCount = myApps.filter((a) => a.status === 'Pending').length;
+  const latestApp = myApps[0];
 
   const liveAttendancePct = useMemo(() => {
     if (subjectHealth.length === 0) return 0;
@@ -328,9 +344,9 @@ export function StudentDashboardPage() {
           </div>
         </button>
 
-        {/* KPI 4: 1 Open Request */}
+        {/* KPI 4: Open Applications */}
         <button
-          onClick={() => navigate('/verify/DL-0042')}
+          onClick={() => navigate('/student/applications')}
           className={cn(
             'text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]',
             isLight
@@ -340,8 +356,8 @@ export function StudentDashboardPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">0</div>
-              <div className="text-xs font-medium theme-text-muted mt-1.5">Open Request</div>
+              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">{openAppCount}</div>
+              <div className="text-xs font-medium theme-text-muted mt-1.5">Open Request{openAppCount === 1 ? '' : 's'}</div>
             </div>
             <div
               className={cn(
@@ -354,7 +370,9 @@ export function StudentDashboardPage() {
               <FileText className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] theme-text-muted mt-3">Pending Approval</div>
+          <div className="text-[11px] theme-text-muted mt-3">
+            {latestApp ? `Latest: ${latestApp.refId}` : 'Apply for Bonafide / Leave'}
+          </div>
         </button>
       </div>
 
@@ -598,11 +616,13 @@ export function StudentDashboardPage() {
               <div className="min-w-0">
                 <div className="text-[13px] font-semibold theme-text">Application Status</div>
                 <div className="text-[11px] theme-text-muted mt-0.5 leading-snug">
-                  Duty Leave slip verification
+                  {latestApp ? `${latestApp.type} · ${latestApp.refId}` : 'Bonafide, Duty Leave & Leave slips'}
                 </div>
               </div>
               <button
-                onClick={() => navigate('/verify/DL-0042')}
+                onClick={() =>
+                  navigate(latestApp ? `/verify/${encodeURIComponent(latestApp.refId)}` : '/student/applications')
+                }
                 className={cn(
                   'px-3.5 h-8 rounded-lg text-xs font-semibold shrink-0 cursor-pointer border transition',
                   isLight
@@ -610,7 +630,7 @@ export function StudentDashboardPage() {
                     : 'bg-white/10 border-white/18 text-[#F7EFE6] hover:bg-white/16',
                 )}
               >
-                Pending
+                {latestApp ? latestApp.status : 'Apply'}
               </button>
             </div>
           </div>

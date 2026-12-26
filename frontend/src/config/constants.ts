@@ -96,6 +96,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'ST-08', label: 'Tasks & Journals', path: '/student/assignments', phase: 'P3', built: true, iconKey: 'fileCheck' },
     { id: 'ST-09', label: 'LLE Exams', path: '/student/lle', phase: 'P4', built: true, iconKey: 'timer' },
     { id: 'ST-12', label: 'Computer Lab', path: '/student/lab', phase: 'P4', built: true, iconKey: 'monitor' },
+    { id: 'ST-10', label: 'Applications', path: '/student/applications', phase: 'P4', built: true, iconKey: 'fileCheck' },
     { id: 'ST-01', label: 'Security', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
     { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
   ],
