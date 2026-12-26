@@ -9,6 +9,7 @@ import {
   Search,
   Users,
 } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useErpStore } from '@/store/useErpStore';
 import { PHASE2_ROSTER, usePhase2Store } from '@/store/usePhase2Store';
@@ -42,27 +43,37 @@ export function StaffAttendancePage() {
   const [topicCovered, setTopicCovered] = useState('Unit 3: Multithreading & Exception Handling');
   const [room, setRoom] = useState('Room 402 - Main Block');
   const [search, setSearch] = useState('');
+  const [quickRolls, setQuickRolls] = useState('');
+  const [classFilter, setClassFilter] = useState('ALL');
   const [filterMode, setFilterMode] = useState<'All' | AttendanceMark>('All');
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const roster = useMemo(() => {
     const source =
-      dbStudents.length > 0
+      dbStudents.length > 0 || endpoints.isApiMode()
         ? dbStudents.map((st) => ({
             id: st.id,
             rollNo: st.rollNo,
             prn: st.prn,
             name: st.name,
             programme: st.programme,
-            semester: (st.semester === 1 || st.semester === 3 ? st.semester : 5) as 1 | 3 | 5,
+            semester: st.semester,
             division: st.division,
             batch: st.batch,
             defaultDlLocked: false,
           }))
         : PHASE2_ROSTER;
-    return source.filter((s) => (batch === 'ALL' ? true : s.batch === batch));
-  }, [dbStudents, batch]);
+    return source.filter((s) => {
+      if (batch !== 'ALL' && s.batch !== batch) return false;
+      if (classFilter !== 'ALL') {
+        const yr = s.semester <= 2 ? 'FY' : s.semester <= 4 ? 'SY' : 'TY';
+        const clsKey = `${s.programme}-${yr}`;
+        if (clsKey !== classFilter) return false;
+      }
+      return true;
+    });
+  }, [dbStudents, batch, classFilter]);
 
   const draftKey = `draft_${subjectCode}_${batch}`;
 
@@ -144,6 +155,44 @@ export function StaffAttendancePage() {
       return next;
     });
     pushToast({ title: 'All unlocked students set to Present', variant: 'info' });
+  };
+
+  const handleApplyQuickRolls = () => {
+    const tokens = quickRolls
+      .split(/[\s,;]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const presentSet = new Set<string>();
+    for (const tok of tokens) {
+      const rangeMatch = tok.match(/^(\d+)-(\d+)$/);
+      if (rangeMatch) {
+        const a = Number(rangeMatch[1]);
+        const b = Number(rangeMatch[2]);
+        if (a <= b && b - a <= 200) {
+          for (let i = a; i <= b; i += 1) presentSet.add(String(i));
+        }
+      } else {
+        presentSet.add(tok.replace(/^0+/, '') || '0');
+        presentSet.add(tok);
+      }
+    }
+    let matched = 0;
+    setEntries((prev) => {
+      const next = { ...prev };
+      for (const s of roster) {
+        if (lockedDlIds.includes(s.id)) continue;
+        const norm = s.rollNo.trim().replace(/^0+/, '') || '0';
+        const isPresent = presentSet.has(s.rollNo.trim()) || presentSet.has(norm);
+        next[s.id] = isPresent ? 'Present' : 'Absent';
+        if (isPresent) matched += 1;
+      }
+      return next;
+    });
+    pushToast({
+      title: `Quick Roll Applied (${matched} Present)`,
+      description: `${matched} matched roll no(s) marked Present; remaining marked Absent.`,
+      variant: 'success',
+    });
   };
 
   const handleCopyLastLecture = () => {
@@ -309,6 +358,33 @@ export function StaffAttendancePage() {
                   Mark All Present
                 </GlassButton>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 border theme-border p-2.5">
+              <span className="text-[11px] font-semibold theme-gold whitespace-nowrap">Quick Roll Entry:</span>
+              <input
+                value={quickRolls}
+                onChange={(e) => setQuickRolls(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleApplyQuickRolls(); } }}
+                placeholder="Type present roll nos e.g. 1, 2, 3, 5-8"
+                className="flex-1 min-w-[180px] h-8 px-3 rounded-lg glass-input text-xs font-mono"
+              />
+              <GlassButton variant="primary" size="sm" onClick={handleApplyQuickRolls}>
+                Mark Present (Rest Absent)
+              </GlassButton>
+              <select
+                value={classFilter}
+                onChange={(e) => setClassFilter(e.target.value)}
+                className="h-8 px-2.5 rounded-lg glass-input text-xs"
+              >
+                <option value="ALL">All Classes</option>
+                <option value="BCA-FY">BCA 1st Year</option>
+                <option value="BCA-SY">BCA 2nd Year</option>
+                <option value="BCA-TY">BCA 3rd Year</option>
+                <option value="BCS-FY">BCS 1st Year</option>
+                <option value="BCS-SY">BCS 2nd Year</option>
+                <option value="BCS-TY">BCS 3rd Year</option>
+              </select>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">

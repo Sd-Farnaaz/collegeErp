@@ -154,3 +154,68 @@ public enum NoticeCategory
     Exam,
     Event
 }
+
+// Module 5 & 6 enums
+public enum LleQuestionType
+{
+    Mcq,
+    Short,
+    Code
+}
+
+public enum LleAttemptStatus
+{
+    InProgress,
+    Submitted,
+    Graded
+}
+
+public enum LabPcStatus
+{
+    Working,
+    Faulty,
+    UnderRepair
+}
+
+public enum StaffLeaveType
+{
+    Casual,
+    Medical,
+    Duty,
+    Earned
+}
+
+public enum ProxyResponseStatus
+{
+    Pending,
+    Accepted,
+    Declined
+}
+
+public enum ApprovalStatus
+{
+    Pending,
+    Approved,
+    Rejected
+}
+
+public enum StudentApplicationType
+{
+    Bonafide,
+    DutyLeave,
+    Leave
+}
+
+public enum FypStatus
+{
+    Pending,
+    Approved,
+    RevisionRequired
+}
+
+public enum OjtStatus
+{
+    Applied,
+    Ongoing,
+    Completed
+}

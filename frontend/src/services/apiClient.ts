@@ -21,7 +21,7 @@ export function registerUnauthorizedHandler(cb: () => void): void {
 export const apiClient = axios.create({
   baseURL: API_CONFIG.baseURL,
   withCredentials: true, // HttpOnly; Secure; SameSite=Strict refresh cookie
-  timeout: 15000,
+  timeout: 45000, // Generous timeout so Render Free Tier cold starts never show false "offline"
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

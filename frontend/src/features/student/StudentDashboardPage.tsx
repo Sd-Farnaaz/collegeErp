@@ -123,7 +123,7 @@ export function StudentDashboardPage() {
         ? 'from-[#641B25] to-[#9E3A47]'
         : 'from-[#9A7434] to-[#C7A56A]';
 
-  // Exact radial ring stroke geometry
+  // Exact radial ring stroke geometry (defaults to 0% on first-time login until real attendance is recorded)
   const ringR = 20;
   const ringCirc = 2 * Math.PI * ringR;
   const ringOffset = ringCirc - (liveAttendancePct / 100) * ringCirc;
@@ -290,7 +290,7 @@ export function StudentDashboardPage() {
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] theme-text-muted mt-3">Next: Tomorrow</div>
+          <div className="text-[11px] theme-text-muted mt-3">No pending tasks</div>
         </button>
 
         {/* KPI 3: Unread Notices (Live Wired to Notification Drawer!) */}
@@ -339,7 +339,7 @@ export function StudentDashboardPage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">1</div>
+              <div className="text-[32px] font-bold leading-none tabular-nums theme-text">0</div>
               <div className="text-xs font-medium theme-text-muted mt-1.5">Open Request</div>
             </div>
             <div
