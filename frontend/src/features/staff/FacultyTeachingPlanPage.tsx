@@ -85,7 +85,7 @@ export function FacultyTeachingPlanPage() {
     [teachingPlan],
   );
 
-  // Live auto-sync count from SF-05 attendance sessions tagged with subjectCode + unitNumber
+  // Live auto-sync count from attendance sessions tagged with subjectCode + unitNumber
   const syncedByUnit = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const s of attendanceSessions) {
@@ -140,7 +140,7 @@ export function FacultyTeachingPlanPage() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold mb-1">
-              SF-03 · Auto-Synced Syllabus Matrix
+              Auto-Synced Syllabus Matrix
             </div>
             <h1 className="text-2xl font-bold theme-text">Digital Teaching Plan &amp; Log</h1>
             <p className="text-xs theme-text-muted mt-0.5">
@@ -178,7 +178,7 @@ export function FacultyTeachingPlanPage() {
           ))}
         </div>
         <StatusPill tone="green">
-          <RefreshCw className="w-3 h-3" /> Auto-Sync Active (SF-05 → SF-03)
+          <RefreshCw className="w-3 h-3" /> Auto-Sync Active
         </StatusPill>
       </div>
 
@@ -191,7 +191,7 @@ export function FacultyTeachingPlanPage() {
                 <th className="px-4 py-3">Subject &amp; Unit</th>
                 <th className="px-4 py-3">Hours Progress</th>
                 <th className="px-4 py-3">Pedagogy</th>
-                <th className="px-4 py-3">Auto-Synced Topics (SF-05)</th>
+                <th className="px-4 py-3">Auto-Synced Topics</th>
                 <th className="px-4 py-3 text-right">Quick Log</th>
               </tr>
             </thead>
@@ -264,7 +264,7 @@ export function FacultyTeachingPlanPage() {
                         </div>
                       ) : (
                         <span className="text-[11px] theme-text-muted italic">
-                          No locked SF-05 topics yet
+                          No lecture topics logged yet
                         </span>
                       )}
                     </td>
@@ -300,7 +300,7 @@ export function FacultyTeachingPlanPage() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold theme-text flex items-center gap-2">
-              <FileText className="w-4 h-4 text-gold" /> SF-07 · Study Materials Vault
+              <FileText className="w-4 h-4 text-gold" /> Study Materials Vault
             </h2>
             <p className="text-xs theme-text-muted">Publish Notes, Lab Manuals, PYQs, PPTs or reference links directly to Neon DB.</p>
           </div>

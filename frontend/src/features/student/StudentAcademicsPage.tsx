@@ -48,7 +48,7 @@ export function StudentAcademicsPage() {
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <SectionHeader
-          eyebrow={`ST-04 · NEP 2020 Curriculum · ${programme}`}
+          eyebrow={`NEP 2020 Curriculum · ${programme}`}
           title="My Academics & Syllabus"
           subtitle={`Enrolled ${programme} subjects, NEP 2020 category breakdown & live unit-wise syllabus completion (${activeSession?.label ?? '2026-27'}).`}
         />
@@ -160,7 +160,7 @@ export function StudentAcademicsPage() {
         <GlassCard className="p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-ivory flex items-center gap-2">
-              <FileText className="w-4 h-4 text-gold" /> ST-07 · Department Study Materials
+              <FileText className="w-4 h-4 text-gold" /> Department Study Materials
             </h3>
             <StatusPill tone="gold">{materials.length} Resources</StatusPill>
           </div>

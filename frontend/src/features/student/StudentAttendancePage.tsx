@@ -90,7 +90,7 @@ export function StudentAttendancePage() {
           <div>
             <h1 className="text-2xl font-bold theme-text">Attendance Overview</h1>
             <p className="text-xs theme-text-muted mt-0.5">
-              ST-06 · Exact Formula A Totals (Credited ÷ Conducted) · Academic Year 2026–27
+              Exact Formula A Totals (Credited ÷ Conducted) · Academic Year 2026–27
             </p>
           </div>
           <StatusPill tone="gold">Threshold: {targetPct}.0% Mandatory</StatusPill>

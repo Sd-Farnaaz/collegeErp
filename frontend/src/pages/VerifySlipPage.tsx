@@ -25,7 +25,7 @@ export function VerifySlipPage() {
           <div className="leading-tight">
             <div className="text-sm font-bold theme-text">{COLLEGE_INFO.shortName}</div>
             <div className="text-[10px] theme-gold hidden sm:block">
-              SYS-01 · Public Digital Slip Verification
+              Public Digital Slip Verification
             </div>
           </div>
         </Link>

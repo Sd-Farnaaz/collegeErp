@@ -243,7 +243,7 @@ export function HodAdmissionPosterPage() {
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <SectionHeader
-          eyebrow="HD-12 · Auto Admission Advertisement Poster Generator"
+          eyebrow="Auto Admission Advertisement Poster Generator"
           title="Admission Poster Studio (BCA CET & BCS 12th Merit)"
           subtitle="Auto-generate or upload official admission advertisement posters and publish them directly to the public Landing Page."
         />

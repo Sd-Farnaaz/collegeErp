@@ -20,7 +20,7 @@ import {
 } from '@/utils/timetableConflicts';
 import { GlassButton, GlassCard, GlassModal, StatusPill } from '@/components/glass';
 import { cn } from '@/utils/cn';
-import type { Division, PracticalBatch, Programme, Semester } from '@/types/erp';
+import type { PracticalBatch, Programme, Semester } from '@/types/erp';
 
 const DAYS: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ROOMS = ['Room 204', 'Room 301', 'Room 402', 'Lab 1', 'Lab 2', 'Lab 3', 'Seminar Hall'];
@@ -43,7 +43,7 @@ export function HodTimetableBuilderPage() {
   const [endTime, setEndTime] = useState('13:30');
   const [subjectId, setSubjectId] = useState(db.subjects[0]?.id || 'sub-bca-301');
   const [facultyId, setFacultyId] = useState(db.faculty[1]?.id || 'fac-01');
-  const [division, setDivision] = useState<Division>('A');
+  const division = 'A' as const;
   const [batch, setBatch] = useState<'' | PracticalBatch>('');
   const [sessionType, setSessionType] = useState<SessionType>('Theory');
   const [room, setRoom] = useState('Room 204');
@@ -86,7 +86,7 @@ export function HodTimetableBuilderPage() {
     for (const s of timetable) {
       const key =
         viewMode === 'division'
-          ? `${s.programme} Sem ${s.semester} · Div ${s.division}`
+          ? `${s.programme} Sem ${s.semester}`
           : viewMode === 'room'
             ? s.room
             : s.facultyName;
@@ -152,7 +152,7 @@ export function HodTimetableBuilderPage() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">
-              HD-06 · Conflict Detection Engine
+              Conflict Detection Engine
             </div>
             <h1 className="text-2xl font-bold theme-text">Master Timetable Builder</h1>
             <p className="text-xs theme-text-muted mt-0.5">
@@ -184,7 +184,7 @@ export function HodTimetableBuilderPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1.5 p-1 rounded-xl glass-surface w-fit">
           {([
-            ['division', 'By Division'],
+            ['division', 'By Class & Sem'],
             ['room', 'By Room / Lab'],
             ['faculty', 'By Faculty'],
           ] as const).map(([key, label]) => (
@@ -320,18 +320,11 @@ export function HodTimetableBuilderPage() {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-4 gap-3">
-            <div>
-              <label className="block theme-text-soft font-medium mb-1">Division</label>
-              <select value={division} onChange={(e) => setDivision(e.target.value as Division)} className="w-full h-9 px-3 rounded-xl glass-input text-xs">
-                <option value="A">Div A</option>
-                <option value="B">Div B</option>
-              </select>
-            </div>
+          <div className="grid sm:grid-cols-3 gap-3">
             <div>
               <label className="block theme-text-soft font-medium mb-1">Batch</label>
               <select value={batch} onChange={(e) => setBatch(e.target.value as '' | PracticalBatch)} className="w-full h-9 px-3 rounded-xl glass-input text-xs">
-                <option value="">Whole Div</option>
+                <option value="">Whole Class</option>
                 <option value="P1">P1</option>
                 <option value="P2">P2</option>
                 <option value="P3">P3</option>

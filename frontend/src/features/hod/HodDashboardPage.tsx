@@ -46,9 +46,9 @@ const HEATMAP_ROWS = [
 ];
 
 const SHORTAGE_STUDENTS = [
-  { name: 'Arbaaz Shaikh', cohort: 'TY BCA · Div A', pct: 54, missed: 24 },
-  { name: 'Sneha Deshmukh', cohort: 'SY BCS · Div B', pct: 52, missed: 26 },
-  { name: 'Mirza Faizan Baig', cohort: 'SY BCS · Div A', pct: 58, missed: 21 },
+  { name: 'Arbaaz Shaikh', cohort: 'TY BCA', pct: 54, missed: 24 },
+  { name: 'Sneha Deshmukh', cohort: 'SY BCS', pct: 52, missed: 26 },
+  { name: 'Mirza Faizan Baig', cohort: 'SY BCS', pct: 58, missed: 21 },
 ];
 
 /**
@@ -135,7 +135,7 @@ export function HodDashboardPage() {
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#E7CE99] mb-1">
-              HD-01 · Governance Analytics
+              Governance Analytics
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#F7EFE6]">HOD Command Centre</h1>
             <p className="text-xs text-[#E5D9CE]/85 mt-0.5">
@@ -387,14 +387,14 @@ export function HodDashboardPage() {
               className="w-full text-left rounded-xl theme-sub border theme-border hover:border-gold/45 p-2.5 cursor-pointer transition"
             >
               <div className="font-semibold theme-text text-[11.5px]">Timetable Conflicts Check</div>
-              <div className="text-[10px] theme-text-muted">Open Master Builder (HD-06) →</div>
+              <div className="text-[10px] theme-text-muted">Open Master Builder →</div>
             </button>
             <button
               onClick={() => navigate('/hod/allocation')}
               className="w-full text-left rounded-xl theme-sub border theme-border hover:border-gold/45 p-2.5 cursor-pointer transition"
             >
               <div className="font-semibold theme-text text-[11.5px]">Subject Allocation Matrix</div>
-              <div className="text-[10px] theme-text-muted">Balance faculty caps (HD-05) →</div>
+              <div className="text-[10px] theme-text-muted">Balance faculty caps →</div>
             </button>
           </div>
         </GlassCard>
@@ -440,7 +440,7 @@ export function HodDashboardPage() {
       <GlassModal
         open={noticeOpen}
         onClose={() => setNoticeOpen(false)}
-        title="Post Official Department Notice (ST-15)"
+        title="Post Official Department Notice"
         footer={
           <>
             <GlassButton variant="ghost" size="sm" onClick={() => setNoticeOpen(false)}>Cancel</GlassButton>

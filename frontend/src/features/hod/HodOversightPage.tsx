@@ -122,7 +122,7 @@ export function HodOversightPage() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">
-              HD-09 · FYP &amp; OJT Governance
+              FYP &amp; OJT Governance
             </div>
             <h1 className="text-2xl font-bold theme-text">FYP &amp; OJT Departmental Oversight</h1>
             <p className="text-xs theme-text-muted mt-0.5">

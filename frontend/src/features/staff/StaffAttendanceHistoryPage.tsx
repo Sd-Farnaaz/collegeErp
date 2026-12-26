@@ -104,7 +104,7 @@ export function StaffAttendanceHistoryPage() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">
-              SF-06 · 48-Hour Lock &amp; Audit Queue
+              48-Hour Lock &amp; Audit Queue
             </div>
             <h1 className="text-2xl font-bold theme-text">Attendance History &amp; Edit Requests</h1>
             <p className="text-xs theme-text-muted mt-0.5">
@@ -176,7 +176,7 @@ export function StaffAttendanceHistoryPage() {
                     <td className="px-4 py-3">
                       <div className="font-semibold theme-text">{s.subjectName}</div>
                       <div className="text-[11px] font-mono theme-gold">
-                        {s.date} · {s.subjectCode} · {s.batch || 'Div A'}
+                        {s.date} · {s.subjectCode} · {s.batch || 'All Batches'}
                       </div>
                     </td>
                     <td className="px-4 py-3 theme-text-soft max-w-xs">{s.topicCovered}</td>

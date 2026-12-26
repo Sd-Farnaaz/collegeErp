@@ -309,6 +309,50 @@ export function HodOnboardingPage() {
     }
   };
 
+  const handleEnsureAllCohorts = async () => {
+    setBusy(true);
+    try {
+      const targetMatrix: Array<{ programmeCode: 'BCA' | 'BCS'; year: 'FY' | 'SY' | 'TY'; semester: number }> = [
+        { programmeCode: 'BCA', year: 'FY', semester: 1 },
+        { programmeCode: 'BCA', year: 'FY', semester: 2 },
+        { programmeCode: 'BCA', year: 'SY', semester: 3 },
+        { programmeCode: 'BCA', year: 'SY', semester: 4 },
+        { programmeCode: 'BCA', year: 'TY', semester: 5 },
+        { programmeCode: 'BCA', year: 'TY', semester: 6 },
+        { programmeCode: 'BCS', year: 'FY', semester: 1 },
+        { programmeCode: 'BCS', year: 'FY', semester: 2 },
+        { programmeCode: 'BCS', year: 'SY', semester: 3 },
+        { programmeCode: 'BCS', year: 'SY', semester: 4 },
+        { programmeCode: 'BCS', year: 'TY', semester: 5 },
+        { programmeCode: 'BCS', year: 'TY', semester: 6 },
+      ];
+      let added = 0;
+      for (const item of targetMatrix) {
+        const exists = cohorts.some(
+          (c) => c.programmeCode === item.programmeCode && c.semester === item.semester,
+        );
+        if (!exists) {
+          await endpoints.structure.createCohort({
+            ...item,
+            division: 'A',
+            batches: ['P1', 'P2', 'P3'],
+            intakeCap: 60,
+          });
+          added++;
+        }
+      }
+      await loadCohorts();
+      pushToast({
+        title: added > 0 ? `Added ${added} Missing Cohort(s)` : 'All 12 Cohorts (BCA & BCS Sem 1–6) Already Exist',
+        variant: 'success',
+      });
+    } catch {
+      pushToast({ title: 'Could not sync all cohorts', variant: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleAddHoliday = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!holForm.label.trim()) return;
@@ -405,7 +449,7 @@ export function HodOnboardingPage() {
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <SectionHeader
-          eyebrow="HD-03 · Department Onboarding & Master Setup"
+          eyebrow="Department Onboarding & Master Setup"
           title="Teachers, Students & Structure"
           subtitle="Manage real MACA faculty, enroll students (1-by-1 or CSV), and configure subjects, cohorts & holidays directly in Neon PostgreSQL."
         />
@@ -642,7 +686,7 @@ export function HodOnboardingPage() {
                 <option value="">Select Cohort *</option>
                 {cohorts.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.programmeCode} {c.year} (Sem {c.semester} · Div {c.division})
+                    {c.programmeCode} {c.year} (Sem {c.semester})
                   </option>
                 ))}
               </select>
@@ -789,7 +833,7 @@ export function HodOnboardingPage() {
                       <td className="py-2.5 pr-3 font-mono text-gold-soft">{s.prn}</td>
                       <td className="py-2.5 pr-3">{s.rollNo}</td>
                       <td className="py-2.5 pr-3 font-semibold text-ivory">{s.name}</td>
-                      <td className="py-2.5 pr-3">{s.programme} {s.year} · Div {s.division} ({s.batch})</td>
+                      <td className="py-2.5 pr-3">{s.programme} {s.year} ({s.batch})</td>
                       <td className="py-2.5 pr-3 text-ivory-muted">{s.email}</td>
                       <td className="py-2.5 pr-3"><StatusPill tone="green">{s.status}</StatusPill></td>
                       <td className="py-2.5 text-right">
@@ -898,11 +942,16 @@ export function HodOnboardingPage() {
           </GlassCard>
 
           <GlassCard className="p-5 space-y-4">
-            <h3 className="text-sm font-bold text-ivory">Cohorts &amp; Academic Holidays</h3>
-            <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-ivory">BCA &amp; BCS Sem 1–6 &amp; Holidays</h3>
+              <GlassButton variant="gold" size="sm" disabled={busy} onClick={() => void handleEnsureAllCohorts()}>
+                <Plus className="w-3.5 h-3.5" /> Ensure Sem 1–6
+              </GlassButton>
+            </div>
+            <div className="space-y-1.5 max-h-48 overflow-y-auto">
               {cohorts.map((c) => (
                 <div key={c.id} className="px-3 py-2 rounded-lg glass-subtle flex items-center justify-between text-xs">
-                  <span><strong>{c.programmeCode} {c.year}</strong> · Sem {c.semester} · Div {c.division} ({c.batches.join(', ')})</span>
+                  <span><strong>{c.programmeCode} {c.year}</strong> · Sem {c.semester} ({c.batches.join(', ')})</span>
                   <StatusPill tone={c.isActive ? 'green' : 'neutral'}>{c.isActive ? 'Active' : 'Inactive'}</StatusPill>
                 </div>
               ))}

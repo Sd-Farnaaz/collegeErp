@@ -48,7 +48,7 @@ export function FacultyDashboardPage() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#E7CE99] mb-1">
-              SF-01 · Faculty Action Cockpit
+              Faculty Action Cockpit
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#F7EFE6]">Faculty Workspace</h1>
             <p className="text-xs text-[#E5D9CE]/90 mt-1">
@@ -139,7 +139,7 @@ export function FacultyDashboardPage() {
               <h2 className="text-[15px] font-semibold theme-text">Next Lecture</h2>
               <StatusPill tone="gold">UPCOMING · 10:30 AM</StatusPill>
             </div>
-            <div className="text-2xl font-bold theme-text leading-tight">TY BCA · Div A</div>
+            <div className="text-2xl font-bold theme-text leading-tight">TY BCA</div>
             <div className="text-sm theme-text-soft mt-1">Data Structures &amp; Algorithms</div>
 
             <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t theme-border text-xs">

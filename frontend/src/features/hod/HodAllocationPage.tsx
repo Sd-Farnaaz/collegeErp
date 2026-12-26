@@ -19,7 +19,7 @@ import {
   SectionHeader,
   StatusPill,
 } from '@/components/glass';
-import type { Division, PracticalBatch, Programme } from '@/types/erp';
+import type { PracticalBatch, Programme } from '@/types/erp';
 
 export function HodAllocationPage() {
   const user = useAuthStore((s) => s.user);
@@ -33,7 +33,7 @@ export function HodAllocationPage() {
   // Allocation / Override modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [subjectId, setSubjectId] = useState(db.subjects[0]?.id || '');
-  const [division, setDivision] = useState<Division>('A');
+  const division = 'A' as const;
   const [batch, setBatch] = useState<'' | PracticalBatch>('');
   const [theoryFacultyId, setTheoryFacultyId] = useState(db.faculty[1]?.id || db.faculty[0]?.id || '');
   const [labFacultyId, setLabFacultyId] = useState('');
@@ -142,7 +142,7 @@ export function HodAllocationPage() {
   return (
     <div className="space-y-5">
       <SectionHeader
-        eyebrow="HD-05 · Subject-to-Faculty Allocation"
+        eyebrow="Subject-to-Faculty Allocation"
         title="Faculty Workload & Allocation Matrix"
         subtitle={`Live weekly load bars (amber ≥ 90%, red > cap) with previous-term cloning and mandatory HOD overload override notes.`}
         actions={
@@ -314,7 +314,7 @@ export function HodAllocationPage() {
                       <div className="text-[11px] font-mono text-gold-soft">{subj?.code}</div>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-ivory-soft">
-                      {alloc.programme} {alloc.year} · Sem {alloc.semester} · Div {alloc.division}
+                      {alloc.programme} {alloc.year} · Sem {alloc.semester}
                       {alloc.batch ? ` (${alloc.batch})` : ''}
                     </td>
                     <td className="px-4 py-3">
@@ -386,31 +386,18 @@ export function HodAllocationPage() {
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-ivory-soft mb-1.5">Division</label>
-              <select
-                value={division}
-                onChange={(e) => setDivision(e.target.value as Division)}
-                className="w-full h-10 px-3 rounded-xl glass-input text-xs"
-              >
-                <option value="A">Division A</option>
-                <option value="B">Division B</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-ivory-soft mb-1.5">Batch (Optional)</label>
-              <select
-                value={batch}
-                onChange={(e) => setBatch(e.target.value as '' | PracticalBatch)}
-                className="w-full h-10 px-3 rounded-xl glass-input text-xs"
-              >
-                <option value="">Whole Division (Theory + Lab)</option>
-                <option value="P1">Batch P1</option>
-                <option value="P2">Batch P2</option>
-                <option value="P3">Batch P3</option>
-              </select>
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-ivory-soft mb-1.5">Batch (Optional)</label>
+            <select
+              value={batch}
+              onChange={(e) => setBatch(e.target.value as '' | PracticalBatch)}
+              className="w-full h-10 px-3 rounded-xl glass-input text-xs"
+            >
+              <option value="">Whole Class (Theory + Lab)</option>
+              <option value="P1">Batch P1</option>
+              <option value="P2">Batch P2</option>
+              <option value="P3">Batch P3</option>
+            </select>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">

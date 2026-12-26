@@ -176,7 +176,7 @@ export function StudentLlePage() {
         <div className="relative rounded-2xl overflow-hidden border border-gold/25 px-6 py-5">
           <img src="/images/student-campus.jpg" alt="Campus" className="absolute inset-0 w-full h-full object-cover opacity-22" />
           <div className="relative z-10">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">ST-09 · Attempt Locked</div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">Attempt Locked</div>
             <h1 className="text-2xl font-bold theme-text">{assessment.title}</h1>
           </div>
         </div>
@@ -213,7 +213,7 @@ export function StudentLlePage() {
         <div className="relative rounded-2xl overflow-hidden border border-gold/25 px-6 py-5">
           <img src="/images/student-campus.jpg" alt="Campus" className="absolute inset-0 w-full h-full object-cover opacity-22" />
           <div className="relative z-10">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">ST-09 · Server-Timed Exam</div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] theme-gold">Server-Timed Exam</div>
             <h1 className="text-2xl font-bold theme-text">LLE Online Assessments</h1>
           </div>
         </div>
