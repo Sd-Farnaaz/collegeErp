@@ -166,9 +166,11 @@ export function LandingPage() {
               }`}
             >
               <a href="#home" className="hover:text-[#C7A56A] transition">Home</a>
+              <a href="#admissions" className="hover:text-[#C7A56A] transition">Admissions</a>
               <a href="#campus" className="hover:text-[#C7A56A] transition">Campus Life</a>
+              <a href="#faculty" className="hover:text-[#C7A56A] transition">Faculty</a>
               <a href="#about" className="hover:text-[#C7A56A] transition">About</a>
-              <a href="#notices" className="hover:text-[#C7A56A] transition">Notice Board</a>
+              <a href="#notices" className="hover:text-[#C7A56A] transition">Notices</a>
               <a href="#contact" className="hover:text-[#C7A56A] transition">Contact</a>
             </nav>
 
@@ -557,6 +559,113 @@ export function LandingPage() {
               );
             })}
           </div>
+
+          {/* Crisp HD Campus Photo Gallery */}
+          <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              {
+                img: '/images/hod-campus.jpg',
+                tag: 'Heritage Block',
+                title: 'Main Academic Building',
+                sub: 'Indo-Saracenic architecture at Rauza Bagh',
+              },
+              {
+                img: '/images/faculty-lab.jpg',
+                tag: 'IT & Computing',
+                title: 'BCA & BCS Smart Labs',
+                sub: 'High-speed workstations & practical labs',
+              },
+              {
+                img: '/images/student-campus.jpg',
+                tag: 'Student Life',
+                title: 'Sunlit Campus Courtyard',
+                sub: 'Collaborative spaces, library & NSS wings',
+              },
+              {
+                img: '/images/maca-gate.jpg',
+                tag: 'Green Campus',
+                title: 'Dr. Rafiq Zakaria Campus',
+                sub: 'District Green Champion Awardee',
+              },
+            ].map((photo) => (
+              <div
+                key={photo.title}
+                className="group relative rounded-2xl overflow-hidden border border-[#C7A56A]/35 shadow-xl h-56"
+              >
+                <img
+                  src={photo.img}
+                  alt={photo.title}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#171416]/92 via-[#171416]/25 to-transparent" />
+                <div className="absolute bottom-3 left-3 right-3">
+                  <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#641B25]/90 border border-[#C7A56A]/50 text-[#E7CE99] mb-1">
+                    {photo.tag}
+                  </span>
+                  <div className="text-sm font-bold text-[#F7EFE6] leading-tight">{photo.title}</div>
+                  <div className="text-[11px] text-[#E5D9CE]/85 mt-0.5">{photo.sub}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= DEPARTMENT LEADERSHIP & FACULTY ================= */}
+      <section id="faculty" className="py-16 px-5 sm:px-8 border-b theme-border">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] theme-gold mb-2">
+              {COLLEGE_INFO.departmentName}
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold theme-text">
+              Department Leadership &amp; Faculty
+            </h2>
+            <p className="text-sm theme-text-muted mt-2">
+              Dedicated educators mentoring BCA &amp; BCS students in software engineering, data science, and practical computing.
+            </p>
+          </div>
+
+          {/* HOD Highlight Card */}
+          <GlassCard variant="strong" className="mb-6 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-gold/45">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-[#641B25] border-2 border-[#C7A56A]/70 flex items-center justify-center text-lg font-bold text-[#F7EFE6] shrink-0">
+                SA
+              </div>
+              <div>
+                <StatusPill tone="gold">Head of Department</StatusPill>
+                <h3 className="text-lg font-bold theme-text mt-1">Dr. Syed Abeduddin</h3>
+                <p className="text-xs theme-text-muted">{COLLEGE_INFO.departmentName}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <StatusPill tone="green">BCA &amp; BCS Governance</StatusPill>
+              <StatusPill tone="neutral">Academic &amp; Research Mentoring</StatusPill>
+            </div>
+          </GlassCard>
+
+          {/* 6 Real Faculty Members */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { name: 'Khan Ansar', role: 'Faculty · Class Coordinator', spec: 'Core Computer Science & Programming' },
+              { name: 'Amer Syed', role: 'Faculty · Lab Incharge', spec: 'Computing Labs & Practical Systems' },
+              { name: 'Naseema Kausar', role: 'Department Faculty', spec: 'Web Technologies & Software Design' },
+              { name: 'Khan Irfan Illahi', role: 'Faculty · Project Coordinator', spec: 'Algorithms, Projects & OJT Guidance' },
+              { name: 'Tahera Afroz', role: 'Faculty · Event Coordinator', spec: 'Academic Activities & Student Mentorship' },
+              { name: 'Ariba Fatema', role: 'Department Faculty', spec: 'Computer Applications & Lab Instruction' },
+            ].map((f) => (
+              <GlassCard key={f.name} className="p-4 flex items-center gap-3.5 hover:border-gold/50 transition">
+                <div className="w-11 h-11 rounded-xl bg-[#641B25]/80 border border-[#C7A56A]/45 flex items-center justify-center text-xs font-bold text-[#E7CE99] shrink-0">
+                  {f.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('')}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold theme-text truncate">{f.name}</div>
+                  <div className="text-[11px] font-medium theme-gold truncate">{f.role}</div>
+                  <div className="text-[11px] theme-text-muted truncate mt-0.5">{f.spec}</div>
+                </div>
+              </GlassCard>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -643,8 +752,17 @@ export function LandingPage() {
             </Link>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
-            {notices.map((n) => (
+          {notices.length === 0 ? (
+            <GlassCard className="p-8 text-center">
+              <Bell className="w-8 h-8 text-gold mx-auto mb-2 opacity-75" />
+              <div className="text-sm font-semibold theme-text">No Active Circulars Posted Yet</div>
+              <p className="text-xs theme-text-muted mt-1">
+                Official circulars published by the HOD will appear here automatically.
+              </p>
+            </GlassCard>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-4">
+              {notices.map((n) => (
               <GlassCard key={n.id} className="hover:border-gold/55 transition flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
                   <StatusPill tone={n.category === 'Attendance' ? 'amber' : n.category === 'Event' ? 'green' : 'gold'}>
@@ -659,7 +777,8 @@ export function LandingPage() {
                 <p className="text-xs theme-text-muted leading-relaxed">{n.summary}</p>
               </GlassCard>
             ))}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 
