@@ -1,14 +1,60 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowLeft, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { COLLEGE_INFO } from '@/config/constants';
-import { useErpStore } from '@/store/useErpStore';
+import { apiClient } from '@/services/apiClient';
 import { GlassButton, GlassCard, StatusPill, ThemeToggle } from '@/components/glass';
 
+interface LiveSlipVerification {
+  valid: boolean;
+  refId: string;
+  type: string;
+  status: string;
+  holderName: string;
+  programme: string;
+  issuedAtUtc: string;
+}
+
 export function VerifySlipPage() {
-  const { refId = 'DL-0042' } = useParams();
-  const verifications = useErpStore((s) => s.db.verifications);
-  const record = verifications[refId];
+  const { refId = '' } = useParams();
+  const [record, setRecord] = useState<LiveSlipVerification | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFoundMsg, setNotFoundMsg] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const clean = refId.trim();
+    if (!clean) {
+      setLoading(false);
+      setRecord(null);
+      setNotFoundMsg('No slip reference ID provided.');
+      return;
+    }
+    setLoading(true);
+    setNotFoundMsg('');
+    apiClient
+      .get<LiveSlipVerification>(`/verify/${encodeURIComponent(clean)}`)
+      .then((res) => {
+        if (!active) return;
+        setRecord(res.data);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setRecord(null);
+        const msg =
+          err && typeof err === 'object' && 'detail' in err && err.detail
+            ? String(err.detail)
+            : 'No matching certificate or application slip found.';
+        setNotFoundMsg(msg);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refId]);
 
   const verifyUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/verify/${refId}` : `https://maca.ac.in/verify/${refId}`;
@@ -41,18 +87,23 @@ export function VerifySlipPage() {
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
         <GlassCard variant="strong" padding="lg" className="w-full max-w-2xl">
-          {record ? (
+          {loading ? (
+            <div className="text-center py-10 space-y-3">
+              <Loader2 className="w-8 h-8 animate-spin text-gold mx-auto" />
+              <p className="text-xs theme-text-muted">Verifying reference <code className="font-mono">{refId}</code> against live department ledger…</p>
+            </div>
+          ) : record ? (
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gold/25">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-status-green/25 border border-status-green/55 flex items-center justify-center text-[#86EFAC]">
-                    <ShieldCheck className="w-6 h-6" />
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${record.valid ? 'bg-status-green/20 border-status-green/50 text-status-green' : 'bg-status-amber/20 border-status-amber/50 text-status-amber'}`}>
+                    {record.valid ? <ShieldCheck className="w-6 h-6" /> : <ShieldAlert className="w-6 h-6" />}
                   </div>
                   <div>
-                    <StatusPill tone="green">
-                      <CheckCircle2 className="w-3 h-3" /> Authentic · Tamper-Free
+                    <StatusPill tone={record.valid ? 'green' : 'amber'}>
+                      <CheckCircle2 className="w-3 h-3" /> {record.valid ? 'Authentic · HOD Approved' : `Status: ${record.status}`}
                     </StatusPill>
-                    <h1 className="text-lg font-bold text-ivory mt-1">{record.refId}</h1>
+                    <h1 className="text-lg font-bold theme-text mt-1">{record.refId}</h1>
                   </div>
                 </div>
                 <div className="p-2 rounded-xl bg-white shrink-0 w-fit">
@@ -63,42 +114,35 @@ export function VerifySlipPage() {
               <div className="grid sm:grid-cols-2 gap-4 text-xs">
                 {[
                   ['Document Type', record.type],
-                  ['Department', record.department],
-                  ['Issued To', record.issuedTo],
-                  ['Academic Cohort', record.cohort],
-                  ['Approved By', record.approvedBy],
-                  ['Approved At', record.approvedAt],
+                  ['Department', COLLEGE_INFO.departmentName],
+                  ['Issued To', record.holderName],
+                  ['Academic Programme', record.programme],
+                  ['Approval Status', record.status],
+                  ['Timestamp (UTC)', new Date(record.issuedAtUtc).toLocaleString()],
                 ].map(([label, val]) => (
-                  <div key={label} className="rounded-xl bg-black/25 border border-gold/15 p-3">
-                    <div className="text-[10px] uppercase tracking-wider text-ivory-muted">{label}</div>
-                    <div className="text-ivory font-medium mt-0.5">{val}</div>
+                  <div key={label} className="rounded-xl theme-chip border theme-border p-3">
+                    <div className="text-[10px] uppercase tracking-wider theme-text-muted">{label}</div>
+                    <div className="theme-text font-medium mt-0.5">{val}</div>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-xl bg-black/35 border border-gold/25 p-3.5 text-xs">
-                <div className="text-[10px] uppercase tracking-wider text-gold mb-1">
-                  SHA-256 Integrity Digest (Read-Only Public Proof)
-                </div>
-                <div className="font-mono text-[11px] text-gold-soft break-all">{record.sha256}</div>
-              </div>
-
-              <p className="text-[11px] text-ivory-muted text-center">
-                Per Zero-Leak policy, this public endpoint exposes only validity status, reference ID, approver metadata, and cryptographic hash.
+              <p className="text-[11px] theme-text-muted text-center">
+                Per Zero-Leak policy, this public endpoint exposes only validity status, reference ID, holder name, programme, and approval timestamp — no phone, email, or address.
               </p>
             </div>
           ) : (
             <div className="text-center py-6 space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-status-red/28 border border-status-red/50 flex items-center justify-center text-[#FCA5A5] mx-auto">
+              <div className="w-14 h-14 rounded-2xl bg-status-red/20 border border-status-red/45 flex items-center justify-center text-status-red mx-auto">
                 <ShieldAlert className="w-7 h-7" />
               </div>
-              <h1 className="text-xl font-bold text-ivory">Slip Reference Not Found</h1>
-              <p className="text-xs text-ivory-muted max-w-sm mx-auto">
-                No verified departmental slip matched reference <code className="text-gold-soft">{refId}</code>.
+              <h1 className="text-xl font-bold theme-text">Slip Reference Not Found</h1>
+              <p className="text-xs theme-text-muted max-w-md mx-auto">
+                {notFoundMsg || `No issued slip matches reference ${refId}.`}
               </p>
               <div className="pt-2">
-                <Link to="/verify/DL-0042">
-                  <GlassButton variant="gold" size="sm">Preview Sample (DL-0042)</GlassButton>
+                <Link to="/">
+                  <GlassButton variant="gold" size="sm">Back to Portal</GlassButton>
                 </Link>
               </div>
             </div>
