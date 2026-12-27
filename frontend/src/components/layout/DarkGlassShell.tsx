@@ -3,10 +3,13 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
+  Briefcase,
   CalendarDays,
   CheckSquare,
   ClipboardCheck,
   FileCheck2,
+  FileText,
+  FolderOpen,
   GitBranch,
   History,
   LayoutDashboard,
@@ -19,9 +22,13 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
   Timer,
   Upload,
+  Users,
   WifiOff,
+  Wrench,
   X,
 } from 'lucide-react';
 import { COLLEGE_INFO, NAV_BY_ROLE, type NavItemConfig } from '@/config/constants';
@@ -49,6 +56,14 @@ function renderIcon(key: NavItemConfig['iconKey'], className = 'w-4 h-4') {
     case 'shield': return <ShieldCheck className={className} />;
     case 'leave': return <PlaneTakeoff className={className} />;
     case 'history': return <History className={className} />;
+    case 'users': return <Users className={className} />;
+    case 'sliders': return <SlidersHorizontal className={className} />;
+    case 'bell': return <Bell className={className} />;
+    case 'wrench': return <Wrench className={className} />;
+    case 'briefcase': return <Briefcase className={className} />;
+    case 'fileText': return <FileText className={className} />;
+    case 'folder': return <FolderOpen className={className} />;
+    case 'sparkles': return <Sparkles className={className} />;
     default: return <Settings className={className} />;
   }
 }
