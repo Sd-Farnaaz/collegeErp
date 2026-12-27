@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -36,6 +36,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useErpStore } from '@/store/useErpStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { endpoints } from '@/services/endpoints';
+import { hydrateFromLiveApi } from '@/services/liveSync';
 import { cn } from '@/utils/cn';
 import { StatusPill, ThemeToggle } from '@/components/glass';
 
@@ -68,8 +70,20 @@ function renderIcon(key: NavItemConfig['iconKey'], className = 'w-4 h-4') {
   }
 }
 
+let hydratedUserId: string | null = null;
+
 export function DarkGlassShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuthStore();
+
+  useEffect(() => {
+    if (!user || !endpoints.isApiMode()) {
+      hydratedUserId = null;
+      return;
+    }
+    if (hydratedUserId === user.id) return;
+    hydratedUserId = user.id;
+    void hydrateFromLiveApi(user.role);
+  }, [user]);
   const { db } = useErpStore();
   const { openDrawer, unreadCount } = useNotificationStore();
   const online = useOnlineStatus();

@@ -2,12 +2,18 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { API_CONFIG } from '@/config/constants';
 import type { ProblemDetailsError } from '@/types/erp';
 
-let inMemoryAccessToken: string | null = null;
+const ACCESS_TOKEN_KEY = 'maca_erp_access_token_v1';
+let inMemoryAccessToken: string | null =
+  typeof window !== 'undefined' ? window.sessionStorage.getItem(ACCESS_TOKEN_KEY) : null;
 let refreshPromise: Promise<string | null> | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
 
 export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
+  if (typeof window !== 'undefined') {
+    if (token) window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  }
 }
 
 export function getAccessToken(): string | null {

@@ -154,7 +154,8 @@ export function HodFacultyDirectoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [db.faculty, pushToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushToast]);
 
   useEffect(() => {
     void loadFaculty();

@@ -10,6 +10,7 @@ import {
 } from '@/components/glass';
 import { parseProblemDetails } from '@/services/apiClient';
 import { endpoints } from '@/services/endpoints';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useFacultyPortalStore, type FacultyStudentAppItem } from '@/store/useFacultyPortalStore';
 import { useToastStore } from '@/store/useToastStore';
 
@@ -21,6 +22,7 @@ function appTone(status: FacultyStudentAppItem['status']) {
 }
 
 export function StaffApplicationsPage() {
+  const user = useAuthStore((s) => s.user);
   const { applications, setApplicationStatus } = useFacultyPortalStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
@@ -34,7 +36,7 @@ export function StaffApplicationsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadInbox = useCallback(async () => {
-    if (!endpoints.isApiMode()) {
+    if (!endpoints.isApiMode() || user?.role !== 'hod') {
       setLiveConnected(false);
       return;
     }
@@ -42,8 +44,14 @@ export function StaffApplicationsPage() {
     setLoading(true);
     try {
       const res = await endpoints.approvals.list();
-      const data = res.data as { applications?: Record<string, unknown>[] } | Record<string, unknown>[];
-      const rawList = Array.isArray(data) ? data : Array.isArray(data?.applications) ? data.applications : [];
+      const data = res.data as { studentApplications?: Record<string, unknown>[]; applications?: Record<string, unknown>[] } | Record<string, unknown>[];
+      const rawList = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.studentApplications)
+          ? data.studentApplications
+          : Array.isArray(data?.applications)
+            ? data.applications
+            : [];
       setLiveItems(
         rawList.map((a: Record<string, unknown>, idx: number) => ({
           id: String(a.id ?? `app-${idx}`),
@@ -68,7 +76,7 @@ export function StaffApplicationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [pushToast]);
+  }, [pushToast, user?.role]);
 
   useEffect(() => {
     void loadInbox();

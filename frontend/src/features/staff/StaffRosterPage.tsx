@@ -93,7 +93,8 @@ export function StaffRosterPage() {
     } finally {
       setLoading(false);
     }
-  }, [db.students, pushToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushToast]);
 
   useEffect(() => {
     void loadRoster();

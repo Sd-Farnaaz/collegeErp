@@ -161,7 +161,8 @@ export function HodStructurePage() {
     } finally {
       setLoading(false);
     }
-  }, [db.sessions, db.subjects, pushToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushToast]);
 
   useEffect(() => {
     void loadStructure();

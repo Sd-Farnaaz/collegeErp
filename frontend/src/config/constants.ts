@@ -123,7 +123,6 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'SF-11', label: 'Labs & No-Dues', path: '/staff/labs', phase: 'P4', built: true, iconKey: 'wrench' },
     { id: 'SF-12', label: 'FYP Guidance', path: '/staff/fyp-guidance', phase: 'P5', built: true, iconKey: 'rocket' },
     { id: 'SF-13', label: 'OJT Verification', path: '/staff/ojt-verification', phase: 'P5', built: true, iconKey: 'briefcase' },
-    { id: 'SF-14', label: 'App Verification', path: '/staff/applications', phase: 'P4', built: true, iconKey: 'fileText' },
     { id: 'SF-15', label: 'Leave & Proxy', path: '/staff/leave', phase: 'P4', built: true, iconKey: 'leave' },
     { id: 'ST-01', label: 'Security & Sessions', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
     { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
