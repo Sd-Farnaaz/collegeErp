@@ -375,8 +375,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ otpTarget: null, demoOtpCode: null });
         return { ok: true };
       } catch (err) {
-        const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Invalid or expired OTP.';
-        return { ok: false, error: msg };
+        const e = err && typeof err === 'object' ? (err as { detail?: string; title?: string }) : {};
+        return { ok: false, error: e.detail || e.title || 'Invalid or expired OTP.' };
       }
     }
     const expected = get().demoOtpCode;

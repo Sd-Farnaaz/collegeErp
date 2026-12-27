@@ -128,8 +128,10 @@ export function LoginPage() {
     }
     setOtpSent(true);
     pushToast({
-      title: 'OTP Generated (Demo Mode)',
-      description: `Use 6-digit verification code: ${res.demoOtp}`,
+      title: res.demoOtp ? 'Verification OTP Generated' : 'OTP Request Sent',
+      description: res.demoOtp
+        ? `Use 6-digit verification code: ${res.demoOtp}`
+        : 'If an active account matches, an OTP has been generated. Contact HOD if no code appears.',
       variant: 'info',
     });
   };

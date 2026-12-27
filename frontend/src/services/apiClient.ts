@@ -52,10 +52,11 @@ export function parseProblemDetails(error: unknown): ProblemDetailsError {
       };
     }
     const data = err.response.data;
+    const title = data?.title || defaultTitleForStatus(err.response.status);
     return {
       status: err.response.status,
-      title: data?.title || defaultTitleForStatus(err.response.status),
-      detail: data?.detail || err.message || 'An unexpected error occurred.',
+      title,
+      detail: data?.detail || data?.title || err.message || 'An unexpected error occurred.',
       traceId: data?.traceId,
       errors: data?.errors,
     };
@@ -120,7 +121,8 @@ apiClient.interceptors.response.use(
       original &&
       !original._retry &&
       !original.url?.includes('/auth/login') &&
-      !original.url?.includes('/auth/refresh')
+      !original.url?.includes('/auth/refresh') &&
+      !original.url?.includes('/auth/otp/')
     ) {
       original._retry = true;
       if (!refreshPromise) {
