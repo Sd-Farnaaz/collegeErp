@@ -38,8 +38,8 @@ export function StaffTimetablePage() {
   const { adjustments, addAdjustment } = useFacultyPortalStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
-  const [slots, setSlots] = useState<DisplaySlot[]>(PREVIEW_SLOTS);
-  const [loading, setLoading] = useState(false);
+  const [slots, setSlots] = useState<DisplaySlot[]>(() => (endpoints.isApiMode() ? [] : PREVIEW_SLOTS));
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [modalMode, setModalMode] = useState<'Cancelled' | 'Extra' | 'Swap' | null>(null);
@@ -158,7 +158,7 @@ export function StaffTimetablePage() {
         actions={
           <>
             <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : 'Preview Mode'}
+              {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
             </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadSchedule()}>
               Refresh

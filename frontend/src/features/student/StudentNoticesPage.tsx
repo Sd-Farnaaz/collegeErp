@@ -23,7 +23,7 @@ export function StudentNoticesPage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [apiNotices, setApiNotices] = useState<StudentNoticeItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [filter, setFilter] = useState<FilterKey>('All');
@@ -105,7 +105,7 @@ export function StudentNoticesPage() {
         actions={
           <>
             <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : 'Preview Mode'}
+              {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
             </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadNotices()}>
               Refresh

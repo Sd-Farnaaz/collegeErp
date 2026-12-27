@@ -29,7 +29,7 @@ export function StaffLabsPage() {
 
   const [tab, setTab] = useState<'tickets' | 'nodues' | 'software'>('tickets');
   const [liveTickets, setLiveTickets] = useState<FacultyLabTicketItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [resolving, setResolving] = useState<FacultyLabTicketItem | null>(null);
@@ -120,7 +120,7 @@ export function StaffLabsPage() {
         actions={
           <>
             <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : 'Preview Mode'}
+              {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
             </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadLabs()}>
               Refresh

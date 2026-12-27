@@ -17,7 +17,7 @@ export function StaffMaterialsPage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [items, setItems] = useState<FacultyMaterialItem[]>(materials);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -158,7 +158,7 @@ export function StaffMaterialsPage() {
         actions={
           <>
             <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : 'Preview Mode'}
+              {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
             </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadMaterials()}>
               Refresh

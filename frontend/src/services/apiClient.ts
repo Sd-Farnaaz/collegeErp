@@ -4,15 +4,22 @@ import type { ProblemDetailsError } from '@/types/erp';
 
 const ACCESS_TOKEN_KEY = 'maca_erp_access_token_v1';
 let inMemoryAccessToken: string | null =
-  typeof window !== 'undefined' ? window.sessionStorage.getItem(ACCESS_TOKEN_KEY) : null;
+  typeof window !== 'undefined'
+    ? window.localStorage.getItem(ACCESS_TOKEN_KEY) || window.sessionStorage.getItem(ACCESS_TOKEN_KEY)
+    : null;
 let refreshPromise: Promise<string | null> | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
 
 export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
   if (typeof window !== 'undefined') {
-    if (token) window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
-    else window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+    if (token) {
+      window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
+      window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+      window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+    }
   }
 }
 
