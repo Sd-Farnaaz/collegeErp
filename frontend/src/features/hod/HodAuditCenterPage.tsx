@@ -15,7 +15,6 @@ import { useToastStore } from '@/store/useToastStore';
 import { downloadCsvFile } from '@/services/csvHelpers';
 import { COLLEGE_INFO } from '@/config/constants';
 import { GlassButton, GlassCard, KpiTile, StatusPill } from '@/components/glass';
-import { cn } from '@/utils/cn';
 
 /**
  * HD-11 — Strictly Read-Only Audit Logs Viewer & NAAC/IQAC Export Center
@@ -28,9 +27,7 @@ export function HodAuditCenterPage() {
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'hod' | 'staff' | 'student'>('ALL');
-  const [aiPreviewFlag, setAiPreviewFlag] = useState(false);
-  const [lostFoundFlag, setLostFoundFlag] = useState(true);
-  const [latePenaltyFlag, setLatePenaltyFlag] = useState(true);
+  const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'DATA' | 'AUTH'>('DATA');
 
   useEffect(() => {
     if (!endpoints.isApiMode()) return;
@@ -67,6 +64,9 @@ export function HodAuditCenterPage() {
     const q = search.trim().toLowerCase();
     return db.auditLogs.filter((log) => {
       if (roleFilter !== 'ALL' && log.actorRole !== roleFilter) return false;
+      const isAuthEvent = log.action.startsWith('AUTH_');
+      if (categoryFilter === 'DATA' && isAuthEvent) return false;
+      if (categoryFilter === 'AUTH' && !isAuthEvent) return false;
       if (!q) return true;
       return (
         log.action.toLowerCase().includes(q) ||
@@ -75,7 +75,7 @@ export function HodAuditCenterPage() {
         log.reason.toLowerCase().includes(q)
       );
     });
-  }, [db.auditLogs, search, roleFilter]);
+  }, [db.auditLogs, search, roleFilter, categoryFilter]);
 
   const exportAuditCsv = () => {
     downloadCsvFile(
@@ -147,10 +147,10 @@ export function HodAuditCenterPage() {
       </div>
 
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiTile value={db.auditLogs.length} label="Immutable Audit Events" hint="Append-only PostgreSQL guard" icon={<Lock className="w-4 h-4" />} variant="gold" />
+        <KpiTile value={db.auditLogs.length} label="Immutable Audit Events" hint="Tamper-proof append-only log" icon={<Lock className="w-4 h-4" />} variant="gold" />
         <KpiTile value={db.students.length} label="Students Indexed" hint="BCA & BCS cohorts" icon={<Database className="w-4 h-4" />} />
         <KpiTile value={phase2.sessions.length} label="Locked Lecture Logs" hint="Ready for Criterion II" icon={<FileSpreadsheet className="w-4 h-4" />} />
-        <KpiTile value="3-2-1" label="Backup Policy" hint="Daily encrypted pg_dump" icon={<ShieldCheck className="w-4 h-4" />} />
+        <KpiTile value="3-2-1" label="Backup Policy" hint="Daily encrypted cloud backup" icon={<ShieldCheck className="w-4 h-4" />} />
       </div>
 
       {/* NAAC Export Cards + Dept Feature Flags */}
@@ -202,28 +202,18 @@ export function HodAuditCenterPage() {
         </GlassCard>
 
         <GlassCard className="lg:col-span-5 space-y-3">
-          <h2 className="text-sm font-semibold theme-text">Department Feature Flags</h2>
+          <h2 className="text-sm font-semibold theme-text">Live Department Coverage</h2>
           {[
-            { label: 'AI Study Assistant Preview', value: aiPreviewFlag, toggle: () => setAiPreviewFlag((v) => !v) },
-            { label: 'Lost & Found Module', value: lostFoundFlag, toggle: () => setLostFoundFlag((v) => !v) },
-            { label: 'Auto Late Assignment Penalty', value: latePenaltyFlag, toggle: () => setLatePenaltyFlag((v) => !v) },
-          ].map((f) => (
-            <div key={f.label} className="rounded-xl theme-sub border theme-border p-3 flex items-center justify-between gap-3 text-xs">
-              <span className="theme-text font-medium">{f.label}</span>
-              <button
-                onClick={() => {
-                  f.toggle();
-                  pushToast({ title: `Updated: ${f.label}`, variant: 'info' });
-                }}
-                className={cn(
-                  'px-3 py-1 rounded-full text-[10.5px] font-bold cursor-pointer border transition',
-                  f.value
-                    ? 'bg-status-green/25 border-status-green/55 text-[#9EE8C6]'
-                    : 'theme-chip theme-text-muted',
-                )}
-              >
-                {f.value ? 'ENABLED' : 'OFF'}
-              </button>
+            { label: 'Active Faculty Members', value: `${db.faculty.length} Faculty` },
+            { label: 'Configured Subjects', value: `${db.subjects.length} Subjects` },
+            { label: 'Active Subject Allocations', value: `${db.allocations.length} Allocations` },
+            { label: 'Academic Sessions', value: `${db.sessions.length} Sessions` },
+          ].map((item) => (
+            <div key={item.label} className="rounded-xl theme-sub border theme-border p-3 flex items-center justify-between gap-3 text-xs">
+              <span className="theme-text font-medium">{item.label}</span>
+              <span className="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-gold/15 border border-gold/35 text-gold">
+                {item.value}
+              </span>
             </div>
           ))}
         </GlassCard>
@@ -241,7 +231,16 @@ export function HodAuditCenterPage() {
               className="w-full h-9 pl-9 pr-3 rounded-xl glass-input text-xs"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as 'ALL' | 'DATA' | 'AUTH')}
+              className="h-9 px-3 rounded-xl glass-input text-xs"
+            >
+              <option value="DATA">Academic &amp; Data Changes</option>
+              <option value="ALL">All Events</option>
+              <option value="AUTH">Login &amp; Security Events</option>
+            </select>
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as 'ALL' | 'hod' | 'staff' | 'student')}

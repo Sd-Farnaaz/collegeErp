@@ -193,7 +193,7 @@ export function HodOnboardingPage() {
         ]);
         setCredsOpen(true);
       }
-      pushToast({ title: 'Teacher Added to Neon DB', description: `${facForm.fullName} is now active.`, variant: 'success' });
+      pushToast({ title: 'Teacher Added', description: `${facForm.fullName} is now active.`, variant: 'success' });
       setFacForm((p) => ({ ...p, employeeId: '', fullName: '', email: '', phone: '', permissionFlags: [] }));
     } catch (err) {
       const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Failed to add teacher.';
@@ -248,7 +248,7 @@ export function HodOnboardingPage() {
         ]);
         setCredsOpen(true);
       }
-      pushToast({ title: 'Student Enrolled in Neon DB', description: `${stuForm.fullName} (${stuForm.collegePrn}) added.`, variant: 'success' });
+      pushToast({ title: 'Student Enrolled', description: `${stuForm.fullName} (${stuForm.collegePrn}) added.`, variant: 'success' });
       setStuForm((p) => ({ ...p, collegePrn: '', universityPrn: '', rollNo: '', fullName: '', email: '', phone: '' }));
     } catch (err) {
       const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Failed to create student.';
@@ -263,7 +263,7 @@ export function HodOnboardingPage() {
     try {
       await endpoints.students.remove(id);
       await hydrateFromLiveApi();
-      pushToast({ title: 'Student Removed', description: `${name} deactivated from Neon DB.`, variant: 'info' });
+      pushToast({ title: 'Student Removed', description: `${name} deactivated from department records.`, variant: 'info' });
     } catch {
       pushToast({ title: 'Could not remove student', variant: 'error' });
     } finally {
@@ -299,7 +299,7 @@ export function HodOnboardingPage() {
         shortName: subForm.shortName.trim() || subForm.code.trim().toUpperCase(),
       });
       await hydrateFromLiveApi();
-      pushToast({ title: 'Subject Created', description: `${subForm.code} added to Neon DB.`, variant: 'success' });
+      pushToast({ title: 'Subject Created', description: `${subForm.code} added to department curriculum.`, variant: 'success' });
       setSubForm((p) => ({ ...p, code: '', name: '', shortName: '' }));
     } catch (err) {
       const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Failed to add subject.';
@@ -415,7 +415,7 @@ export function HodOnboardingPage() {
         await hydrateFromLiveApi();
         setDryRunRows([]);
         setFileName('');
-        pushToast({ title: `Imported ${payload.length} Students to Neon DB`, variant: 'success' });
+        pushToast({ title: `Imported ${payload.length} Students`, variant: 'success' });
         return;
       } catch (err) {
         const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'CSV import failed.';
@@ -451,7 +451,7 @@ export function HodOnboardingPage() {
         setConfirmOpen(false);
         pushToast({
           title: `Rollover to ${newLabel} (${newTerm}) Complete`,
-          description: 'Cohorts promoted & new session activated in Neon DB.',
+          description: 'Cohorts promoted & new session activated.',
           variant: 'success',
         });
       } catch (err) {
@@ -477,7 +477,7 @@ export function HodOnboardingPage() {
         <SectionHeader
           eyebrow="Department Onboarding & Master Setup"
           title="Teachers, Students & Structure"
-          subtitle="Manage real MACA faculty, enroll students (1-by-1 or CSV), and configure subjects, cohorts & holidays directly in Neon PostgreSQL."
+          subtitle="Manage real MACA faculty, enroll students (1-by-1 or CSV), and configure subjects, cohorts & holidays."
         />
         <GlassButton variant="ghost" size="sm" onClick={() => { void hydrateFromLiveApi(); void loadCohorts(); }}>
           <RefreshCw className="w-3.5 h-3.5" /> Sync Live DB
@@ -743,7 +743,7 @@ export function HodOnboardingPage() {
                 <h3 className="text-sm font-bold text-ivory flex items-center gap-2">
                   <FileSpreadsheet className="w-4 h-4 text-gold" /> Bulk Student CSV Import
                 </h3>
-                <p className="text-xs text-ivory-muted">Upload a CSV file for dry-run validation and live import into Neon DB.</p>
+                <p className="text-xs text-ivory-muted">Upload a CSV file for dry-run validation and live student import.</p>
               </div>
               <GlassButton
                 variant="ghost"

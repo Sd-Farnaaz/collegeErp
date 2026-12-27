@@ -302,7 +302,7 @@ export function FacultyTeachingPlanPage() {
             <h2 className="text-sm font-semibold theme-text flex items-center gap-2">
               <FileText className="w-4 h-4 text-gold" /> Study Materials Vault
             </h2>
-            <p className="text-xs theme-text-muted">Publish Notes, Lab Manuals, PYQs, PPTs or reference links directly to Neon DB.</p>
+            <p className="text-xs theme-text-muted">Publish Notes, Lab Manuals, PYQs, PPTs or reference links directly to the Student Study Vault.</p>
           </div>
           <StatusPill tone="gold">{materials.length} Items</StatusPill>
         </div>
