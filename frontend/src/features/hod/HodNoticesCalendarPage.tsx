@@ -43,7 +43,7 @@ export function HodNoticesCalendarPage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [tab, setTab] = useState<'notices' | 'calendar'>('notices');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [notices, setNotices] = useState<BackendNoticeDto[]>([]);

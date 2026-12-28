@@ -27,7 +27,7 @@ export function StaffApplicationsPage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [liveItems, setLiveItems] = useState<FacultyStudentAppItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [previewApp, setPreviewApp] = useState<FacultyStudentAppItem | null>(null);

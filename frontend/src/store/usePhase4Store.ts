@@ -338,7 +338,7 @@ const saved = isApi ? {} : loadSaved();
 export const usePhase4Store = create<Phase4State>((set, get) => ({
   assessments: isApi ? [] : saved.assessments?.length ? saved.assessments : INITIAL_LLE,
   attempts: isApi ? [] : saved.attempts?.length ? saved.attempts : INITIAL_ATTEMPTS,
-  labPcs: saved.labPcs?.length ? saved.labPcs : INITIAL_LAB_PCS,
+  labPcs: isApi ? [] : saved.labPcs?.length ? saved.labPcs : INITIAL_LAB_PCS,
   leaves: isApi ? [] : saved.leaves?.length ? saved.leaves : INITIAL_LEAVES,
   approvals: isApi ? [] : saved.approvals?.length ? saved.approvals : INITIAL_APPROVALS,
 

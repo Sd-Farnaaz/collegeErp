@@ -93,7 +93,7 @@ export function HodFacultyDirectoryPage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [rows, setRows] = useState<BackendFacultyDto[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
