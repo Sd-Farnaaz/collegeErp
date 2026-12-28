@@ -58,6 +58,48 @@ const StaffLleStudioPage = lazy(() =>
 const StudentLabGridPage = lazy(() =>
   import('@/features/student/StudentLabGridPage').then((m) => ({ default: m.StudentLabGridPage })),
 );
+const StudentApplicationsPage = lazy(() =>
+  import('@/features/student/StudentApplicationsPage').then((m) => ({ default: m.StudentApplicationsPage })),
+);
+const StudentMaterialsPage = lazy(() =>
+  import('@/features/student/StudentMaterialsPage').then((m) => ({ default: m.StudentMaterialsPage })),
+);
+const StudentNoticesPage = lazy(() =>
+  import('@/features/student/StudentNoticesPage').then((m) => ({ default: m.StudentNoticesPage })),
+);
+const StaffRosterPage = lazy(() =>
+  import('@/features/staff/StaffRosterPage').then((m) => ({ default: m.StaffRosterPage })),
+);
+const StaffTimetablePage = lazy(() =>
+  import('@/features/staff/StaffTimetablePage').then((m) => ({ default: m.StaffTimetablePage })),
+);
+const StaffMaterialsPage = lazy(() =>
+  import('@/features/staff/StaffMaterialsPage').then((m) => ({ default: m.StaffMaterialsPage })),
+);
+const StaffLabsPage = lazy(() =>
+  import('@/features/staff/StaffLabsPage').then((m) => ({ default: m.StaffLabsPage })),
+);
+const StaffFypGuidancePage = lazy(() =>
+  import('@/features/staff/StaffFypGuidancePage').then((m) => ({ default: m.StaffFypGuidancePage })),
+);
+const StaffOjtVerificationPage = lazy(() =>
+  import('@/features/staff/StaffOjtVerificationPage').then((m) => ({ default: m.StaffOjtVerificationPage })),
+);
+const StaffApplicationsPage = lazy(() =>
+  import('@/features/staff/StaffApplicationsPage').then((m) => ({ default: m.StaffApplicationsPage })),
+);
+const HodStructurePage = lazy(() =>
+  import('@/features/hod/HodStructurePage').then((m) => ({ default: m.HodStructurePage })),
+);
+const HodFacultyDirectoryPage = lazy(() =>
+  import('@/features/hod/HodFacultyDirectoryPage').then((m) => ({ default: m.HodFacultyDirectoryPage })),
+);
+const HodPolicyDefaultersPage = lazy(() =>
+  import('@/features/hod/HodPolicyDefaultersPage').then((m) => ({ default: m.HodPolicyDefaultersPage })),
+);
+const HodNoticesCalendarPage = lazy(() =>
+  import('@/features/hod/HodNoticesCalendarPage').then((m) => ({ default: m.HodNoticesCalendarPage })),
+);
 const StaffLeaveProxyPage = lazy(() =>
   import('@/features/staff/StaffLeaveProxyPage').then((m) => ({ default: m.StaffLeaveProxyPage })),
 );
@@ -79,8 +121,8 @@ const HodOnboardingPage = lazy(() =>
 const HodAllocationPage = lazy(() =>
   import('@/features/hod/HodAllocationPage').then((m) => ({ default: m.HodAllocationPage })),
 );
-const VerifySlipPage = lazy(() =>
-  import('@/pages/VerifySlipPage').then((m) => ({ default: m.VerifySlipPage })),
+const ProfileSettingsPage = lazy(() =>
+  import('@/features/settings/ProfileSettingsPage').then((m) => ({ default: m.ProfileSettingsPage })),
 );
 
 function RouteLoader() {
@@ -105,7 +147,6 @@ export function AppRoutes() {
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/verify/:refId" element={<VerifySlipPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
         {/* ST-01 Mandatory First-Login Reset */}
@@ -125,6 +166,16 @@ export function AppRoutes() {
             <ProtectedRoute>
               <WithShell>
                 <ActiveSessionsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <WithShell>
+                <ProfileSettingsPage />
               </WithShell>
             </ProtectedRoute>
           }
@@ -203,6 +254,146 @@ export function AppRoutes() {
             <ProtectedRoute allowedRoles={['student', 'hod']}>
               <WithShell>
                 <StudentAttendancePage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/applications"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentApplicationsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/materials"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentMaterialsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/notices"
+          element={
+            <ProtectedRoute allowedRoles={['student', 'hod']}>
+              <WithShell>
+                <StudentNoticesPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/roster"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffRosterPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/timetable"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffTimetablePage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/materials"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffMaterialsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/labs"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffLabsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/fyp-guidance"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffFypGuidancePage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/ojt-verification"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffOjtVerificationPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/applications"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffApplicationsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod/structure"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodStructurePage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod/faculty"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodFacultyDirectoryPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod/policy-defaulters"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodPolicyDefaultersPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod/notices-calendar"
+          element={
+            <ProtectedRoute allowedRoles={['hod']}>
+              <WithShell>
+                <HodNoticesCalendarPage />
               </WithShell>
             </ProtectedRoute>
           }

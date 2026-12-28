@@ -2,12 +2,25 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { API_CONFIG } from '@/config/constants';
 import type { ProblemDetailsError } from '@/types/erp';
 
-let inMemoryAccessToken: string | null = null;
+const ACCESS_TOKEN_KEY = 'maca_erp_access_token_v1';
+let inMemoryAccessToken: string | null =
+  typeof window !== 'undefined'
+    ? window.localStorage.getItem(ACCESS_TOKEN_KEY) || window.sessionStorage.getItem(ACCESS_TOKEN_KEY)
+    : null;
 let refreshPromise: Promise<string | null> | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
 
 export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
+  if (typeof window !== 'undefined') {
+    if (token) {
+      window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
+      window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+      window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+    }
+  }
 }
 
 export function getAccessToken(): string | null {
@@ -39,10 +52,11 @@ export function parseProblemDetails(error: unknown): ProblemDetailsError {
       };
     }
     const data = err.response.data;
+    const title = data?.title || defaultTitleForStatus(err.response.status);
     return {
       status: err.response.status,
-      title: data?.title || defaultTitleForStatus(err.response.status),
-      detail: data?.detail || err.message || 'An unexpected error occurred.',
+      title,
+      detail: data?.detail || data?.title || err.message || 'An unexpected error occurred.',
       traceId: data?.traceId,
       errors: data?.errors,
     };
@@ -107,7 +121,8 @@ apiClient.interceptors.response.use(
       original &&
       !original._retry &&
       !original.url?.includes('/auth/login') &&
-      !original.url?.includes('/auth/refresh')
+      !original.url?.includes('/auth/refresh') &&
+      !original.url?.includes('/auth/otp/')
     ) {
       original._retry = true;
       if (!refreshPromise) {

@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { API_CONFIG } from '@/config/constants';
+import { endpoints } from '@/services/endpoints';
+import { useErpStore } from '@/store/useErpStore';
 
 export type LleQuestionType = 'MCQ' | 'MSQ' | 'TF' | 'Short' | 'Code';
 
@@ -357,6 +359,29 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ assessments: next });
     const s = get();
     persist({ assessments: next, attempts: s.attempts, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
+    if (endpoints.isApiMode()) {
+      const subjects = useErpStore.getState().db.subjects;
+      const sub = subjects.find((x) => x.code === payload.subjectCode) ?? subjects[0];
+      if (sub) {
+        void endpoints.lle
+          .createAssessment({
+            subjectId: sub.id,
+            title: payload.title,
+            durationMinutes: payload.durationMinutes,
+            maxMarks: 50,
+            isPublished: true,
+          })
+          .then((res) => {
+            const serverId = (res.data as { id?: string })?.id;
+            if (serverId) {
+              set((st) => ({
+                assessments: st.assessments.map((a) => (a.id === created.id ? { ...a, id: serverId } : a)),
+              }));
+            }
+          })
+          .catch(() => undefined);
+      }
+    }
     return created;
   },
 
@@ -374,6 +399,17 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ assessments: next });
     const s = get();
     persist({ assessments: next, attempts: s.attempts, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
+    if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(assessmentId)) {
+      const payload = questions.map((q, i) => ({
+        orderNo: i + 1,
+        type: q.type === 'Short' ? 'Short' : q.type === 'Code' ? 'Code' : 'Mcq',
+        prompt: q.prompt,
+        options: q.options ?? [],
+        correctAnswer: String(q.correctAnswer ?? 0),
+        marks: q.marks,
+      }));
+      void endpoints.lle.addQuestions(assessmentId, payload).catch(() => undefined);
+    }
   },
 
   addLleQuestion: (assessmentId, q) => {
@@ -385,6 +421,20 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ assessments: next });
     const s = get();
     persist({ assessments: next, attempts: s.attempts, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
+    if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(assessmentId)) {
+      void endpoints.lle
+        .addQuestions(assessmentId, [
+          {
+            orderNo: 1,
+            type: q.type === 'Short' ? 'Short' : q.type === 'Code' ? 'Code' : 'Mcq',
+            prompt: q.prompt,
+            options: q.options ?? [],
+            correctAnswer: String(q.correctAnswer ?? 0),
+            marks: q.marks,
+          },
+        ])
+        .catch(() => undefined);
+    }
   },
 
   togglePublishLle: (assessmentId) => {
@@ -394,6 +444,14 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ assessments: next });
     const s = get();
     persist({ assessments: next, attempts: s.attempts, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
+    if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(assessmentId)) {
+      const target = next.find((a) => a.id === assessmentId);
+      if (target) {
+        void endpoints.lle
+          .publishAssessment(assessmentId, { isPublished: true, resultsPublished: target.resultsPublished })
+          .catch(() => undefined);
+      }
+    }
   },
 
   submitLleAttempt: (attempt) => {
@@ -406,6 +464,15 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ attempts: next });
     const s = get();
     persist({ assessments: s.assessments, attempts: next, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
+    if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(attempt.assessmentId)) {
+      void endpoints.lle
+        .submitAttempt(attempt.assessmentId, {
+          startedAt: new Date().toISOString(),
+          answers: attempt.answers,
+          tabSwitchCount: 0,
+        })
+        .catch(() => undefined);
+    }
   },
 
   gradeLleAttempt: (attemptId, manualScore) => {
@@ -415,6 +482,9 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ attempts: next });
     const s = get();
     persist({ assessments: s.assessments, attempts: next, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
+    if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(attemptId)) {
+      void endpoints.lle.gradeAttempt(attemptId, { manualScore }).catch(() => undefined);
+    }
   },
 
   reportLabIssue: (pcId, status, note) => {
@@ -422,6 +492,9 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ labPcs: next });
     const s = get();
     persist({ assessments: s.assessments, attempts: s.attempts, labPcs: next, leaves: s.leaves, approvals: s.approvals });
+    if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(pcId)) {
+      void endpoints.labs.reportFault(pcId, note).catch(() => undefined);
+    }
   },
 
   resolveLabPc: (pcId) => {
@@ -431,6 +504,11 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ labPcs: next });
     const s = get();
     persist({ assessments: s.assessments, attempts: s.attempts, labPcs: next, leaves: s.leaves, approvals: s.approvals });
+    if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(pcId)) {
+      void endpoints.labs
+        .resolveFault(pcId, { resolutionNote: 'Resolved by Lab Incharge', newStatus: 'Working' })
+        .catch(() => undefined);
+    }
   },
 
   createLeaveRequest: (item) => {
@@ -445,9 +523,29 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     set({ leaves: next });
     const s = get();
     persist({ assessments: s.assessments, attempts: s.attempts, labPcs: s.labPcs, leaves: next, approvals: s.approvals });
+    if (endpoints.isApiMode()) {
+      const leaveType = item.leaveType.includes('Medical')
+        ? 'Medical'
+        : item.leaveType.includes('Duty')
+          ? 'Duty'
+          : item.leaveType.includes('Earned')
+            ? 'Earned'
+            : 'Casual';
+      void endpoints.leaves
+        .create({
+          leaveType,
+          fromDate: item.fromDate,
+          toDate: item.toDate,
+          reason: item.reason,
+        })
+        .catch(() => undefined);
+    }
   },
 
   respondProxy: (leaveId, accept) => {
+    if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(leaveId)) {
+      void endpoints.leaves.proxyRespond(leaveId, accept).catch(() => undefined);
+    }
     const state = get();
     const target = state.leaves.find((l) => l.id === leaveId);
     const nextLeaves = state.leaves.map((l) =>

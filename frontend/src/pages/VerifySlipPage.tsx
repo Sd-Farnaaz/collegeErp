@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowLeft, CheckCircle2, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, QrCode, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { COLLEGE_INFO } from '@/config/constants';
 import { apiClient } from '@/services/apiClient';
 import { GlassButton, GlassCard, StatusPill, ThemeToggle } from '@/components/glass';
@@ -16,19 +16,34 @@ interface LiveSlipVerification {
   issuedAtUtc: string;
 }
 
+function extractVerifyError(err: unknown): string {
+  if (err && typeof err === 'object') {
+    const axiosLike = err as { response?: { data?: { message?: string; title?: string } }; detail?: string };
+    if (axiosLike.response?.data?.message) return String(axiosLike.response.data.message);
+    if (axiosLike.response?.data?.title) return String(axiosLike.response.data.title);
+    if (axiosLike.detail && !axiosLike.detail.startsWith('Request failed with status code')) {
+      return String(axiosLike.detail);
+    }
+  }
+  return 'No matching certificate or application slip found.';
+}
+
 export function VerifySlipPage() {
   const { refId = '' } = useParams();
+  const navigate = useNavigate();
+  const [queryRef, setQueryRef] = useState(refId);
   const [record, setRecord] = useState<LiveSlipVerification | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [notFoundMsg, setNotFoundMsg] = useState('');
 
   useEffect(() => {
+    setQueryRef(refId);
     let active = true;
     const clean = refId.trim();
     if (!clean) {
       setLoading(false);
       setRecord(null);
-      setNotFoundMsg('No slip reference ID provided.');
+      setNotFoundMsg('');
       return;
     }
     setLoading(true);
@@ -42,11 +57,7 @@ export function VerifySlipPage() {
       .catch((err) => {
         if (!active) return;
         setRecord(null);
-        const msg =
-          err && typeof err === 'object' && 'detail' in err && err.detail
-            ? String(err.detail)
-            : 'No matching certificate or application slip found.';
-        setNotFoundMsg(msg);
+        setNotFoundMsg(extractVerifyError(err));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -56,8 +67,18 @@ export function VerifySlipPage() {
     };
   }, [refId]);
 
+  const handleLookup = (e: FormEvent) => {
+    e.preventDefault();
+    const clean = queryRef.trim().toUpperCase();
+    if (!clean) return;
+    navigate(`/verify/${encodeURIComponent(clean)}`);
+  };
+
+  const cleanRef = refId.trim();
   const verifyUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}/verify/${refId}` : `https://maca.ac.in/verify/${refId}`;
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/verify/${encodeURIComponent(cleanRef)}`
+      : `https://maca.ac.in/verify/${encodeURIComponent(cleanRef)}`;
 
   return (
     <div className="min-h-screen hero-campus-backdrop flex flex-col">
@@ -86,22 +107,58 @@ export function VerifySlipPage() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <GlassCard variant="strong" padding="lg" className="w-full max-w-2xl">
+        <GlassCard variant="strong" padding="lg" className="w-full max-w-2xl space-y-5">
+          <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-2.5">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={queryRef}
+                onChange={(e) => setQueryRef(e.target.value)}
+                placeholder="Enter Slip Reference ID (e.g., MACA-BON-2026-XXXXXX)"
+                className="glass-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs font-mono theme-text"
+              />
+            </div>
+            <GlassButton type="submit" variant="gold" size="sm" icon={<QrCode className="w-4 h-4" />}>
+              Verify Slip
+            </GlassButton>
+          </form>
+
           {loading ? (
             <div className="text-center py-10 space-y-3">
               <Loader2 className="w-8 h-8 animate-spin text-gold mx-auto" />
-              <p className="text-xs theme-text-muted">Verifying reference <code className="font-mono">{refId}</code> against live department ledger…</p>
+              <p className="text-xs theme-text-muted">
+                Verifying reference <code className="font-mono">{cleanRef}</code> against live department ledger…
+              </p>
+            </div>
+          ) : !cleanRef ? (
+            <div className="text-center py-8 space-y-3">
+              <div className="w-14 h-14 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-gold mx-auto">
+                <QrCode className="w-7 h-7" />
+              </div>
+              <h1 className="text-xl font-bold theme-text">Verify a Department Slip</h1>
+              <p className="text-xs theme-text-muted max-w-md mx-auto leading-relaxed">
+                Paste any Bonafide Certificate, Duty Leave, or Leave reference ID above (for example{' '}
+                <code className="font-mono text-gold">MACA-BON-2026-XXXXXX</code>) or scan the QR code printed on a student&apos;s slip.
+              </p>
             </div>
           ) : record ? (
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gold/25">
                 <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${record.valid ? 'bg-status-green/20 border-status-green/50 text-status-green' : 'bg-status-amber/20 border-status-amber/50 text-status-amber'}`}>
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${
+                      record.valid
+                        ? 'bg-status-green/20 border-status-green/50 text-status-green'
+                        : 'bg-status-amber/20 border-status-amber/50 text-status-amber'
+                    }`}
+                  >
                     {record.valid ? <ShieldCheck className="w-6 h-6" /> : <ShieldAlert className="w-6 h-6" />}
                   </div>
                   <div>
                     <StatusPill tone={record.valid ? 'green' : 'amber'}>
-                      <CheckCircle2 className="w-3 h-3" /> {record.valid ? 'Authentic · HOD Approved' : `Status: ${record.status}`}
+                      <CheckCircle2 className="w-3 h-3" />{' '}
+                      {record.valid ? 'Authentic · HOD Approved' : `Status: ${record.status}`}
                     </StatusPill>
                     <h1 className="text-lg font-bold theme-text mt-1">{record.refId}</h1>
                   </div>
@@ -138,9 +195,12 @@ export function VerifySlipPage() {
               </div>
               <h1 className="text-xl font-bold theme-text">Slip Reference Not Found</h1>
               <p className="text-xs theme-text-muted max-w-md mx-auto">
-                {notFoundMsg || `No issued slip matches reference ${refId}.`}
+                {notFoundMsg || `No issued slip matches reference ${cleanRef}.`}
               </p>
-              <div className="pt-2">
+              <div className="pt-2 flex flex-wrap justify-center gap-2">
+                <Link to="/verify">
+                  <GlassButton variant="ghost" size="sm">Clear &amp; Search Again</GlassButton>
+                </Link>
                 <Link to="/">
                   <GlassButton variant="gold" size="sm">Back to Portal</GlassButton>
                 </Link>

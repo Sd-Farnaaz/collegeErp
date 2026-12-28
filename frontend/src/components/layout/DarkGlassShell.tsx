@@ -1,12 +1,15 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
+  Briefcase,
   CalendarDays,
   CheckSquare,
   ClipboardCheck,
   FileCheck2,
+  FileText,
+  FolderOpen,
   GitBranch,
   History,
   LayoutDashboard,
@@ -19,9 +22,13 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
   Timer,
   Upload,
+  Users,
   WifiOff,
+  Wrench,
   X,
 } from 'lucide-react';
 import { COLLEGE_INFO, NAV_BY_ROLE, type NavItemConfig } from '@/config/constants';
@@ -29,6 +36,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useErpStore } from '@/store/useErpStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { endpoints } from '@/services/endpoints';
+import { hydrateFromLiveApi } from '@/services/liveSync';
 import { cn } from '@/utils/cn';
 import { StatusPill, ThemeToggle } from '@/components/glass';
 
@@ -49,12 +58,32 @@ function renderIcon(key: NavItemConfig['iconKey'], className = 'w-4 h-4') {
     case 'shield': return <ShieldCheck className={className} />;
     case 'leave': return <PlaneTakeoff className={className} />;
     case 'history': return <History className={className} />;
+    case 'users': return <Users className={className} />;
+    case 'sliders': return <SlidersHorizontal className={className} />;
+    case 'bell': return <Bell className={className} />;
+    case 'wrench': return <Wrench className={className} />;
+    case 'briefcase': return <Briefcase className={className} />;
+    case 'fileText': return <FileText className={className} />;
+    case 'folder': return <FolderOpen className={className} />;
+    case 'sparkles': return <Sparkles className={className} />;
     default: return <Settings className={className} />;
   }
 }
 
+let hydratedUserId: string | null = null;
+
 export function DarkGlassShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuthStore();
+
+  useEffect(() => {
+    if (!user || !endpoints.isApiMode()) {
+      hydratedUserId = null;
+      return;
+    }
+    if (hydratedUserId === user.id) return;
+    hydratedUserId = user.id;
+    void hydrateFromLiveApi(user.role);
+  }, [user]);
   const { db } = useErpStore();
   const { openDrawer, unreadCount } = useNotificationStore();
   const online = useOnlineStatus();
@@ -171,14 +200,6 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="px-3.5 py-4 border-t border-[#C7A56A]/15 space-y-1">
-        <Link
-          to="/verify/DL-0042"
-          onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-3 px-3.5 py-2 rounded-xl text-[12.5px] text-[#E5D9CE]/75 hover:text-[#E7CE99] hover:bg-white/6 transition"
-        >
-          <ShieldCheck className="w-4 h-4 text-[#C7A56A]" />
-          <span className="truncate">Verify Slip (QR)</span>
-        </Link>
         <button
           onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium text-[#E5D9CE]/80 hover:text-[#FCA5A5] hover:bg-[#A33A3A]/22 transition cursor-pointer"
@@ -296,13 +317,21 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
               <ThemeToggle />
 
               <Link
-                to="/auth/sessions"
+                to="/profile"
                 className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full glass-surface hover:border-gold/55 transition"
-                title="Account Security & Profile"
+                title="Profile & Settings"
               >
-                <div className="w-7 h-7 rounded-full bg-[#641B25] border border-[#C7A56A]/65 flex items-center justify-center text-[11px] font-bold text-[#F7EFE6]">
-                  {user.avatarInitials}
-                </div>
+                {user.profilePhotoUrl ? (
+                  <img
+                    src={user.profilePhotoUrl}
+                    alt={user.name}
+                    className="w-7 h-7 rounded-full object-cover border border-[#C7A56A]/75"
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-[#641B25] border border-[#C7A56A]/65 flex items-center justify-center text-[11px] font-bold text-[#F7EFE6]">
+                    {user.avatarInitials}
+                  </div>
+                )}
                 <div className="hidden sm:block text-left leading-tight">
                   <div className="text-xs font-semibold theme-text truncate max-w-[125px]">{user.name}</div>
                   <div className="text-[10px] theme-gold capitalize">{user.role}</div>

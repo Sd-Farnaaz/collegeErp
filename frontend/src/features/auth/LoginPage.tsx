@@ -10,6 +10,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { COLLEGE_INFO, ROLE_HOME } from '@/config/constants';
+import { endpoints } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, StatusPill, ThemeToggle } from '@/components/glass';
@@ -53,6 +54,13 @@ export function LoginPage() {
     const status = getLockoutStatus(identifier);
     setLockedUntil(status.locked ? status.lockedUntil : null);
   }, [identifier, getLockoutStatus]);
+
+  useEffect(() => {
+    // Pre-warm Render backend while the user enters credentials so login responds immediately
+    if (endpoints.isApiMode()) {
+      void endpoints.health.check(true).catch(() => undefined);
+    }
+  }, []);
 
   useEffect(() => {
     if (!lockedUntil) {
@@ -120,8 +128,10 @@ export function LoginPage() {
     }
     setOtpSent(true);
     pushToast({
-      title: 'OTP Generated (Demo Mode)',
-      description: `Use 6-digit verification code: ${res.demoOtp}`,
+      title: res.demoOtp ? 'Verification OTP Generated' : 'OTP Request Sent',
+      description: res.demoOtp
+        ? `Use 6-digit verification code: ${res.demoOtp}`
+        : 'If an active account matches, an OTP has been generated. Contact HOD if no code appears.',
       variant: 'info',
     });
   };

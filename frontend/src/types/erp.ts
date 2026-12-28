@@ -53,6 +53,12 @@ export interface AuthUser {
   batch?: PracticalBatch;
   studentId?: string;
   facultyId?: string;
+  phone?: string;
+  address?: string;
+  qualification?: string;
+  specialization?: string;
+  officeRoom?: string;
+  profilePhotoUrl?: string;
   lastLoginAt: string;
 }
 
@@ -202,13 +208,30 @@ export interface NoticePreviewItem {
 }
 
 export interface PublicSlipVerification {
-  refId: string;
   valid: boolean;
+  refId: string;
   type: string;
-  issuedTo: string;
-  cohort: string;
-  approvedBy: string;
-  approvedAt: string;
-  sha256: string;
-  department: string;
+  status: string;
+  holderName: string;
+  programme: string;
+  issuedAtUtc: string;
+}
+
+export type StudentApplicationType = 'Bonafide' | 'DutyLeave' | 'Leave';
+
+export interface StudentApplicationDto {
+  id: string;
+  refId: string;
+  studentId: string;
+  studentName: string;
+  collegePrn: string;
+  type: StudentApplicationType | string;
+  subject: string;
+  reason: string;
+  fromDate?: string | null;
+  toDate?: string | null;
+  status: 'Pending' | 'Approved' | 'Rejected' | string;
+  hodRemarks?: string | null;
+  createdAt: string;
+  reviewedAt?: string | null;
 }
