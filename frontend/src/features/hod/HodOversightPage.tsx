@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Plus, Rocket, Search, Users } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
 import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, GlassModal, KpiTile, StatusPill } from '@/components/glass';
@@ -67,7 +68,29 @@ export function HodOversightPage() {
   const faculty = useErpStore((s) => s.db.faculty);
   const pushToast = useToastStore((s) => s.pushToast);
 
-  const [groups, setGroups] = useState<FypGroup[]>(INITIAL_GROUPS);
+  const [groups, setGroups] = useState<FypGroup[]>(() => (endpoints.isApiMode() ? [] : INITIAL_GROUPS));
+
+  useEffect(() => {
+    if (!endpoints.isApiMode()) return;
+    void endpoints.oversight
+      .listFypGroups()
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        setGroups(
+          list.map((g: Record<string, unknown>, idx: number) => ({
+            id: String(g.id ?? `fyp-${idx}`),
+            groupCode: String(g.code ?? g.groupCode ?? `GRP-${String(idx + 1).padStart(2, '0')}`),
+            title: String(g.title ?? 'Project Proposal'),
+            programme: String(g.cohortLabel ?? '').toUpperCase().includes('BCS') ? 'BCS' : 'BCA',
+            guideName: String(g.guideName ?? 'Assigned Guide'),
+            membersCount: Array.isArray(g.members) ? g.members.length : Number(g.membersCount ?? 3),
+            milestones: [1, 0, 0, 0, 0] as [number, number, number, number, number],
+            vivaDate: g.vivaDate ? String(g.vivaDate) : undefined,
+          })),
+        );
+      })
+      .catch(() => undefined);
+  }, []);
   const [testTitle, setTestTitle] = useState('');
   const [vivaGroup, setVivaGroup] = useState<FypGroup | null>(null);
   const [vivaDate, setVivaDate] = useState('2027-02-22');

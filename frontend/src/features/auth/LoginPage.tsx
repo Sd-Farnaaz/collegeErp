@@ -355,7 +355,7 @@ export function LoginPage() {
                       type="text"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. student@demo.maca.erp"
+                      placeholder="Enter your registered Email, PRN, or Employee ID"
                       className="flex-1 h-11 px-4 rounded-xl glass-input text-sm"
                     />
                     <GlassButton
@@ -370,14 +370,18 @@ export function LoginPage() {
                   </div>
                 </div>
 
-                {otpSent && demoOtpCode && (
+                {otpSent && demoOtpCode ? (
                   <div className="rounded-xl bg-gold/15 border border-gold/45 px-3.5 py-2.5 text-xs flex items-center justify-between">
-                    <span className="text-gold-soft">Demo SMTP OTP Preview:</span>
+                    <span className="text-gold-soft">Verification OTP Code:</span>
                     <span className="font-mono font-bold text-sm text-gold-bright tracking-widest">
                       {demoOtpCode}
                     </span>
                   </div>
-                )}
+                ) : otpSent ? (
+                  <div className="rounded-xl bg-status-amber/15 border border-status-amber/40 px-3.5 py-2.5 text-xs text-ivory-soft">
+                    No active account matched that Email / PRN / Employee ID. Please check your exact registered Email or PRN and try again.
+                  </div>
+                ) : null}
 
                 {otpSent && (
                   <>

@@ -16,7 +16,7 @@ export function StaffOjtVerificationPage() {
   const { ojtMentees, toggleOjtVerify, toggleOjtDiary, setOjtRemark } = useFacultyPortalStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
-  const [entries, setEntries] = useState<FacultyOjtItem[]>(ojtMentees);
+  const [entries, setEntries] = useState<FacultyOjtItem[]>(() => (endpoints.isApiMode() ? [] : ojtMentees));
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
   const [remarkDraft, setRemarkDraft] = useState<Record<string, string>>({});

@@ -149,12 +149,19 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     });
   },
 
-  markAllRead: (role) =>
+  markAllRead: (role) => {
+    if (endpoints.isApiMode()) {
+      const unread = get().items.filter((n) => n.roles.includes(role) && !n.read);
+      unread.forEach((n) => {
+        void endpoints.notices.markRead(n.id).catch(() => undefined);
+      });
+    }
     set((s) => {
       const next = s.items.map((n) => (n.roles.includes(role) ? { ...n, read: true } : n));
       persist(next);
       return { items: next };
-    }),
+    });
+  },
 
   removeOne: (id) =>
     set((s) => {

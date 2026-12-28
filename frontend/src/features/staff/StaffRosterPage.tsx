@@ -34,7 +34,7 @@ export function StaffRosterPage() {
     user?.role === 'hod' || Boolean(user?.permissionFlags?.includes('is_class_coordinator'));
 
   const [rows, setRows] = useState<RosterRow[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [selectedCohort, setSelectedCohort] = useState('ALL');

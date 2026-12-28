@@ -18,7 +18,7 @@ export function StaffMaterialsPage() {
   const { materials, addMaterial, toggleMaterialPublish, removeMaterial } = useFacultyPortalStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
-  const [items, setItems] = useState<FacultyMaterialItem[]>([]);
+  const [items, setItems] = useState<FacultyMaterialItem[]>(() => (endpoints.isApiMode() ? [] : materials));
   const [subjects, setSubjects] = useState<BackendSubjectDto[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);

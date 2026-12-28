@@ -57,7 +57,7 @@ export function HodStructurePage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [tab, setTab] = useState<StructureTab>('cohorts');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [sessions, setSessions] = useState<BackendSessionDto[]>([]);

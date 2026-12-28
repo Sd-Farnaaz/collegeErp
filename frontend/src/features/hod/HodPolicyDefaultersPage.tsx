@@ -89,7 +89,7 @@ export function HodPolicyDefaultersPage() {
   const [cohorts, setCohorts] = useState<BackendCohortDto[]>([]);
   const [rawDefaulters, setRawDefaulters] = useState<Record<string, unknown>[]>([]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [saving, setSaving] = useState(false);
   const [liveConnected, setLiveConnected] = useState(false);
 
