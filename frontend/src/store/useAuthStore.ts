@@ -132,13 +132,33 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
         const mappedUser = applyProfileOverrides(mapBackendUser(res.data.user));
         setAccessToken(res.data.accessToken);
-        if (rememberMe) {
-          localStorage.setItem(API_USER_KEY, JSON.stringify(mappedUser));
-          sessionStorage.removeItem(API_USER_KEY);
-        } else {
-          sessionStorage.setItem(API_USER_KEY, JSON.stringify(mappedUser));
-          localStorage.removeItem(API_USER_KEY);
-        }
+        const persistUser = (u: AuthUser) => {
+          const target = rememberMe ? localStorage : sessionStorage;
+          const other = rememberMe ? sessionStorage : localStorage;
+          other.removeItem(API_USER_KEY);
+          try {
+            target.setItem(API_USER_KEY, JSON.stringify(u));
+          } catch {
+            // If a large legacy profilePhotoUrl blew localStorage quota, prune it & retry cleanly
+            try {
+              const { profilePhotoUrl: _drop, ...compact } = u;
+              target.setItem(API_USER_KEY, JSON.stringify(compact));
+              const rawOv = localStorage.getItem(PROFILE_OVERRIDES_KEY);
+              if (rawOv) {
+                const parsedOv = JSON.parse(rawOv) as Record<string, Partial<AuthUser>>;
+                for (const k of Object.keys(parsedOv)) {
+                  if ((parsedOv[k]?.profilePhotoUrl?.length ?? 0) > 120_000) {
+                    delete parsedOv[k].profilePhotoUrl;
+                  }
+                }
+                localStorage.setItem(PROFILE_OVERRIDES_KEY, JSON.stringify(parsedOv));
+              }
+            } catch {
+              // ignore storage errors so login never fails
+            }
+          }
+        };
+        persistUser(mappedUser);
         set({
           user: mappedUser,
           pendingTempPassword: mappedUser.mustResetPassword ? password : null,
@@ -465,8 +485,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const all = raw ? (JSON.parse(raw) as Record<string, Partial<AuthUser>>) : {};
       all[current.id] = { ...(all[current.id] || {}), ...patch, avatarInitials: nextUser.avatarInitials };
       localStorage.setItem(PROFILE_OVERRIDES_KEY, JSON.stringify(all));
-      if (localStorage.getItem(API_USER_KEY)) localStorage.setItem(API_USER_KEY, JSON.stringify(nextUser));
-      if (sessionStorage.getItem(API_USER_KEY)) sessionStorage.setItem(API_USER_KEY, JSON.stringify(nextUser));
+      const { profilePhotoUrl: _drop, ...compactUser } = nextUser;
+      const toStore = (nextUser.profilePhotoUrl?.length ?? 0) > 120_000 ? compactUser : nextUser;
+      if (localStorage.getItem(API_USER_KEY)) localStorage.setItem(API_USER_KEY, JSON.stringify(toStore));
+      if (sessionStorage.getItem(API_USER_KEY)) sessionStorage.setItem(API_USER_KEY, JSON.stringify(toStore));
     } catch {
       // ignore storage errors
     }

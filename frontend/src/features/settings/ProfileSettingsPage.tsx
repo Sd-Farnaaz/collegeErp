@@ -44,11 +44,25 @@ export function ProfileSettingsPage() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoUrl(reader.result);
-        updateProfile({ profilePhotoUrl: reader.result });
+      if (typeof reader.result !== 'string') return;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 256;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const compressed = ctx
+          ? (ctx.drawImage(img, 0, 0, w, h), canvas.toDataURL('image/jpeg', 0.82))
+          : (reader.result as string);
+        setPhotoUrl(compressed);
+        updateProfile({ profilePhotoUrl: compressed });
         pushToast({ title: 'Profile Photo Updated', variant: 'success' });
-      }
+      };
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
   };
