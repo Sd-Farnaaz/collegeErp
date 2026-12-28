@@ -393,16 +393,29 @@ export async function hydrateFromLiveApi(role?: 'student' | 'staff' | 'hod'): Pr
         })),
       },
     }));
-    const mappedNotifs: AppNotification[] = noticesRes.value.data.map((n) => ({
-      id: n.id,
-      title: n.title,
-      message: n.body,
-      category: n.category === 'Attendance' ? 'Attendance' : n.category === 'Assignment' ? 'Tasks' : 'Circulars',
-      timeLabel: (n.createdAt || new Date().toISOString()).slice(0, 10),
-      createdAt: n.createdAt || new Date().toISOString(),
-      read: Boolean(n.isRead),
-      roles: ['public', 'student', 'staff', 'hod'],
-    }));
+    const mappedNotifs: AppNotification[] = noticesRes.value.data.map((n) => {
+      const defaultLink =
+        role === 'student'
+          ? n.category === 'Assignment'
+            ? '/student/assignments'
+            : n.category === 'Attendance'
+              ? '/student/attendance'
+              : '/student/notices'
+          : role === 'hod'
+            ? '/hod/notices-calendar'
+            : '/staff/dashboard';
+      return {
+        id: n.id,
+        title: n.title,
+        message: n.body,
+        category: n.category === 'Attendance' ? 'Attendance' : n.category === 'Assignment' ? 'Tasks' : 'Circulars',
+        timeLabel: (n.createdAt || new Date().toISOString()).slice(0, 10),
+        createdAt: n.createdAt || new Date().toISOString(),
+        read: Boolean(n.isRead),
+        linkTo: defaultLink,
+        roles: ['public', 'student', 'staff', 'hod'],
+      };
+    });
     useNotificationStore.setState({ items: mappedNotifs });
     syncedCollections.push('notices');
   }
