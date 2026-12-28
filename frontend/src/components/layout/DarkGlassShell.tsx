@@ -366,17 +366,6 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
                         <User className="w-3.5 h-3.5 theme-gold" />
                         Profile &amp; Settings
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          navigate('/auth/sessions');
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium theme-text hover:bg-white/10 transition cursor-pointer"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 theme-gold" />
-                        Security &amp; Sessions
-                      </button>
                       <div className="my-1 border-t theme-border" />
                       <button
                         type="button"

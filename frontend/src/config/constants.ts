@@ -108,7 +108,6 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'ST-MEET', label: 'Online Meetings', path: '/student/meetings', phase: 'P4', built: true, iconKey: 'video' },
     { id: 'ST-10', label: 'Applications', path: '/student/applications', phase: 'P4', built: true, iconKey: 'fileText' },
     { id: 'ST-15', label: 'Notices & Inbox', path: '/student/notices', phase: 'P3', built: true, iconKey: 'bell' },
-    { id: 'ST-01', label: 'Security', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
     { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
   ],
   staff: [
@@ -126,7 +125,6 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'SF-13', label: 'OJT Verification', path: '/staff/ojt-verification', phase: 'P5', built: true, iconKey: 'briefcase' },
     { id: 'SF-MEET', label: 'Google Meet', path: '/staff/meetings', phase: 'P4', built: true, iconKey: 'video' },
     { id: 'SF-15', label: 'Leave & Proxy', path: '/staff/leave', phase: 'P4', built: true, iconKey: 'leave' },
-    { id: 'ST-01', label: 'Security & Sessions', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
     { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
   ],
   hod: [
@@ -142,7 +140,6 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'HD-10', label: 'Notices & Calendar', path: '/hod/notices-calendar', phase: 'P2', built: true, iconKey: 'bell' },
     { id: 'HD-11', label: 'Audit & NAAC Dossier', path: '/hod/audit', phase: 'P5', built: true, iconKey: 'shield' },
     { id: 'HD-12', label: 'Admission Posters', path: '/hod/admissions', phase: 'P6', built: true, iconKey: 'sparkles' },
-    { id: 'ST-01', label: 'Security & Sessions', path: '/auth/sessions', phase: 'P1', built: true, iconKey: 'shield' },
     { id: 'PROFILE', label: 'Profile & Settings', path: '/profile', phase: 'P6', built: true, iconKey: 'settings' },
   ],
 };

@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
-  Bell,
   BookMarked,
   BookOpen,
   Building2,
@@ -19,7 +18,6 @@ import {
   MapPin,
   Menu,
   Phone,
-  Pin,
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -28,7 +26,6 @@ import {
   X,
 } from 'lucide-react';
 import { COLLEGE_INFO, ROLE_HOME } from '@/config/constants';
-import { useErpStore } from '@/store/useErpStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useAdmissionPosterStore } from '@/store/useAdmissionPosterStore';
@@ -103,7 +100,6 @@ export function LandingPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const mode = useThemeStore((s) => s.mode);
-  const notices = useErpStore((s) => s.db.publicNotices);
   const admissionPosters = useAdmissionPosterStore((s) => s.posters).filter((p) => p.published);
   const syncPublicPosters = useAdmissionPosterStore((s) => s.syncPublicPosters);
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -176,7 +172,6 @@ export function LandingPage() {
                 ['#campus', 'Campus'],
                 ['#faculty', 'Faculty'],
                 ['#about', 'About'],
-                ['#notices', 'Notices'],
                 ['#contact', 'Contact'],
               ].map(([href, label]) => (
                 <a
@@ -238,7 +233,6 @@ export function LandingPage() {
                 ['Home', '#home'],
                 ['Campus Life', '#campus'],
                 ['About', '#about'],
-                ['Notice Board', '#notices'],
                 ['Contact', '#contact'],
               ].map(([label, href]) => (
                 <a key={href} href={href} onClick={() => setMobileMenu(false)} className="theme-text-soft hover:theme-gold py-1">
@@ -739,51 +733,6 @@ export function LandingPage() {
               ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ================= NOTICE BOARD PREVIEW ================= */}
-      <section id="notices" className="py-16 sm:py-20 px-5 sm:px-8 campus-bg-layer">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] theme-gold mb-1.5">
-                Live Department Board
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold theme-text">Latest Notices &amp; Circulars</h2>
-            </div>
-            <Link to="/login?role=student" className="text-xs font-semibold theme-gold hover:underline inline-flex items-center gap-1">
-              Sign in for cohort-specific circulars <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {notices.length === 0 ? (
-            <GlassCard className="p-8 text-center">
-              <Bell className="w-8 h-8 text-gold mx-auto mb-2 opacity-75" />
-              <div className="text-sm font-semibold theme-text">No Active Circulars Posted Yet</div>
-              <p className="text-xs theme-text-muted mt-1">
-                Official circulars published by the HOD will appear here automatically.
-              </p>
-            </GlassCard>
-          ) : (
-            <div className="grid md:grid-cols-2 gap-4">
-              {notices.map((n) => (
-              <GlassCard key={n.id} className="hover:border-gold/55 transition flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <StatusPill tone={n.category === 'Attendance' ? 'amber' : n.category === 'Event' ? 'green' : 'gold'}>
-                    {n.category}
-                  </StatusPill>
-                  <div className="flex items-center gap-2 text-[11px] theme-text-muted">
-                    {n.pinned && <Pin className="w-3.5 h-3.5 theme-gold" />}
-                    <span>{n.date}</span>
-                  </div>
-                </div>
-                <h3 className="text-sm font-semibold theme-text">{n.title}</h3>
-                <p className="text-xs theme-text-muted leading-relaxed">{n.summary}</p>
-              </GlassCard>
-            ))}
-            </div>
-          )}
         </div>
       </section>
 

@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
-import { Camera, CheckCircle2, Lock, ShieldCheck, Trash2, UserRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Camera, CheckCircle2, Lock, Trash2, UserRound } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useErpStore } from '@/store/useErpStore';
 import { useToastStore } from '@/store/useToastStore';
@@ -129,11 +128,6 @@ export function ProfileSettingsPage() {
                 : 'Full administrative control — edit any profile detail and optionally upload a Profile Photo.'
           }
         />
-        <Link to="/auth/sessions">
-          <GlassButton variant="ghost" size="sm" icon={<ShieldCheck className="w-3.5 h-3.5" />}>
-            Security &amp; Password
-          </GlassButton>
-        </Link>
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">

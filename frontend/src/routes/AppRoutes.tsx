@@ -10,9 +10,6 @@ const LoginPage = lazy(() => import('@/features/auth/LoginPage').then((m) => ({ 
 const FirstLoginResetPage = lazy(() =>
   import('@/features/auth/FirstLoginResetPage').then((m) => ({ default: m.FirstLoginResetPage })),
 );
-const ActiveSessionsPage = lazy(() =>
-  import('@/features/auth/ActiveSessionsPage').then((m) => ({ default: m.ActiveSessionsPage })),
-);
 const StudentDashboardPage = lazy(() =>
   import('@/features/student/StudentDashboardPage').then((m) => ({ default: m.StudentDashboardPage })),
 );
@@ -162,17 +159,6 @@ export function AppRoutes() {
           }
         />
 
-        {/* ST-01 Security & Active Device Sessions (All Authenticated Roles) */}
-        <Route
-          path="/auth/sessions"
-          element={
-            <ProtectedRoute>
-              <WithShell>
-                <ActiveSessionsPage />
-              </WithShell>
-            </ProtectedRoute>
-          }
-        />
         <Route
           path="/profile"
           element={
@@ -206,17 +192,7 @@ export function AppRoutes() {
           }
         />
 
-        {/* Faculty preview alias until P2 SF-01 lands */}
-        <Route
-          path="/staff/allocations-preview"
-          element={
-            <ProtectedRoute allowedRoles={['staff', 'hod']}>
-              <WithShell>
-                <ActiveSessionsPage />
-              </WithShell>
-            </ProtectedRoute>
-          }
-        />
+        {/* Phase 1 Live HOD Modules */}
 
         {/* Student Dashboard (Exact Reference Glassmorphism Design) */}
         <Route
