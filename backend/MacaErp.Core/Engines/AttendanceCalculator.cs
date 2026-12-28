@@ -53,7 +53,7 @@ public static class AttendanceCalculator
 
         var credited = present + dlCredited;
         var pct = conducted == 0
-            ? 100.00m
+            ? 0.00m
             : Math.Round((credited / (decimal)conducted) * 100m, 2, MidpointRounding.AwayFromZero);
 
         var t = thresholdPct / 100m;
