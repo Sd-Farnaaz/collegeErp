@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Eye, EyeOff, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
+import { Download, Eye, EyeOff, RefreshCw, Search, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import {
   EmptyState,
   GlassButton,
   GlassCard,
+  GlassModal,
   SectionHeader,
   StatusPill,
 } from '@/components/glass';
@@ -34,8 +35,22 @@ export function StaffRosterPage() {
     user?.role === 'hod' || Boolean(user?.permissionFlags?.includes('is_class_coordinator'));
 
   const [rows, setRows] = useState<RosterRow[]>([]);
+  const [cohortsList, setCohortsList] = useState<BackendCohortDto[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [savingStudent, setSavingStudent] = useState(false);
+  const [createdCreds, setCreatedCreds] = useState<{ name: string; prn: string; tempPassword: string } | null>(null);
+  const [stuForm, setStuForm] = useState({
+    fullName: '',
+    rollNo: '',
+    collegePrn: '',
+    email: '',
+    cohortId: '',
+    batch: 'P1',
+    phone: '',
+  });
 
   const [selectedCohort, setSelectedCohort] = useState('ALL');
   const [batchFilter, setBatchFilter] = useState('ALL');
@@ -66,8 +81,13 @@ export function StaffRosterPage() {
         endpoints.students.list(),
         endpoints.structure.getCohorts(),
       ]);
+      const cohortData = Array.isArray(cohRes.data) ? cohRes.data : [];
+      setCohortsList(cohortData);
+      if (cohortData.length > 0) {
+        setStuForm((prev) => (prev.cohortId ? prev : { ...prev, cohortId: cohortData[0].id }));
+      }
       const cohortMap = new Map<string, BackendCohortDto>();
-      for (const c of cohRes.data ?? []) cohortMap.set(c.id, c);
+      for (const c of cohortData) cohortMap.set(c.id, c);
 
       const students = Array.isArray(stuRes.data) ? stuRes.data : [];
       setRows(
@@ -153,6 +173,17 @@ export function StaffRosterPage() {
             )}
             <GlassButton variant="gold" size="sm" disabled={filtered.length === 0} icon={<Download className="w-3.5 h-3.5" />} onClick={handleExportCsv}>
               Export CSV
+            </GlassButton>
+            <GlassButton
+              variant="primary"
+              size="sm"
+              icon={<UserPlus className="w-3.5 h-3.5" />}
+              onClick={() => {
+                setCreatedCreds(null);
+                setAddOpen(true);
+              }}
+            >
+              Add Student
             </GlassButton>
           </>
         }
@@ -282,6 +313,150 @@ export function StaffRosterPage() {
           </div>
         </GlassCard>
       )}
+
+      <GlassModal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Add Student to Roster"
+        subtitle="Enroll a student into an active BCA / BCS cohort."
+        footer={
+          <>
+            <GlassButton variant="ghost" size="sm" onClick={() => setAddOpen(false)}>
+              Close
+            </GlassButton>
+            <GlassButton
+              variant="gold"
+              size="sm"
+              loading={savingStudent}
+              onClick={async () => {
+                if (!stuForm.fullName.trim() || !stuForm.collegePrn.trim() || !stuForm.email.trim() || !stuForm.cohortId) {
+                  pushToast({ title: 'Fill all required fields (Name, PRN, Email, Cohort)', variant: 'error' });
+                  return;
+                }
+                setSavingStudent(true);
+                try {
+                  const res = await endpoints.students.create({
+                    fullName: stuForm.fullName.trim(),
+                    rollNo: stuForm.rollNo.trim() || '1',
+                    collegePrn: stuForm.collegePrn.trim(),
+                    email: stuForm.email.trim().toLowerCase(),
+                    cohortId: stuForm.cohortId,
+                    batch: stuForm.batch || 'P1',
+                    phone: stuForm.phone.trim() || undefined,
+                  });
+                  const created = res.data as unknown as { temporaryPassword?: string };
+                  setCreatedCreds({
+                    name: stuForm.fullName.trim(),
+                    prn: stuForm.collegePrn.trim(),
+                    tempPassword: created?.temporaryPassword || 'Generated on server',
+                  });
+                  setStuForm((prev) => ({ ...prev, fullName: '', rollNo: '', collegePrn: '', email: '', phone: '' }));
+                  pushToast({ title: 'Student Enrolled Successfully', variant: 'success' });
+                  await loadRoster();
+                } catch (err) {
+                  const problem = parseProblemDetails(err);
+                  pushToast({
+                    title: problem.status === 403 ? 'HOD Permission Required on Backend' : problem.title,
+                    description:
+                      problem.status === 403
+                        ? 'Ask backend team to allow "hod,staff" on POST /api/v1/students.'
+                        : problem.detail,
+                    variant: 'error',
+                  });
+                } finally {
+                  setSavingStudent(false);
+                }
+              }}
+            >
+              Enroll Student
+            </GlassButton>
+          </>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          {createdCreds && (
+            <div className="rounded-xl bg-status-green/15 border border-status-green/45 p-3 space-y-1">
+              <div className="font-bold text-status-green">Student Enrolled: {createdCreds.name}</div>
+              <div>PRN: <span className="font-mono font-semibold">{createdCreds.prn}</span></div>
+              <div>Temporary Password: <span className="font-mono font-bold text-gold">{createdCreds.tempPassword}</span></div>
+            </div>
+          )}
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">Full Name *</span>
+              <input
+                value={stuForm.fullName}
+                onChange={(e) => setStuForm((p) => ({ ...p, fullName: e.target.value }))}
+                placeholder="Student Full Name"
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">Roll No.</span>
+              <input
+                value={stuForm.rollNo}
+                onChange={(e) => setStuForm((p) => ({ ...p, rollNo: e.target.value }))}
+                placeholder="e.g. 26"
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">College PRN *</span>
+              <input
+                value={stuForm.collegePrn}
+                onChange={(e) => setStuForm((p) => ({ ...p, collegePrn: e.target.value }))}
+                placeholder="16-digit PRN"
+                className="w-full h-10 px-3 rounded-xl glass-input font-mono"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">Email *</span>
+              <input
+                type="email"
+                value={stuForm.email}
+                onChange={(e) => setStuForm((p) => ({ ...p, email: e.target.value }))}
+                placeholder="student@gmail.com"
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">Class / Cohort *</span>
+              <select
+                value={stuForm.cohortId}
+                onChange={(e) => setStuForm((p) => ({ ...p, cohortId: e.target.value }))}
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              >
+                {cohortsList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.year} {c.programmeCode} · Sem {c.semester}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">Batch</span>
+              <select
+                value={stuForm.batch}
+                onChange={(e) => setStuForm((p) => ({ ...p, batch: e.target.value }))}
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              >
+                <option value="P1">P1</option>
+                <option value="P2">P2</option>
+                <option value="P3">P3</option>
+              </select>
+            </label>
+            <label className="block space-y-1 sm:col-span-2">
+              <span className="font-semibold theme-text-soft">Mobile No. (Optional)</span>
+              <input
+                value={stuForm.phone}
+                onChange={(e) => setStuForm((p) => ({ ...p, phone: e.target.value }))}
+                placeholder="10-digit mobile number"
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              />
+            </label>
+          </div>
+        </div>
+      </GlassModal>
     </div>
   );
 }

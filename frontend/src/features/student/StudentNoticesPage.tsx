@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, BellRing, CheckCheck, Megaphone, Pin, RefreshCw, Search } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, ExternalLink, Megaphone, Pin, RefreshCw, Search } from 'lucide-react';
 import {
   EmptyState,
   GlassButton,
@@ -185,8 +185,28 @@ export function StudentNoticesPage() {
                 </div>
                 <h3 className="text-sm sm:text-base font-bold theme-text">{n.title}</h3>
                 <p className="text-xs theme-text-soft leading-relaxed">{n.body}</p>
+                {n.attachmentUrl && (
+                  <div className="pt-1">
+                    <a
+                      href={n.attachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:underline"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      {n.attachmentUrl.includes('meet.google.com') ? 'Join Google Meet' : 'Open Attached Link'}
+                    </a>
+                  </div>
+                )}
               </div>
               <div className="flex sm:flex-col gap-2 shrink-0">
+                {n.attachmentUrl && (
+                  <a href={n.attachmentUrl} target="_blank" rel="noopener noreferrer">
+                    <GlassButton variant="gold" size="sm" icon={<ExternalLink className="w-3.5 h-3.5" />}>
+                      {n.attachmentUrl.includes('meet.google.com') ? 'Join Meet' : 'Open Link'}
+                    </GlassButton>
+                  </a>
+                )}
                 <GlassButton variant="ghost" size="sm" onClick={() => setSelected(n)}>
                   Open
                 </GlassButton>
@@ -212,14 +232,23 @@ export function StudentNoticesPage() {
         subtitle={selected ? `${selected.postedBy} · ${selected.postedAt}` : undefined}
         footer={
           selected && (
-            <GlassButton
-              variant="primary"
-              size="sm"
-              disabled={Boolean(selected.isRead)}
-              onClick={() => void handleMarkRead(selected)}
-            >
-              {selected.isRead ? 'Acknowledged' : 'Acknowledge & Mark Read'}
-            </GlassButton>
+            <div className="flex items-center gap-2">
+              {selected.attachmentUrl && (
+                <a href={selected.attachmentUrl} target="_blank" rel="noopener noreferrer">
+                  <GlassButton variant="gold" size="sm" icon={<ExternalLink className="w-3.5 h-3.5" />}>
+                    {selected.attachmentUrl.includes('meet.google.com') ? 'Join Google Meet' : 'Open Link'}
+                  </GlassButton>
+                </a>
+              )}
+              <GlassButton
+                variant="primary"
+                size="sm"
+                disabled={Boolean(selected.isRead)}
+                onClick={() => void handleMarkRead(selected)}
+              >
+                {selected.isRead ? 'Acknowledged' : 'Acknowledge & Mark Read'}
+              </GlassButton>
+            </div>
           )
         }
       >

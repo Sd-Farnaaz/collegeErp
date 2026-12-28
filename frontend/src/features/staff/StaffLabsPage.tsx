@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, MonitorCheck, RefreshCw, Upload, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, MonitorCheck, RefreshCw, Upload, Wrench } from 'lucide-react';
 import {
   EmptyState,
   GlassButton,
@@ -29,9 +29,13 @@ export function StaffLabsPage() {
 
   const [tab, setTab] = useState<'tickets' | 'nodues' | 'software'>('tickets');
   const [liveTickets, setLiveTickets] = useState<FacultyLabTicketItem[]>([]);
+  const [workingPcs, setWorkingPcs] = useState<{ id: string; pcCode: string; labName: string }[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
+  const [reportingOpen, setReportingOpen] = useState(false);
+  const [reportPcId, setReportPcId] = useState('');
+  const [reportFault, setReportFault] = useState('');
   const [resolving, setResolving] = useState<FacultyLabTicketItem | null>(null);
   const [resNote, setResNote] = useState('');
   const [resPhoto, setResPhoto] = useState('');
@@ -47,6 +51,16 @@ export function StaffLabsPage() {
     try {
       const res = await endpoints.labs.listPcs();
       const pcs = Array.isArray(res.data) ? res.data : [];
+      const working = pcs
+        .filter((pc: Record<string, unknown>) => pc.status === 'Working')
+        .map((pc: Record<string, unknown>, idx: number) => ({
+          id: String(pc.id ?? `pc-w-${idx}`),
+          pcCode: String(pc.pcCode ?? pc.label ?? `PC-${idx + 1}`),
+          labName: String(pc.labName ?? pc.labCode ?? 'Computer Lab'),
+        }));
+      setWorkingPcs(working);
+      if (working.length > 0) setReportPcId((prev) => prev || working[0].id);
+
       const faulty = pcs.filter((pc: Record<string, unknown>) => pc.status !== 'Working');
       setLiveTickets(
         faulty.map((pc: Record<string, unknown>, idx: number) => ({
@@ -56,7 +70,7 @@ export function StaffLabsPage() {
           pcCode: String(pc.label ?? pc.pcCode ?? `PC-${idx + 1}`),
           issue: String(pc.faultSummary ?? 'Hardware/software issue reported'),
           severity: pc.status === 'Faulty' ? 'Critical' : 'Medium',
-          reportedBy: 'Student Lab Grid',
+          reportedBy: 'Faculty / Lab Staff',
           reportedAt: pc.reportedAt ? new Date(String(pc.reportedAt)).toLocaleDateString('en-IN') : 'Recent',
           status: pc.status === 'UnderRepair' ? 'In Progress' : 'Open',
         })),
@@ -76,6 +90,34 @@ export function StaffLabsPage() {
   }, [loadLabs]);
 
   const displayedTickets = endpoints.isApiMode() ? liveTickets : labTickets;
+
+  const handleReportFault = async () => {
+    if (!reportPcId) {
+      pushToast({ title: 'Select a PC to report', variant: 'error' });
+      return;
+    }
+    if (reportFault.trim().length < 5) {
+      pushToast({ title: 'Describe the PC issue (min 5 chars)', variant: 'error' });
+      return;
+    }
+    setSaving(true);
+    try {
+      await endpoints.labs.reportFault(reportPcId, reportFault.trim());
+      setReportingOpen(false);
+      setReportFault('');
+      pushToast({
+        title: 'PC Fault Reported to HOD',
+        description: 'Submitted to Repair Queue & visible in HOD Approval Queue.',
+        variant: 'success',
+      });
+      await loadLabs();
+    } catch (err) {
+      const problem = parseProblemDetails(err);
+      pushToast({ title: problem.title, description: problem.detail, variant: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleResolve = async () => {
     if (!resolving) return;
@@ -124,6 +166,9 @@ export function StaffLabsPage() {
             </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadLabs()}>
               Refresh
+            </GlassButton>
+            <GlassButton variant="gold" size="sm" icon={<AlertTriangle className="w-3.5 h-3.5" />} onClick={() => setReportingOpen(true)}>
+              Report PC Issue
             </GlassButton>
           </>
         }
@@ -273,6 +318,54 @@ export function StaffLabsPage() {
           ))}
         </div>
       )}
+
+      <GlassModal
+        open={reportingOpen}
+        onClose={() => setReportingOpen(false)}
+        title="Report Lab PC Issue"
+        subtitle="Submitted faults appear immediately in HOD's Approval Queue for action."
+        footer={
+          <>
+            <GlassButton variant="ghost" size="sm" onClick={() => setReportingOpen(false)}>
+              Cancel
+            </GlassButton>
+            <GlassButton variant="gold" size="sm" loading={saving} onClick={() => void handleReportFault()}>
+              Submit to HOD
+            </GlassButton>
+          </>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <label className="block space-y-1.5">
+            <span className="font-semibold theme-text-soft">Select Lab PC *</span>
+            <select
+              value={reportPcId}
+              onChange={(e) => setReportPcId(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl glass-input"
+            >
+              {workingPcs.length === 0 ? (
+                <option value="">No working PCs available</option>
+              ) : (
+                workingPcs.map((pc) => (
+                  <option key={pc.id} value={pc.id}>
+                    {pc.labName} · {pc.pcCode}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          <label className="block space-y-1.5">
+            <span className="font-semibold theme-text-soft">Issue Description *</span>
+            <textarea
+              rows={3}
+              value={reportFault}
+              onChange={(e) => setReportFault(e.target.value)}
+              placeholder="e.g. Keyboard keys not working / Monitor flickering / OS boot error…"
+              className="w-full p-3 rounded-xl glass-input resize-none"
+            />
+          </label>
+        </div>
+      </GlassModal>
 
       <GlassModal
         open={Boolean(resolving)}

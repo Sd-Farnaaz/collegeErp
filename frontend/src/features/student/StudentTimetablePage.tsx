@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarDays, Clock, Download, ExternalLink, MapPin, Sparkles, UserCheck, Video } from 'lucide-react';
+import { CalendarDays, Clock, Download, ExternalLink, MapPin, UserCheck, Video } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
 import { useToastStore } from '@/store/useToastStore';
@@ -112,7 +112,7 @@ export function StudentTimetablePage() {
       {/* Upcoming Holiday Strip */}
       {holidays.length > 0 && (
         <div className="rounded-xl glass-kpi-gold px-4 py-2.5 flex items-center gap-2.5 text-xs flex-wrap">
-          <Sparkles className="w-4 h-4 theme-gold shrink-0" />
+          <CalendarDays className="w-4 h-4 theme-gold shrink-0" />
           <span className="font-semibold theme-text">Holiday Masking Active:</span>
           {holidays.map((h) => (
             <span key={h.date} className="theme-text-soft">
