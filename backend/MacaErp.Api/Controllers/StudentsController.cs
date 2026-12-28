@@ -356,6 +356,47 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
     }
 
     /// <summary>
+    /// HD-03 — HOD-only physical-visit student password reset (students have no online self-reset).
+    /// </summary>
+    [Authorize(Roles = "hod")]
+    [HttpPatch("{id:guid}/reset-password")]
+    public async Task<IActionResult> ResetStudentPassword(Guid id, [FromBody] ResetStudentPasswordRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var hodUserId = User.GetUserId();
+        if (deptId is null || hodUserId is null) return Forbid();
+
+        if (string.IsNullOrWhiteSpace(req.NewPassword) || req.NewPassword.Length < 8)
+            return BadRequest(new { title = "Weak Password", detail = "New password must be at least 8 characters long." });
+
+        var student = await db.Students.Include(s => s.User)
+            .FirstOrDefaultAsync(s => s.Id == id && s.DepartmentId == deptId && s.IsActive, ct);
+        if (student is null) return NotFound(new { title = "Student not found." });
+
+        student.User.PasswordHash = hasher.Hash(req.NewPassword);
+        student.User.MustResetPw = false;
+        student.User.FailedAttempts = 0;
+        student.User.LockedUntil = null;
+
+        // Revoke active refresh tokens so old sessions must re-authenticate
+        var activeTokens = await db.RefreshTokens
+            .Where(t => t.UserId == student.UserId && t.RevokedAt == null)
+            .ToListAsync(ct);
+        foreach (var t in activeTokens) t.RevokedAt = DateTimeOffset.UtcNow;
+
+        await db.SaveChangesAsync(ct);
+
+        await TryGetAudit()!.LogAsync(deptId.Value, hodUserId, "hod", "STUDENT_PASSWORD_RESET_BY_HOD", "student", student.Id,
+            reason: string.IsNullOrWhiteSpace(req.Reason) ? "In-person verification at HOD office" : req.Reason.Trim(),
+            after: new { student.CollegePrn, student.FullName, student.User.Email, RevokedSessions = activeTokens.Count },
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+
+        return Ok(new { message = $"Password updated for {student.FullName}. Active sessions revoked.", student.Id });
+    }
+
+    /// <summary>
     /// HD-03 — ACID Semester Rollover (FY→SY→TY→Alumni; holds Detained; snapshots history).
     /// </summary>
     [Authorize(Roles = "hod")]

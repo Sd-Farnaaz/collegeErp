@@ -52,6 +52,7 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
     public DbSet<StudentApplication> StudentApplications => Set<StudentApplication>();
     public DbSet<FypGroup> FypGroups => Set<FypGroup>();
     public DbSet<OjtRecord> OjtRecords => Set<OjtRecord>();
+    public DbSet<StudentRegistrationRequest> StudentRegistrationRequests => Set<StudentRegistrationRequest>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -494,6 +495,32 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
             e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 34. student_registration_requests (ST-01 One-Time Self-Registration w/ HOD Verification Gate)
+        b.Entity<StudentRegistrationRequest>(e =>
+        {
+            e.ToTable("student_registration_requests");
+            e.Property(x => x.FullName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(160).IsRequired();
+            e.Property(x => x.PasswordHash).IsRequired();
+            e.Property(x => x.Phone).HasMaxLength(15).IsRequired();
+            e.Property(x => x.CollegePrn).HasMaxLength(30).IsRequired();
+            e.Property(x => x.UniversityPrn).HasMaxLength(30);
+            e.Property(x => x.RollNo).HasMaxLength(15).IsRequired();
+            e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Batch).HasMaxLength(4).IsRequired();
+            e.Property(x => x.AdmissionYear).HasMaxLength(4).IsRequired();
+            e.Property(x => x.GuardianName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.GuardianRelation).HasMaxLength(30).IsRequired();
+            e.Property(x => x.ParentPhone).HasMaxLength(15).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.HodRemarks).HasMaxLength(400);
+            e.HasIndex(x => new { x.DepartmentId, x.Status, x.CreatedAt });
+            e.HasIndex(x => x.Email);
+            e.HasIndex(x => x.CollegePrn);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

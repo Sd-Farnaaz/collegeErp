@@ -19,6 +19,22 @@ public static partial class Module5And6Engines
     [GeneratedRegex(@"[^a-z0-9\s]")]
     private static partial Regex NonAlphaNumRegex();
 
+    public static bool IsCorrectMcqAnswer(LleQuestion q, string? submitted)
+    {
+        if (q.Type != LleQuestionType.Mcq || string.IsNullOrWhiteSpace(q.CorrectAnswer) || string.IsNullOrWhiteSpace(submitted))
+            return false;
+        return string.Equals(submitted.Trim(), q.CorrectAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string? GetSubmittedAnswer(LleQuestion q, IDictionary<string, string> answers)
+    {
+        if (answers.TryGetValue(q.Id.ToString(), out var submitted))
+            return submitted;
+        if (answers.TryGetValue(q.OrderNo.ToString(), out submitted))
+            return submitted;
+        return null;
+    }
+
     public static decimal ComputeAutoScore(IEnumerable<LleQuestion> questions, IDictionary<string, string> answers)
     {
         decimal score = 0m;
@@ -27,12 +43,8 @@ public static partial class Module5And6Engines
             if (q.Type != LleQuestionType.Mcq || string.IsNullOrWhiteSpace(q.CorrectAnswer))
                 continue;
 
-            var key = q.Id.ToString();
-            if (!answers.TryGetValue(key, out var submitted) &&
-                !answers.TryGetValue(q.OrderNo.ToString(), out submitted))
-                continue;
-
-            if (string.Equals(submitted?.Trim(), q.CorrectAnswer.Trim(), StringComparison.OrdinalIgnoreCase))
+            var submitted = GetSubmittedAnswer(q, answers);
+            if (IsCorrectMcqAnswer(q, submitted))
                 score += q.Marks;
         }
         return Math.Round(score, 2);

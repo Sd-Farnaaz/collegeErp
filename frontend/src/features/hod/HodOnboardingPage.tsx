@@ -130,6 +130,11 @@ export function HodOnboardingPage() {
   const [newTerm, setNewTerm] = useState<'Odd' | 'Even'>('Even');
   const [confirmOpen, setConfirmOpen] = useState(false);
 
+  // HOD-only student password reset modal (physical visit policy)
+  const [resetTarget, setResetTarget] = useState<{ id: string; name: string; prn: string } | null>(null);
+  const [resetPw, setResetPw] = useState('');
+  const [resetReason, setResetReason] = useState('In-person College ID verified at HOD office');
+
   const loadCohorts = async () => {
     if (!endpoints.isApiMode()) return;
     try {
@@ -253,6 +258,34 @@ export function HodOnboardingPage() {
     } catch (err) {
       const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Failed to create student.';
       pushToast({ title: 'Could not add student', description: msg, variant: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetStudentPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    if (resetPw.length < 8) {
+      pushToast({ title: 'Password must be at least 8 characters', variant: 'warning' });
+      return;
+    }
+    setBusy(true);
+    try {
+      await endpoints.students.resetPassword(resetTarget.id, {
+        newPassword: resetPw,
+        reason: resetReason.trim() || 'In-person College ID verified at HOD office',
+      });
+      pushToast({
+        title: 'Student Password Updated',
+        description: `Password reset for ${resetTarget.name} (${resetTarget.prn}). Logged immutably to audit trail.`,
+        variant: 'success',
+      });
+      setResetTarget(null);
+      setResetPw('');
+    } catch (err) {
+      const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Could not reset password.';
+      pushToast({ title: 'Reset Failed', description: msg, variant: 'error' });
     } finally {
       setBusy(false);
     }
@@ -862,7 +895,16 @@ export function HodOnboardingPage() {
                       <td className="py-2.5 pr-3">{s.programme} {s.year} ({s.batch})</td>
                       <td className="py-2.5 pr-3 text-ivory-muted">{s.email}</td>
                       <td className="py-2.5 pr-3"><StatusPill tone="green">{s.status}</StatusPill></td>
-                      <td className="py-2.5 text-right">
+                      <td className="py-2.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => { setResetTarget({ id: s.id, name: s.name, prn: s.prn }); setResetPw(''); }}
+                          className="p-1.5 rounded-lg hover:bg-gold/15 text-gold-soft cursor-pointer mr-1"
+                          title="Reset student password (in-person HOD office verification)"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </button>
                         <button
                           type="button"
                           disabled={busy}
@@ -1062,6 +1104,39 @@ export function HodOnboardingPage() {
             </div>
           ))}
         </div>
+      </GlassModal>
+
+      <GlassModal
+        open={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title={`Reset Password — ${resetTarget?.name ?? ''}`}
+        subtitle={`PRN: ${resetTarget?.prn ?? ''} · Only after verifying student physically at the HOD office.`}
+      >
+        <form onSubmit={handleResetStudentPassword} className="space-y-3 text-xs">
+          <div>
+            <label className="block text-gold-soft mb-1">New Password (min 8 chars) *</label>
+            <input
+              type="text"
+              value={resetPw}
+              onChange={(e) => setResetPw(e.target.value)}
+              placeholder="Enter new temporary/updated password"
+              className="w-full h-10 px-3 rounded-xl glass-input font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-gold-soft mb-1">Audit Reason</label>
+            <input
+              type="text"
+              value={resetReason}
+              onChange={(e) => setResetReason(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl glass-input"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <GlassButton type="button" variant="ghost" size="sm" onClick={() => setResetTarget(null)}>Cancel</GlassButton>
+            <GlassButton type="submit" variant="gold" size="sm" loading={busy}>Update Password</GlassButton>
+          </div>
+        </form>
       </GlassModal>
 
       <GlassModal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Confirm Semester Rollover">

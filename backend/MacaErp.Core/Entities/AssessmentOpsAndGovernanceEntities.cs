@@ -168,3 +168,32 @@ public class OjtRecord : BaseEntity
     public Department Department { get; set; } = null!;
     public Student Student { get; set; } = null!;
 }
+
+// ---- ST-01: One-Time Student Self-Registration (HOD Verification Gate) ----
+public class StudentRegistrationRequest : BaseEntity
+{
+    public Guid DepartmentId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string CollegePrn { get; set; } = string.Empty;
+    public string? UniversityPrn { get; set; }
+    public string RollNo { get; set; } = string.Empty;
+    public DateOnly Dob { get; set; }
+    public Gender Gender { get; set; } = Gender.Male;
+    public string Batch { get; set; } = "P1";
+    public string AdmissionYear { get; set; } = "2026";
+    public Guid CohortId { get; set; }
+    public string GuardianName { get; set; } = string.Empty;
+    public string GuardianRelation { get; set; } = "Parent";
+    public string ParentPhone { get; set; } = string.Empty;
+    public string? IdCardPhotoDataUrl { get; set; }
+    public RegistrationStatus Status { get; set; } = RegistrationStatus.Pending;
+    public string? HodRemarks { get; set; }
+    public Guid? ReviewedByUserId { get; set; }
+    public DateTimeOffset? ReviewedAt { get; set; }
+
+    public Department Department { get; set; } = null!;
+    public Cohort Cohort { get; set; } = null!;
+}

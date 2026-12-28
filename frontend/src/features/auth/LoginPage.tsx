@@ -197,7 +197,9 @@ export function LoginPage() {
                 {mode === 'login' ? 'Sign in to BCA & BCS ERP' : 'OTP Password Recovery'}
               </h1>
               <p className="text-xs text-ivory-muted mt-2 leading-relaxed">
-                Department-only authentication resolved from your active enrolment. Students cannot self-register or pick arbitrary cohorts.
+                {mode === 'login'
+                  ? 'New students can submit one-time registration with their College ID Card for HOD verification. Login activates once HOD accepts your account.'
+                  : 'Password recovery via OTP is strictly for Faculty & HOD accounts. Students must physically visit the HOD office with their College ID card to reset a forgotten password.'}
               </p>
 
               {/* Institutional Access Note */}
@@ -219,7 +221,11 @@ export function LoginPage() {
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#86EFAC] shrink-0" />
-                <span>First-time logins enforce temporary password reset.</span>
+                <span>Students: Register once &amp; wait for HOD verification.</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-gold shrink-0" />
+                <span>Forgot student password? Visit HOD office physically.</span>
               </div>
             </div>
           </GlassCard>
@@ -343,12 +349,25 @@ export function LoginPage() {
                 >
                   {isLocked ? `Locked (${formatCountdown(remainingMs)})` : 'Sign In Securely'}
                 </GlassButton>
+
+                <div className="pt-3 border-t border-gold/15 text-center text-xs text-ivory-muted">
+                  New BCA / BCS Student?{' '}
+                  <Link to="/register" className="text-gold-soft hover:text-gold-bright font-semibold underline-offset-2 hover:underline">
+                    Register for HOD Verification →
+                  </Link>
+                </div>
               </form>
             ) : (
               <form onSubmit={handleVerifyReset} className="space-y-4">
+                <div className="rounded-xl bg-status-amber/15 border border-status-amber/40 px-3.5 py-2.5 text-[11px] text-[#FCD48B] flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Students Notice:</strong> Online Forgot Password / OTP is disabled for students. Please physically visit the <strong>HOD Office (Dr. Syed Abeduddin)</strong> with your College ID card to reset your password. OTP recovery below is for <strong>Faculty &amp; HOD only</strong>.
+                  </span>
+                </div>
                 <div>
                   <label className="block text-xs font-medium text-ivory-soft mb-1.5">
-                    Registered Email or PRN / Employee ID
+                    Faculty / HOD Registered Email or Employee ID
                   </label>
                   <div className="flex gap-2">
                     <input

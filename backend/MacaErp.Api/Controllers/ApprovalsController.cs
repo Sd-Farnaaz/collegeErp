@@ -128,14 +128,29 @@ public class ApprovalsController(IServiceProvider sp) : ControllerBase
             .Select(p => new { p.Id, p.LabCode, p.Label, Status = p.Status.ToString(), p.FaultSummary, p.ReportedAt })
             .ToListAsync(ct);
 
+        var studentRegistrations = await db.StudentRegistrationRequests.AsNoTracking()
+            .Include(r => r.Cohort)
+            .Where(r => r.DepartmentId == deptId && r.IsActive && r.Status == RegistrationStatus.Pending)
+            .OrderByDescending(r => r.CreatedAt)
+            .Select(r => new
+            {
+                r.Id, r.FullName, r.Email, r.Phone, r.CollegePrn, r.RollNo,
+                r.Batch, r.AdmissionYear, r.GuardianName, r.ParentPhone,
+                r.Dob, Gender = r.Gender.ToString(),
+                CohortLabel = $"{r.Cohort.ProgrammeCode} {r.Cohort.Year} Sem-{r.Cohort.Semester}",
+                r.IdCardPhotoDataUrl, r.CreatedAt
+            })
+            .ToListAsync(ct);
+
         return Ok(new
         {
-            totalPending = attendanceEditRequests.Count + studentApplications.Count + staffLeaves.Count + fypTitles.Count + labRepairs.Count,
+            totalPending = attendanceEditRequests.Count + studentApplications.Count + staffLeaves.Count + fypTitles.Count + labRepairs.Count + studentRegistrations.Count,
             attendanceEditRequests,
             studentApplications,
             staffLeaves,
             fypTitles,
-            labRepairs
+            labRepairs,
+            studentRegistrations
         });
     }
 

@@ -219,3 +219,10 @@ public enum OjtStatus
     Ongoing,
     Completed
 }
+
+public enum RegistrationStatus
+{
+    Pending,
+    Approved,
+    Rejected
+}

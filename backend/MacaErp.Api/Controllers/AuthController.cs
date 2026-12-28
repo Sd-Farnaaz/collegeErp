@@ -75,7 +75,34 @@ public class AuthController(
             .FirstOrDefaultAsync(x => x.IsActive && (x.LoginId == normalized || x.Email == normalized), ct);
 
         if (user is null)
+        {
+            var regPrn = normalized.ToUpperInvariant();
+            var pendingReg = await db.StudentRegistrationRequests.AsNoTracking()
+                .Where(r => r.Email == normalized || r.CollegePrn == regPrn)
+                .OrderByDescending(r => r.CreatedAt)
+                .FirstOrDefaultAsync(ct);
+
+            if (pendingReg is not null && pendingReg.Status == RegistrationStatus.Pending)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    title = "Verification Pending",
+                    detail = "Your student registration has been submitted and is awaiting HOD verification. You can log in once the HOD accepts your account."
+                });
+            }
+            if (pendingReg is not null && pendingReg.Status == RegistrationStatus.Rejected)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    title = "Registration Rejected",
+                    detail = string.IsNullOrWhiteSpace(pendingReg.HodRemarks)
+                        ? "Your student registration was rejected by the HOD. Please visit the HOD office for assistance."
+                        : $"Your registration was rejected by the HOD: {pendingReg.HodRemarks}"
+                });
+            }
+
             return Unauthorized(new { title = "Invalid credentials", detail = "No active account matched those credentials." });
+        }
 
         // 5-attempt lockout guard (15m cooldown)
         if (user.LockedUntil.HasValue && user.LockedUntil.Value > DateTimeOffset.UtcNow)
@@ -318,7 +345,17 @@ public class AuthController(
         var norm = req.Identifier.Trim().ToLowerInvariant();
         var user = await db.Users.FirstOrDefaultAsync(u => u.IsActive && (u.LoginId == norm || u.Email == norm), ct);
         if (user is null)
-            return Ok(new { message = "If an active account matches, a 6-digit OTP has been generated." });
+            return Ok(new { message = "If an eligible staff account matches, a 6-digit OTP has been generated." });
+
+        // Policy: Students do NOT have self-service password reset; must physically visit HOD office.
+        if (user.Role == UserRole.Student)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                title = "Visit HOD Office",
+                detail = "Students cannot reset passwords online. Please physically visit the HOD office (Dr. Syed Abeduddin) with your College ID card to update your password."
+            });
+        }
 
         var otp = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
         db.PasswordResetOtps.Add(new PasswordResetOtp
@@ -352,6 +389,15 @@ public class AuthController(
         var user = await db.Users.FirstOrDefaultAsync(u => u.IsActive && (u.LoginId == norm || u.Email == norm), ct);
         if (user is null) return Unauthorized(new { title = "Invalid OTP or account." });
 
+        if (user.Role == UserRole.Student)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                title = "Visit HOD Office",
+                detail = "Students cannot reset passwords online. Please physically visit the HOD office (Dr. Syed Abeduddin) with your College ID card to update your password."
+            });
+        }
+
         var otpHash = jwtService.HashToken(req.Otp.Trim());
         var row = await db.PasswordResetOtps
             .Where(o => o.UserId == user.Id && o.UsedAt == null && o.ExpiresAt > DateTimeOffset.UtcNow)
@@ -375,5 +421,265 @@ public class AuthController(
             ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
 
         return Ok(new { message = "Password reset successfully via OTP." });
+    }
+
+    // ---- ST-01 One-Time Student Self-Registration & HOD Verification ----
+    [AllowAnonymous]
+    [HttpGet("public-cohorts")]
+    public async Task<IActionResult> ListPublicCohorts(CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbNotConfigured();
+
+        var cohorts = await db.Cohorts.AsNoTracking()
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.ProgrammeCode)
+            .ThenBy(c => c.Semester)
+            .ThenBy(c => c.Division)
+            .Select(c => new PublicCohortDto(
+                c.Id,
+                c.ProgrammeCode.ToString(),
+                c.Year.ToString(),
+                c.Semester,
+                c.Division,
+                $"{c.ProgrammeCode} {(c.Year == StudyYear.FY ? "1st Year" : c.Year == StudyYear.SY ? "2nd Year" : "3rd Year")} · Sem {c.Semester}",
+                c.Batches))
+            .ToListAsync(ct);
+
+        return Ok(cohorts);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("register")]
+    [RequestSizeLimit(4 * 1024 * 1024)]
+    public async Task<IActionResult> RegisterStudent([FromBody] RegisterStudentRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbNotConfigured();
+
+        if (string.IsNullOrWhiteSpace(req.FullName) || req.FullName.Trim().Length < 3)
+            return BadRequest(new { title = "Invalid Name", detail = "Please enter your full name as printed on your College ID card." });
+
+        var email = req.Email?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (!email.Contains('@') || !email.Contains('.'))
+            return BadRequest(new { title = "Invalid Email", detail = "Please provide a valid email address." });
+
+        if (string.IsNullOrWhiteSpace(req.Password) || req.Password.Length < 8)
+            return BadRequest(new { title = "Weak Password", detail = "Password must be at least 8 characters long." });
+
+        var phone = req.Phone?.Trim() ?? string.Empty;
+        var parentPhone = req.ParentPhone?.Trim() ?? string.Empty;
+        if (!System.Text.RegularExpressions.Regex.IsMatch(phone, @"^[6-9]\d{9}$"))
+            return BadRequest(new { title = "Invalid Phone", detail = "Student phone must be a valid 10-digit Indian mobile number." });
+        if (!System.Text.RegularExpressions.Regex.IsMatch(parentPhone, @"^[6-9]\d{9}$"))
+            return BadRequest(new { title = "Invalid Parent Phone", detail = "Parent/Guardian phone must be a valid 10-digit Indian mobile number." });
+
+        var prn = req.CollegePrn?.Trim().ToUpperInvariant() ?? string.Empty;
+        var rollNo = req.RollNo?.Trim().ToUpperInvariant() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(prn) || string.IsNullOrWhiteSpace(rollNo))
+            return BadRequest(new { title = "Missing College Details", detail = "College PRN and Roll Number are required." });
+
+        if (string.IsNullOrWhiteSpace(req.GuardianName))
+            return BadRequest(new { title = "Missing Guardian Name", detail = "Parent / Guardian name is required." });
+
+        if (string.IsNullOrWhiteSpace(req.IdCardPhotoDataUrl) ||
+            !req.IdCardPhotoDataUrl.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { title = "ID Card Photo Required", detail = "Please upload a clear photo of your College ID card (JPG/PNG)." });
+        }
+        if (req.IdCardPhotoDataUrl.Length > 2_800_000)
+            return BadRequest(new { title = "Photo Too Large", detail = "Please upload a smaller/compressed ID card photo (max 2 MB)." });
+
+        var cohort = await db.Cohorts.AsNoTracking().FirstOrDefaultAsync(c => c.Id == req.CohortId && c.IsActive, ct);
+        if (cohort is null)
+            return BadRequest(new { title = "Invalid Class Selection", detail = "Selected class (BCA/BCS year) was not found." });
+
+        var batch = string.IsNullOrWhiteSpace(req.Batch) ? "P1" : req.Batch.Trim().ToUpperInvariant();
+        if (!cohort.Batches.Contains(batch))
+            batch = cohort.Batches.FirstOrDefault() ?? "P1";
+
+        var loginId = prn.ToLowerInvariant();
+        if (await db.Users.AnyAsync(u => u.Email == email || u.LoginId == loginId, ct) ||
+            await db.Students.AnyAsync(s => s.CollegePrn == prn, ct))
+        {
+            return Conflict(new { title = "Already Registered", detail = "An account with this email or College PRN already exists. Please sign in or visit the HOD office." });
+        }
+
+        if (await db.StudentRegistrationRequests.AnyAsync(r =>
+            r.Status == RegistrationStatus.Pending && (r.Email == email || r.CollegePrn == prn), ct))
+        {
+            return Conflict(new { title = "Verification Already Pending", detail = "You have already submitted a registration request. Please wait for HOD verification." });
+        }
+
+        var entity = new StudentRegistrationRequest
+        {
+            DepartmentId = cohort.DepartmentId,
+            FullName = req.FullName.Trim(),
+            Email = email,
+            PasswordHash = hasher.Hash(req.Password),
+            Phone = phone,
+            CollegePrn = prn,
+            UniversityPrn = string.IsNullOrWhiteSpace(req.UniversityPrn) ? null : req.UniversityPrn.Trim().ToUpperInvariant(),
+            RollNo = rollNo,
+            Dob = req.Dob,
+            Gender = req.Gender,
+            Batch = batch,
+            AdmissionYear = string.IsNullOrWhiteSpace(req.AdmissionYear) ? DateTime.UtcNow.Year.ToString() : req.AdmissionYear.Trim(),
+            CohortId = cohort.Id,
+            GuardianName = req.GuardianName.Trim(),
+            GuardianRelation = string.IsNullOrWhiteSpace(req.GuardianRelation) ? "Parent" : req.GuardianRelation.Trim(),
+            ParentPhone = parentPhone,
+            IdCardPhotoDataUrl = req.IdCardPhotoDataUrl,
+            Status = RegistrationStatus.Pending
+        };
+
+        db.StudentRegistrationRequests.Add(entity);
+        await db.SaveChangesAsync(ct);
+
+        return StatusCode(StatusCodes.Status201Created, new
+        {
+            id = entity.Id,
+            status = entity.Status.ToString(),
+            message = "Registration submitted successfully! Your details and ID card photo have been sent to the HOD for verification. Once approved, you can sign in using your registered email and password."
+        });
+    }
+
+    [Authorize(Roles = "hod")]
+    [HttpGet("registrations")]
+    public async Task<IActionResult> ListRegistrations([FromQuery] RegistrationStatus? status, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbNotConfigured();
+        var deptId = User.GetDepartmentId();
+        if (deptId is null) return Forbid();
+
+        var q = db.StudentRegistrationRequests.AsNoTracking()
+            .Include(r => r.Cohort)
+            .Where(r => r.DepartmentId == deptId && r.IsActive);
+
+        if (status.HasValue) q = q.Where(r => r.Status == status.Value);
+
+        var rows = await q.OrderByDescending(r => r.CreatedAt)
+            .Select(r => new StudentRegistrationDto(
+                r.Id, r.FullName, r.Email, r.Phone, r.CollegePrn, r.UniversityPrn, r.RollNo,
+                r.Dob, r.Gender.ToString(), r.Batch, r.AdmissionYear, r.CohortId,
+                $"{r.Cohort.ProgrammeCode} {r.Cohort.Year} Sem-{r.Cohort.Semester}",
+                r.GuardianName, r.GuardianRelation, r.ParentPhone, r.IdCardPhotoDataUrl,
+                r.Status.ToString(), r.HodRemarks, r.CreatedAt, r.ReviewedAt))
+            .ToListAsync(ct);
+
+        return Ok(rows);
+    }
+
+    [Authorize(Roles = "hod")]
+    [HttpPatch("registrations/{id:guid}/review")]
+    public async Task<IActionResult> ReviewRegistration(Guid id, [FromBody] HodReviewRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbNotConfigured();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+        var audit = TryGetAudit()!;
+
+        var reg = await db.StudentRegistrationRequests
+            .Include(r => r.Cohort)
+            .FirstOrDefaultAsync(r => r.Id == id && r.DepartmentId == deptId && r.IsActive, ct);
+        if (reg is null) return NotFound();
+        if (reg.Status != RegistrationStatus.Pending)
+            return Conflict(new { title = "Already Reviewed", detail = $"This registration is already {reg.Status}." });
+
+        if (!req.Approve)
+        {
+            if (string.IsNullOrWhiteSpace(req.HodRemarks) || req.HodRemarks.Trim().Length < 5)
+                return BadRequest(new { title = "Remarks Required", detail = "Please provide a clear rejection reason (min 5 characters)." });
+
+            reg.Status = RegistrationStatus.Rejected;
+            reg.HodRemarks = req.HodRemarks.Trim();
+            reg.ReviewedByUserId = userId;
+            reg.ReviewedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+
+            await audit.LogAsync(deptId.Value, userId, "hod", "STUDENT_REGISTRATION_REJECTED", "student_registration", reg.Id,
+                reason: reg.HodRemarks, after: new { reg.Email, reg.CollegePrn, reg.FullName },
+                ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+
+            return Ok(new { reg.Id, status = reg.Status.ToString(), message = "Registration rejected." });
+        }
+
+        // Prevent race-condition duplicates
+        var loginId = reg.CollegePrn.ToLowerInvariant();
+        if (await db.Users.AnyAsync(u => u.Email == reg.Email || u.LoginId == loginId, ct) ||
+            await db.Students.AnyAsync(s => s.CollegePrn == reg.CollegePrn, ct))
+        {
+            return Conflict(new { title = "Duplicate Account", detail = "A user with this email or PRN already exists." });
+        }
+
+        var activeSession = await db.AcademicSessions
+            .Where(s => s.DepartmentId == deptId && s.IsActive)
+            .OrderByDescending(s => s.StartDate)
+            .FirstOrDefaultAsync(ct);
+        if (activeSession is null)
+            return BadRequest(new { title = "No Active Session", detail = "Create or activate an academic session before approving students." });
+
+        var user = new User
+        {
+            DepartmentId = deptId.Value,
+            Role = UserRole.Student,
+            LoginId = loginId,
+            Email = reg.Email,
+            FullName = reg.FullName,
+            PasswordHash = reg.PasswordHash,
+            MustResetPw = false,
+            IsActive = true,
+            CreatedBy = userId
+        };
+        db.Users.Add(user);
+
+        var student = new Student
+        {
+            User = user,
+            DepartmentId = deptId.Value,
+            CollegePrn = reg.CollegePrn,
+            UniversityPrn = reg.UniversityPrn,
+            RollNo = reg.RollNo,
+            FullName = reg.FullName,
+            Dob = reg.Dob,
+            Gender = reg.Gender,
+            CohortId = reg.CohortId,
+            Batch = reg.Batch,
+            AdmissionYear = reg.AdmissionYear,
+            EnrolledOn = DateOnly.FromDateTime(DateTime.UtcNow),
+            Phone = reg.Phone,
+            GuardianName = reg.GuardianName,
+            GuardianRelation = reg.GuardianRelation,
+            ParentPhone = reg.ParentPhone,
+            CreatedBy = userId
+        };
+        db.Students.Add(student);
+
+        db.StudentEnrolments.Add(new StudentEnrolment
+        {
+            Student = student,
+            SessionId = activeSession.Id,
+            CohortId = reg.CohortId,
+            Batch = reg.Batch,
+            RollNo = reg.RollNo,
+            CreatedBy = userId
+        });
+
+        reg.Status = RegistrationStatus.Approved;
+        reg.HodRemarks = string.IsNullOrWhiteSpace(req.HodRemarks) ? "Verified and approved by HOD." : req.HodRemarks.Trim();
+        reg.ReviewedByUserId = userId;
+        reg.ReviewedAt = DateTimeOffset.UtcNow;
+
+        await db.SaveChangesAsync(ct);
+
+        await audit.LogAsync(deptId.Value, userId, "hod", "STUDENT_REGISTRATION_APPROVED", "student", student.Id,
+            reason: reg.HodRemarks,
+            after: new { student.CollegePrn, student.FullName, user.Email, student.CohortId, student.Batch },
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+
+        return Ok(new { reg.Id, studentId = student.Id, status = reg.Status.ToString(), message = "Student verified and account activated." });
     }
 }

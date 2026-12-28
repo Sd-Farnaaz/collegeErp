@@ -69,7 +69,7 @@ export interface StaffLeaveItem {
   createdAt: string;
 }
 
-export type ApprovalKind = 'Student App' | 'Post-Lock Edit' | 'Staff Leave' | 'FYP Title' | 'Lab Repair';
+export type ApprovalKind = 'Registration' | 'Student App' | 'Post-Lock Edit' | 'Staff Leave' | 'FYP Title' | 'Lab Repair';
 
 export interface ApprovalItem {
   id: string;
@@ -81,6 +81,7 @@ export interface ApprovalItem {
   slaHours: number;
   beforeDiff?: Record<string, string>;
   afterDiff?: Record<string, string>;
+  idCardPhotoDataUrl?: string | null;
   status: 'Pending' | 'Approved' | 'Rejected';
   remarks?: string;
 }
@@ -363,16 +364,23 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
       const subjects = useErpStore.getState().db.subjects;
       const sub = subjects.find((x) => x.code === payload.subjectCode) ?? subjects[0];
       if (sub) {
-        void endpoints.lle
-          .createAssessment({
-            subjectId: sub.id,
-            title: payload.title,
-            durationMinutes: payload.durationMinutes,
-            maxMarks: 50,
-            isPublished: true,
+        void endpoints.structure
+          .getCohorts()
+          .then((cohRes) => {
+            const coh = cohRes.data?.[0];
+            if (!coh) return null;
+            return endpoints.lle.createAssessment({
+              subjectId: sub.id,
+              cohortId: coh.id,
+              title: payload.title,
+              instructions: 'Complete all questions within the allotted time.',
+              durationMinutes: payload.durationMinutes,
+              maxMarks: 50,
+              isPublished: true,
+            });
           })
           .then((res) => {
-            const serverId = (res.data as { id?: string })?.id;
+            const serverId = res?.data?.id;
             if (serverId) {
               set((st) => ({
                 assessments: st.assessments.map((a) => (a.id === created.id ? { ...a, id: serverId } : a)),
@@ -402,7 +410,7 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(assessmentId)) {
       const payload = questions.map((q, i) => ({
         orderNo: i + 1,
-        type: q.type === 'Short' ? 'Short' : q.type === 'Code' ? 'Code' : 'Mcq',
+        type: (q.type === 'Short' ? 'Short' : q.type === 'Code' ? 'Code' : 'Mcq') as 'Mcq' | 'Short' | 'Code',
         prompt: q.prompt,
         options: q.options ?? [],
         correctAnswer: String(q.correctAnswer ?? 0),
@@ -426,7 +434,7 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
         .addQuestions(assessmentId, [
           {
             orderNo: 1,
-            type: q.type === 'Short' ? 'Short' : q.type === 'Code' ? 'Code' : 'Mcq',
+            type: (q.type === 'Short' ? 'Short' : q.type === 'Code' ? 'Code' : 'Mcq') as 'Mcq' | 'Short' | 'Code',
             prompt: q.prompt,
             options: q.options ?? [],
             correctAnswer: String(q.correctAnswer ?? 0),
@@ -465,10 +473,14 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
     const s = get();
     persist({ assessments: s.assessments, attempts: next, labPcs: s.labPcs, leaves: s.leaves, approvals: s.approvals });
     if (endpoints.isApiMode() && /^[0-9a-f]{8}-/i.test(attempt.assessmentId)) {
+      const stringAnswers: Record<string, string> = {};
+      for (const [k, v] of Object.entries(attempt.answers)) {
+        stringAnswers[k] = Array.isArray(v) ? v.join(',') : String(v);
+      }
       void endpoints.lle
         .submitAttempt(attempt.assessmentId, {
           startedAt: new Date().toISOString(),
-          answers: attempt.answers,
+          answers: stringAnswers,
           tabSwitchCount: 0,
         })
         .catch(() => undefined);
@@ -587,7 +599,7 @@ export const usePhase4Store = create<Phase4State>((set, get) => ({
   bulkApproveSafe: () => {
     let count = 0;
     const next = get().approvals.map((a) => {
-      if (a.status === 'Pending' && a.kind !== 'Post-Lock Edit' && a.kind !== 'Lab Repair') {
+      if (a.status === 'Pending' && a.kind !== 'Post-Lock Edit' && a.kind !== 'Lab Repair' && a.kind !== 'Registration') {
         count += 1;
         return { ...a, status: 'Approved' as const, remarks: 'Bulk approved by HOD.' };
       }

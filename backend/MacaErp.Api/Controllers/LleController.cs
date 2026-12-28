@@ -110,7 +110,13 @@ public class LleController(IServiceProvider sp) : ControllerBase
         if (assessment is null) return NotFound();
 
         var isStudent = User.IsInRole("student");
-        if (isStudent && !assessment.IsPublished) return Forbid();
+        if (isStudent)
+        {
+            var userId = User.GetUserId();
+            var st = await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId, ct);
+            if (st is null || !assessment.IsPublished || assessment.CohortId != st.CohortId)
+                return Forbid();
+        }
 
         var questions = await db.LleQuestions.AsNoTracking()
             .Where(q => q.AssessmentId == id && q.IsActive)
@@ -289,5 +295,104 @@ public class LleController(IServiceProvider sp) : ControllerBase
         await db.SaveChangesAsync(ct);
 
         return Ok(new { assessment.Id, assessment.IsPublished, assessment.ResultsPublished });
+    }
+
+    /// <summary>
+    /// Student's complete persistent history across all LLE assessments.
+    /// </summary>
+    [Authorize(Roles = "student")]
+    [HttpGet("attempts/me")]
+    public async Task<IActionResult> MyAttempts(CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var userId = User.GetUserId();
+        if (userId is null) return Forbid();
+
+        var student = await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId, ct);
+        if (student is null) return Ok(Array.Empty<LleMyAttemptDto>());
+
+        var rows = await db.LleAttempts.AsNoTracking()
+            .Include(x => x.Assessment).ThenInclude(a => a.Subject)
+            .Include(x => x.Assessment).ThenInclude(a => a.Cohort)
+            .Where(x => x.StudentId == student.Id)
+            .OrderByDescending(x => x.SubmittedAt ?? x.StartedAt)
+            .ToListAsync(ct);
+
+        return Ok(rows.Select(x => new LleMyAttemptDto(
+            x.Id, x.AssessmentId, x.Assessment.Title, x.Assessment.Subject.Code, x.Assessment.Subject.Name,
+            $"{x.Assessment.Cohort.ProgrammeCode} {x.Assessment.Cohort.Year} Sem-{x.Assessment.Cohort.Semester}",
+            x.Assessment.MaxMarks, x.StartedAt, x.SubmittedAt,
+            x.Assessment.ResultsPublished ? x.AutoScore : null,
+            x.Assessment.ResultsPublished ? x.ManualScore : null,
+            x.Assessment.ResultsPublished ? x.TotalScore : null,
+            x.Status.ToString(), x.Assessment.ResultsPublished,
+            x.Assessment.ResultsPublished ? x.Feedback : null)));
+    }
+
+    /// <summary>
+    /// Question-by-question Right/Wrong review for teachers (any dept attempt) and students (own published attempt only).
+    /// </summary>
+    [HttpGet("attempts/{attemptId:guid}/review")]
+    public async Task<IActionResult> ReviewAttempt(Guid attemptId, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var attempt = await db.LleAttempts.AsNoTracking()
+            .Include(x => x.Student)
+            .Include(x => x.Assessment).ThenInclude(a => a.Subject)
+            .Include(x => x.Assessment).ThenInclude(a => a.Cohort)
+            .Include(x => x.Assessment).ThenInclude(a => a.Questions)
+            .FirstOrDefaultAsync(x => x.Id == attemptId && x.Assessment.DepartmentId == deptId, ct);
+        if (attempt is null) return NotFound();
+
+        if (User.IsInRole("student"))
+        {
+            if (attempt.Student.UserId != userId || !attempt.Assessment.ResultsPublished)
+                return Forbid();
+        }
+
+        Dictionary<string, string> answers;
+        try
+        {
+            answers = JsonSerializer.Deserialize<Dictionary<string, string>>(attempt.AnswersJson) ?? new();
+        }
+        catch
+        {
+            answers = new();
+        }
+
+        var breakdown = attempt.Assessment.Questions
+            .Where(q => q.IsActive)
+            .OrderBy(q => q.OrderNo)
+            .Select(q =>
+            {
+                string[] opts;
+                try { opts = JsonSerializer.Deserialize<string[]>(q.OptionsJson) ?? []; }
+                catch { opts = []; }
+
+                var studentAns = Module5And6Engines.GetSubmittedAnswer(q, answers);
+                bool? isCorrect = q.Type == LleQuestionType.Mcq
+                    ? Module5And6Engines.IsCorrectMcqAnswer(q, studentAns)
+                    : null;
+
+                return new LleQuestionReviewDto(
+                    q.Id, q.OrderNo, q.Type.ToString(), q.Prompt, opts,
+                    studentAns, q.CorrectAnswer, isCorrect, q.Marks);
+            })
+            .ToList();
+
+        return Ok(new LleAttemptDetailDto(
+            attempt.Id, attempt.AssessmentId, attempt.Assessment.Title,
+            attempt.Assessment.Subject.Code, attempt.Assessment.Subject.Name,
+            $"{attempt.Assessment.Cohort.ProgrammeCode} {attempt.Assessment.Cohort.Year} Sem-{attempt.Assessment.Cohort.Semester}",
+            attempt.Assessment.MaxMarks, attempt.StudentId, attempt.Student.FullName, attempt.Student.CollegePrn,
+            attempt.StartedAt, attempt.SubmittedAt, attempt.AutoScore, attempt.ManualScore, attempt.TotalScore,
+            attempt.TabSwitchCount, attempt.Status.ToString(), attempt.Assessment.ResultsPublished,
+            attempt.Feedback, breakdown));
     }
 }

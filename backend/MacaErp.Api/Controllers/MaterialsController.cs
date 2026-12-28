@@ -33,7 +33,17 @@ public class MaterialsController(IServiceProvider sp) : ControllerBase
         var q = db.StudyMaterials.AsNoTracking().Include(m => m.Subject)
             .Where(m => m.DepartmentId == deptId && m.IsActive);
 
-        if (User.IsInRole("student")) q = q.Where(m => m.IsPublished);
+        if (User.IsInRole("student"))
+        {
+            var userId = User.GetUserId();
+            var st = await db.Students.AsNoTracking().Include(s => s.Cohort)
+                .FirstOrDefaultAsync(s => s.UserId == userId, ct);
+            if (st is null) return Ok(Array.Empty<MaterialDto>());
+
+            q = q.Where(m => m.IsPublished &&
+                             m.Subject.ProgrammeCode == st.Cohort.ProgrammeCode &&
+                             m.Subject.Semester == st.Cohort.Semester);
+        }
         if (subjectId.HasValue) q = q.Where(m => m.SubjectId == subjectId.Value);
         if (unitNo.HasValue) q = q.Where(m => m.UnitNo == unitNo.Value);
         if (category.HasValue) q = q.Where(m => m.Category == category.Value);

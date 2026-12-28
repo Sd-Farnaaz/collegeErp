@@ -50,4 +50,16 @@ public class Module5And6EnginesTests
         Assert.True(Module5And6Engines.RollMatches("26", set));
         Assert.False(Module5And6Engines.RollMatches("4", set));
     }
+
+    [Fact]
+    public void LleAnswerComparison_IdentifiesRightAndWrongAnswers()
+    {
+        var q = new LleQuestion { Id = Guid.NewGuid(), OrderNo = 1, Type = LleQuestionType.Mcq, CorrectAnswer = "O(log n)", Marks = 2m };
+        var rightAnswers = new Dictionary<string, string> { [q.Id.ToString()] = "o(log n)" };
+        var wrongAnswers = new Dictionary<string, string> { [q.Id.ToString()] = "O(n)" };
+
+        Assert.True(Module5And6Engines.IsCorrectMcqAnswer(q, Module5And6Engines.GetSubmittedAnswer(q, rightAnswers)));
+        Assert.False(Module5And6Engines.IsCorrectMcqAnswer(q, Module5And6Engines.GetSubmittedAnswer(q, wrongAnswers)));
+        Assert.False(Module5And6Engines.IsCorrectMcqAnswer(q, null));
+    }
 }

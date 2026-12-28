@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Clock, Layers, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, IdCard, Layers, XCircle } from 'lucide-react';
 import { endpoints } from '@/services/endpoints';
 import { usePhase4Store, type ApprovalItem, type ApprovalKind } from '@/store/usePhase4Store';
 import { useToastStore } from '@/store/useToastStore';
 import { GlassButton, GlassCard, GlassModal, KpiTile, StatusPill } from '@/components/glass';
 import { cn } from '@/utils/cn';
 
-const KINDS: ('ALL' | ApprovalKind)[] = ['ALL', 'Student App', 'Post-Lock Edit', 'Staff Leave', 'FYP Title', 'Lab Repair'];
+const KINDS: ('ALL' | ApprovalKind)[] = ['ALL', 'Registration', 'Student App', 'Post-Lock Edit', 'Staff Leave', 'FYP Title', 'Lab Repair'];
 
 /**
- * HD-08 — Unified 5-Entity Approval & Side-by-Side Diff Queue
+ * HD-08 — Unified 6-Entity Approval & Side-by-Side Diff Queue (including Student Self-Registration w/ ID Card)
  */
 export function HodApprovalsPage() {
   const { approvals, decideApproval, bulkApproveSafe } = usePhase4Store();
@@ -18,15 +18,35 @@ export function HodApprovalsPage() {
   const [kindFilter, setKindFilter] = useState<'ALL' | ApprovalKind>('ALL');
   const [slaFilter, setSlaFilter] = useState<'ALL' | 'OVERDUE'>('ALL');
   const [rejectTarget, setRejectTarget] = useState<ApprovalItem | null>(null);
+  const [photoTarget, setPhotoTarget] = useState<ApprovalItem | null>(null);
   const [remarks, setRemarks] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadQueue = () => {
     if (!endpoints.isApiMode()) return;
     void endpoints.approvals
       .list()
       .then((res) => {
         const data = (res.data ?? {}) as Record<string, unknown[]>;
         const mapped: ApprovalItem[] = [];
+
+        const regs = Array.isArray(data.studentRegistrations) ? data.studentRegistrations : [];
+        for (const raw of regs) {
+          const r = raw as Record<string, unknown>;
+          const createdMs = r.createdAt ? new Date(String(r.createdAt)).getTime() : Date.now();
+          const ageHrs = Math.max(0, Math.round((Date.now() - createdMs) / 3600000));
+          mapped.push({
+            id: String(r.id),
+            kind: 'Registration',
+            refId: String(r.collegePrn ?? `REG-${String(r.id).slice(0, 6).toUpperCase()}`),
+            title: `${String(r.fullName ?? 'Student')} — ${String(r.cohortLabel ?? '')} (Batch ${String(r.batch ?? 'P1')})`,
+            requester: `${String(r.email ?? '')} · Roll ${String(r.rollNo ?? '')}`,
+            summary: `Phone: ${String(r.phone ?? '')} · DOB: ${String(r.dob ?? '')} · Guardian: ${String(r.guardianName ?? '')} (${String(r.parentPhone ?? '')})`,
+            slaHours: ageHrs,
+            status: 'Pending',
+            idCardPhotoDataUrl: r.idCardPhotoDataUrl ? String(r.idCardPhotoDataUrl) : null,
+          });
+        }
 
         const editReqs = Array.isArray(data.attendanceEditRequests) ? data.attendanceEditRequests : [];
         for (const raw of editReqs) {
@@ -108,6 +128,11 @@ export function HodApprovalsPage() {
         usePhase4Store.setState({ approvals: mapped });
       })
       .catch(() => undefined);
+  };
+
+  useEffect(() => {
+    loadQueue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filtered = useMemo(
@@ -123,25 +148,37 @@ export function HodApprovalsPage() {
   const pendingCount = approvals.filter((a) => a.status === 'Pending').length;
   const overdueCount = approvals.filter((a) => a.status === 'Pending' && a.slaHours >= 48).length;
 
-  const handleConfirmReject = () => {
+  const handleConfirmReject = async () => {
     if (!rejectTarget) return;
     if (remarks.trim().length < 6) {
       pushToast({ title: 'Rejection remarks are mandatory (min 6 chars)', variant: 'warning' });
       return;
     }
-    decideApproval(rejectTarget.id, 'Rejected', remarks.trim());
+    const rem = remarks.trim();
     if (endpoints.isApiMode()) {
-      const rem = remarks.trim();
-      if (rejectTarget.kind === 'Post-Lock Edit') {
-        void endpoints.attendance.reviewEditRequest(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
-      } else if (rejectTarget.kind === 'Student App') {
-        void endpoints.approvals.reviewApplication(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
-      } else if (rejectTarget.kind === 'FYP Title') {
-        void endpoints.approvals.reviewFyp(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
-      } else if (rejectTarget.kind === 'Staff Leave') {
-        void endpoints.leaves.hodReview(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
+      setBusyId(rejectTarget.id);
+      try {
+        if (rejectTarget.kind === 'Registration') {
+          await endpoints.auth.reviewRegistration(rejectTarget.id, { approve: false, hodRemarks: rem });
+        } else if (rejectTarget.kind === 'Post-Lock Edit') {
+          await endpoints.attendance.reviewEditRequest(rejectTarget.id, { approve: false, hodRemarks: rem });
+        } else if (rejectTarget.kind === 'Student App') {
+          await endpoints.approvals.reviewApplication(rejectTarget.id, { approve: false, hodRemarks: rem });
+        } else if (rejectTarget.kind === 'FYP Title') {
+          await endpoints.approvals.reviewFyp(rejectTarget.id, { approve: false, hodRemarks: rem });
+        } else if (rejectTarget.kind === 'Staff Leave') {
+          await endpoints.leaves.hodReview(rejectTarget.id, { approve: false, hodRemarks: rem });
+        }
+      } catch (err) {
+        const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Could not reject item.';
+        pushToast({ title: 'Reject failed', description: msg, variant: 'error' });
+        setBusyId(null);
+        return;
+      } finally {
+        setBusyId(null);
       }
     }
+    decideApproval(rejectTarget.id, 'Rejected', rem);
     setRejectTarget(null);
     setRemarks('');
     pushToast({ title: 'Rejected & Audited', variant: 'info' });
@@ -249,6 +286,24 @@ export function HodApprovalsPage() {
               </div>
             )}
 
+            {item.idCardPhotoDataUrl && (
+              <div className="flex items-center gap-3 rounded-xl bg-white/5 border border-gold/25 p-2.5">
+                <img
+                  src={item.idCardPhotoDataUrl}
+                  alt={`ID Card for ${item.title}`}
+                  className="w-24 h-16 object-cover rounded-lg border border-gold/30 cursor-pointer"
+                  onClick={() => setPhotoTarget(item)}
+                />
+                <div className="flex-1 text-xs">
+                  <div className="font-semibold text-gold-soft">Uploaded College ID Card Photo</div>
+                  <div className="text-[11px] theme-text-muted">Inspect carefully before accepting student login access.</div>
+                </div>
+                <GlassButton variant="gold" size="sm" icon={<IdCard className="w-3.5 h-3.5" />} onClick={() => setPhotoTarget(item)}>
+                  Zoom ID
+                </GlassButton>
+              </div>
+            )}
+
             {item.remarks && (
               <div className="text-[11px] theme-text-muted italic">Remarks: {item.remarks}</div>
             )}
@@ -258,6 +313,7 @@ export function HodApprovalsPage() {
                 <GlassButton
                   variant="danger"
                   size="sm"
+                  disabled={busyId === item.id}
                   icon={<XCircle className="w-3.5 h-3.5" />}
                   onClick={() => { setRejectTarget(item); setRemarks(''); }}
                 >
@@ -266,21 +322,38 @@ export function HodApprovalsPage() {
                 <GlassButton
                   variant="success"
                   size="sm"
+                  loading={busyId === item.id}
                   icon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                  onClick={() => {
-                    decideApproval(item.id, 'Approved', 'Approved by HOD.');
+                  onClick={async () => {
                     if (endpoints.isApiMode()) {
-                      if (item.kind === 'Post-Lock Edit') {
-                        void endpoints.attendance.reviewEditRequest(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
-                      } else if (item.kind === 'Student App') {
-                        void endpoints.approvals.reviewApplication(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
-                      } else if (item.kind === 'FYP Title') {
-                        void endpoints.approvals.reviewFyp(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
-                      } else if (item.kind === 'Staff Leave') {
-                        void endpoints.leaves.hodReview(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
+                      setBusyId(item.id);
+                      try {
+                        if (item.kind === 'Registration') {
+                          await endpoints.auth.reviewRegistration(item.id, { approve: true, hodRemarks: 'ID verified and approved by HOD.' });
+                        } else if (item.kind === 'Post-Lock Edit') {
+                          await endpoints.attendance.reviewEditRequest(item.id, { approve: true, hodRemarks: 'Approved by HOD.' });
+                        } else if (item.kind === 'Student App') {
+                          await endpoints.approvals.reviewApplication(item.id, { approve: true, hodRemarks: 'Approved by HOD.' });
+                        } else if (item.kind === 'FYP Title') {
+                          await endpoints.approvals.reviewFyp(item.id, { approve: true, hodRemarks: 'Approved by HOD.' });
+                        } else if (item.kind === 'Staff Leave') {
+                          await endpoints.leaves.hodReview(item.id, { approve: true, hodRemarks: 'Approved by HOD.' });
+                        }
+                      } catch (err) {
+                        const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Approval failed.';
+                        pushToast({ title: 'Approval Failed', description: msg, variant: 'error' });
+                        setBusyId(null);
+                        return;
+                      } finally {
+                        setBusyId(null);
                       }
                     }
-                    pushToast({ title: `Approved ${item.refId}`, description: 'Atomic side-effect & audit diff logged.', variant: 'success' });
+                    decideApproval(item.id, 'Approved', 'Approved by HOD.');
+                    pushToast({
+                      title: `Approved ${item.refId}`,
+                      description: item.kind === 'Registration' ? 'Student login activated & enrolled in selected class.' : 'Atomic side-effect & audit diff logged.',
+                      variant: 'success',
+                    });
                   }}
                 >
                   Approve
@@ -292,6 +365,21 @@ export function HodApprovalsPage() {
       </div>
 
       <GlassModal
+        open={Boolean(photoTarget)}
+        onClose={() => setPhotoTarget(null)}
+        title={`College ID Card — ${photoTarget?.refId || ''}`}
+        subtitle={photoTarget?.title}
+      >
+        {photoTarget?.idCardPhotoDataUrl && (
+          <img
+            src={photoTarget.idCardPhotoDataUrl}
+            alt="Student College ID Card"
+            className="w-full max-h-[65vh] object-contain rounded-xl border border-gold/30 bg-black/40"
+          />
+        )}
+      </GlassModal>
+
+      <GlassModal
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
         title={`Reject ${rejectTarget?.refId || ''}`}
@@ -299,7 +387,7 @@ export function HodApprovalsPage() {
         footer={
           <>
             <GlassButton variant="ghost" size="sm" onClick={() => setRejectTarget(null)}>Cancel</GlassButton>
-            <GlassButton variant="danger" size="sm" onClick={handleConfirmReject}>Confirm Reject</GlassButton>
+            <GlassButton variant="danger" size="sm" loading={Boolean(rejectTarget && busyId === rejectTarget.id)} onClick={() => void handleConfirmReject()}>Confirm Reject</GlassButton>
           </>
         }
       >

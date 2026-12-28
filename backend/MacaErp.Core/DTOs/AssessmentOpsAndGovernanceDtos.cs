@@ -206,3 +206,107 @@ public record AuditLogDto(
     string? AfterJson,
     string? IpAddress,
     DateTimeOffset CreatedAt);
+
+// ---- ST-01 Student Self-Registration & HOD Verification ----
+public record PublicCohortDto(
+    Guid Id,
+    string ProgrammeCode,
+    string Year,
+    short Semester,
+    char Division,
+    string Label,
+    string[] Batches);
+
+public record RegisterStudentRequest(
+    string FullName,
+    string Email,
+    string Password,
+    string Phone,
+    string CollegePrn,
+    string? UniversityPrn,
+    string RollNo,
+    DateOnly Dob,
+    Gender Gender,
+    string Batch,
+    string AdmissionYear,
+    Guid CohortId,
+    string GuardianName,
+    string? GuardianRelation,
+    string ParentPhone,
+    string IdCardPhotoDataUrl);
+
+public record StudentRegistrationDto(
+    Guid Id,
+    string FullName,
+    string Email,
+    string Phone,
+    string CollegePrn,
+    string? UniversityPrn,
+    string RollNo,
+    DateOnly Dob,
+    string Gender,
+    string Batch,
+    string AdmissionYear,
+    Guid CohortId,
+    string CohortLabel,
+    string GuardianName,
+    string GuardianRelation,
+    string ParentPhone,
+    string? IdCardPhotoDataUrl,
+    string Status,
+    string? HodRemarks,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ReviewedAt);
+
+public record ResetStudentPasswordRequest(string NewPassword, string? Reason);
+
+// ---- ST-09 / SF-09 LLE Detailed Question-by-Question Review & History ----
+public record LleQuestionReviewDto(
+    Guid QuestionId,
+    short OrderNo,
+    string Type,
+    string Prompt,
+    string[] Options,
+    string? StudentAnswer,
+    string? CorrectAnswer,
+    bool? IsCorrect,
+    decimal MaxMarks);
+
+public record LleAttemptDetailDto(
+    Guid Id,
+    Guid AssessmentId,
+    string AssessmentTitle,
+    string SubjectCode,
+    string SubjectName,
+    string CohortLabel,
+    decimal MaxMarks,
+    Guid StudentId,
+    string StudentName,
+    string CollegePrn,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? SubmittedAt,
+    decimal AutoScore,
+    decimal ManualScore,
+    decimal TotalScore,
+    int TabSwitchCount,
+    string Status,
+    bool ResultsPublished,
+    string? Feedback,
+    List<LleQuestionReviewDto> Questions);
+
+public record LleMyAttemptDto(
+    Guid Id,
+    Guid AssessmentId,
+    string AssessmentTitle,
+    string SubjectCode,
+    string SubjectName,
+    string CohortLabel,
+    decimal MaxMarks,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? SubmittedAt,
+    decimal? AutoScore,
+    decimal? ManualScore,
+    decimal? TotalScore,
+    string Status,
+    bool ResultsPublished,
+    string? Feedback);

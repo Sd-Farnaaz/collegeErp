@@ -198,6 +198,136 @@ export interface BackendAssignmentDto {
   createdAt?: string;
 }
 
+export interface BackendPublicCohortDto {
+  id: string;
+  programmeCode: 'BCA' | 'BCS';
+  year: 'FY' | 'SY' | 'TY';
+  semester: number;
+  division: string;
+  label: string;
+  batches: string[];
+}
+
+export interface BackendStudentRegistrationDto {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  collegePrn: string;
+  universityPrn?: string | null;
+  rollNo: string;
+  dob: string;
+  gender: 'Male' | 'Female' | 'Other';
+  batch: string;
+  admissionYear: string;
+  cohortId: string;
+  cohortLabel: string;
+  guardianName: string;
+  guardianRelation: string;
+  parentPhone: string;
+  idCardPhotoDataUrl?: string | null;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  hodRemarks?: string | null;
+  createdAt: string;
+  reviewedAt?: string | null;
+}
+
+export interface BackendLleAssessmentDto {
+  id: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  cohortId: string;
+  cohortLabel: string;
+  title: string;
+  instructions: string;
+  durationMinutes: number;
+  maxMarks: number;
+  isPublished: boolean;
+  resultsPublished: boolean;
+  questionCount: number;
+  attemptCount: number;
+}
+
+export interface BackendLleQuestionDto {
+  id: string;
+  orderNo: number;
+  type: 'Mcq' | 'Short' | 'Code';
+  prompt: string;
+  optionsJson: string;
+  marks: number;
+  correctAnswer?: string | null;
+}
+
+export interface BackendLleAttemptDto {
+  id: string;
+  assessmentId: string;
+  studentId: string;
+  studentName: string;
+  collegePrn: string;
+  startedAt: string;
+  submittedAt?: string | null;
+  autoScore: number;
+  manualScore: number;
+  totalScore: number;
+  tabSwitchCount: number;
+  status: 'InProgress' | 'Submitted' | 'Graded';
+  feedback?: string | null;
+}
+
+export interface BackendLleMyAttemptDto {
+  id: string;
+  assessmentId: string;
+  assessmentTitle: string;
+  subjectCode: string;
+  subjectName: string;
+  cohortLabel: string;
+  maxMarks: number;
+  startedAt: string;
+  submittedAt?: string | null;
+  autoScore?: number | null;
+  manualScore?: number | null;
+  totalScore?: number | null;
+  status: 'InProgress' | 'Submitted' | 'Graded';
+  resultsPublished: boolean;
+  feedback?: string | null;
+}
+
+export interface BackendLleQuestionReviewDto {
+  questionId: string;
+  orderNo: number;
+  type: 'Mcq' | 'Short' | 'Code';
+  prompt: string;
+  options: string[];
+  studentAnswer?: string | null;
+  correctAnswer?: string | null;
+  isCorrect?: boolean | null;
+  maxMarks: number;
+}
+
+export interface BackendLleAttemptDetailDto {
+  id: string;
+  assessmentId: string;
+  assessmentTitle: string;
+  subjectCode: string;
+  subjectName: string;
+  cohortLabel: string;
+  maxMarks: number;
+  studentId: string;
+  studentName: string;
+  collegePrn: string;
+  startedAt: string;
+  submittedAt?: string | null;
+  autoScore: number;
+  manualScore: number;
+  totalScore: number;
+  tabSwitchCount: number;
+  status: string;
+  resultsPublished: boolean;
+  feedback?: string | null;
+  questions: BackendLleQuestionReviewDto[];
+}
+
 export interface BackendNoticeDto {
   id: string;
   title: string;
@@ -264,6 +394,29 @@ export const endpoints = {
     requestOtp: (identifier: string) => apiClient.post('/auth/otp/request', { identifier }),
     resetWithOtp: (payload: { identifier: string; otp: string; newPassword: string }) =>
       apiClient.post('/auth/otp/reset', payload),
+    publicCohorts: () => apiClient.get<BackendPublicCohortDto[]>('/auth/public-cohorts'),
+    register: (payload: {
+      fullName: string;
+      email: string;
+      password: string;
+      phone: string;
+      collegePrn: string;
+      universityPrn?: string;
+      rollNo: string;
+      dob: string;
+      gender: 'Male' | 'Female' | 'Other';
+      batch: string;
+      admissionYear: string;
+      cohortId: string;
+      guardianName: string;
+      guardianRelation: string;
+      parentPhone: string;
+      idCardPhotoDataUrl: string;
+    }) => apiClient.post<{ id: string; status: string; message: string }>('/auth/register', payload),
+    listRegistrations: (status?: 'Pending' | 'Approved' | 'Rejected') =>
+      apiClient.get<BackendStudentRegistrationDto[]>('/auth/registrations', { params: status ? { status } : undefined }),
+    reviewRegistration: (id: string, payload: { approve: boolean; hodRemarks?: string }) =>
+      apiClient.patch(`/auth/registrations/${id}/review`, payload),
   },
 
   scope: {
@@ -312,6 +465,8 @@ export const endpoints = {
     importCsv: (rows: Record<string, unknown>[], params?: { sessionId?: string; dryRun?: boolean }) =>
       apiClient.post('/students/import', rows, { params }),
     remove: (id: string) => apiClient.delete(`/students/${id}`),
+    resetPassword: (id: string, payload: { newPassword: string; reason?: string }) =>
+      apiClient.patch<{ message: string; id: string }>(`/students/${id}/reset-password`, payload),
     rollover: (payload: { newSessionLabel: string; newTerm: 'Odd' | 'Even'; startDate: string; endDate: string; dryRun: boolean }) =>
       apiClient.post('/students/rollover', payload),
   },
@@ -485,22 +640,31 @@ export const endpoints = {
 
   // Modules 5 & 6: LLE, Labs, Leaves, Approvals, Oversight, Governance & QR Verify
   lle: {
-    listAssessments: () => apiClient.get('/lle/assessments'),
+    listAssessments: (params?: { subjectId?: string; cohortId?: string }) =>
+      apiClient.get<BackendLleAssessmentDto[]>('/lle/assessments', { params }),
     createAssessment: (payload: {
       subjectId: string;
-      cohortId?: string;
+      cohortId: string;
       title: string;
-      instructions?: string;
+      instructions: string;
       durationMinutes: number;
       maxMarks: number;
       isPublished?: boolean;
-    }) => apiClient.post('/lle/assessments', payload),
-    listQuestions: (id: string) => apiClient.get(`/lle/assessments/${id}/questions`),
-    addQuestions: (id: string, questions: Array<Record<string, unknown>>) =>
-      apiClient.post(`/lle/assessments/${id}/questions`, { questions }),
-    submitAttempt: (id: string, payload: { startedAt: string; answers: Record<string, unknown>; tabSwitchCount?: number }) =>
+    }) => apiClient.post<BackendLleAssessmentDto>('/lle/assessments', payload),
+    listQuestions: (id: string) => apiClient.get<BackendLleQuestionDto[]>(`/lle/assessments/${id}/questions`),
+    addQuestions: (id: string, questions: Array<{
+      orderNo: number;
+      type: 'Mcq' | 'Short' | 'Code';
+      prompt: string;
+      options?: string[];
+      correctAnswer?: string;
+      marks: number;
+    }>) => apiClient.post<{ added: number; totalQuestions: number }>(`/lle/assessments/${id}/questions`, { questions }),
+    submitAttempt: (id: string, payload: { startedAt: string; answers: Record<string, string>; tabSwitchCount?: number }) =>
       apiClient.post(`/lle/assessments/${id}/submit`, payload),
-    listAttempts: (id: string) => apiClient.get(`/lle/assessments/${id}/attempts`),
+    listAttempts: (id: string) => apiClient.get<BackendLleAttemptDto[]>(`/lle/assessments/${id}/attempts`),
+    myAttempts: () => apiClient.get<BackendLleMyAttemptDto[]>('/lle/attempts/me'),
+    reviewAttempt: (attemptId: string) => apiClient.get<BackendLleAttemptDetailDto>(`/lle/attempts/${attemptId}/review`),
     gradeAttempt: (attemptId: string, payload: { manualScore: number; feedback?: string }) =>
       apiClient.patch(`/lle/attempts/${attemptId}/grade`, payload),
     publishAssessment: (id: string, payload: { isPublished: boolean; resultsPublished: boolean }) =>
