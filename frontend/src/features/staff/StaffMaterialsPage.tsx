@@ -16,7 +16,7 @@ export function StaffMaterialsPage() {
   const { materials, addMaterial, toggleMaterialPublish, removeMaterial } = useFacultyPortalStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
-  const [items, setItems] = useState<FacultyMaterialItem[]>(materials);
+  const [items, setItems] = useState<FacultyMaterialItem[]>(() => (endpoints.isApiMode() ? [] : materials));
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -69,7 +69,8 @@ export function StaffMaterialsPage() {
     } finally {
       setLoading(false);
     }
-  }, [materials, pushToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushToast]);
 
   useEffect(() => {
     void loadMaterials();

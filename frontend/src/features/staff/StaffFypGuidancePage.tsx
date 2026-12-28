@@ -18,7 +18,7 @@ export function StaffFypGuidancePage() {
   const { fypTeams, toggleFypMeeting, addFypFeedback, saveFypViva } = useFacultyPortalStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
-  const [teams, setTeams] = useState<FacultyFypTeamItem[]>(fypTeams);
+  const [teams, setTeams] = useState<FacultyFypTeamItem[]>(() => (endpoints.isApiMode() ? [] : fypTeams));
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
 
