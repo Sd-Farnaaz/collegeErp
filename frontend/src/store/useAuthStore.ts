@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { API_CONFIG } from '@/config/constants';
-import { registerUnauthorizedHandler, setAccessToken } from '@/services/apiClient';
+import { getAccessToken, registerUnauthorizedHandler, setAccessToken } from '@/services/apiClient';
 import { endpoints, mapBackendUser } from '@/services/endpoints';
 import { hydrateFromLiveApi } from '@/services/liveSync';
 import { loadMockDb, saveMockDb } from '@/services/mockDb';
@@ -38,16 +38,18 @@ function getInitialUser(): { user: AuthUser | null; sessions: ActiveDeviceSessio
         parsed.name = 'Dr. Syed Abeduddin';
         parsed.avatarInitials = 'SA';
       }
-      // Silently refresh JWT in background using HttpOnly cookie
-      void endpoints.auth
-        .refresh()
-        .then((res) => {
-          setAccessToken(res.data.accessToken);
-          void hydrateFromLiveApi();
-        })
-        .catch(() => {
-          // If refresh cookie is missing/expired, apiClient interceptor will handle 401
-        });
+      // Silently refresh JWT in background only if no token is cached yet
+      if (!getAccessToken()) {
+        void endpoints.auth
+          .refresh()
+          .then((res) => {
+            setAccessToken(res.data.accessToken);
+            void hydrateFromLiveApi(parsed.role);
+          })
+          .catch(() => {
+            // If refresh cookie is missing/expired, apiClient interceptor will handle 401
+          });
+      }
       return { user: applyProfileOverrides(parsed), sessions: [] };
     }
     const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
@@ -149,7 +151,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           role: mappedUser.role,
         };
       } catch (err) {
-        const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Login failed.';
+        const e = err && typeof err === 'object' ? (err as { detail?: string; title?: string; message?: string }) : {};
+        const msg = e.detail || e.title || e.message || 'Login failed.';
         return { ok: false, error: msg };
       }
     }
