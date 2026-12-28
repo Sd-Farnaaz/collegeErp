@@ -6,6 +6,7 @@ import {
   Briefcase,
   CalendarDays,
   CheckSquare,
+  ChevronDown,
   ClipboardCheck,
   FileCheck2,
   FileText,
@@ -26,6 +27,7 @@ import {
   Sparkles,
   Timer,
   Upload,
+  User,
   Users,
   Video,
   WifiOff,
@@ -91,6 +93,7 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
   const online = useOnlineStatus();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const searchResults = useMemo(() => {
@@ -318,27 +321,78 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
 
               <ThemeToggle />
 
-              <Link
-                to="/profile"
-                className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full glass-surface hover:border-gold/55 transition"
-                title="Profile & Settings"
-              >
-                {user.profilePhotoUrl ? (
-                  <img
-                    src={user.profilePhotoUrl}
-                    alt={user.name}
-                    className="w-7 h-7 rounded-full object-cover border border-[#C7A56A]/75"
-                  />
-                ) : (
-                  <div className="w-7 h-7 rounded-full bg-[#641B25] border border-[#C7A56A]/65 flex items-center justify-center text-[11px] font-bold text-[#F7EFE6]">
-                    {user.avatarInitials}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((v) => !v)}
+                  className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full glass-surface hover:border-gold/55 transition cursor-pointer"
+                  title="Account Menu"
+                  aria-expanded={profileMenuOpen}
+                >
+                  {user.profilePhotoUrl ? (
+                    <img
+                      src={user.profilePhotoUrl}
+                      alt={user.name}
+                      className="w-7 h-7 rounded-full object-cover border border-[#C7A56A]/75"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-[#641B25] border border-[#C7A56A]/65 flex items-center justify-center text-[11px] font-bold text-[#F7EFE6]">
+                      {user.avatarInitials}
+                    </div>
+                  )}
+                  <div className="hidden sm:block text-left leading-tight">
+                    <div className="text-xs font-semibold theme-text truncate max-w-[125px]">{user.name}</div>
+                    <div className="text-[10px] theme-gold capitalize">{user.role}</div>
                   </div>
+                  <ChevronDown className={cn('w-3.5 h-3.5 theme-text-muted transition-transform', profileMenuOpen && 'rotate-180')} />
+                </button>
+
+                {profileMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setProfileMenuOpen(false)}
+                      aria-hidden="true"
+                    />
+                    <div className="absolute right-0 mt-2 w-52 rounded-2xl glass-surface-strong border border-gold/35 shadow-2xl overflow-hidden z-50 p-1.5 space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          navigate('/profile');
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium theme-text hover:bg-white/10 transition cursor-pointer"
+                      >
+                        <User className="w-3.5 h-3.5 theme-gold" />
+                        Profile &amp; Settings
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          navigate('/auth/sessions');
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium theme-text hover:bg-white/10 transition cursor-pointer"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 theme-gold" />
+                        Security &amp; Sessions
+                      </button>
+                      <div className="my-1 border-t theme-border" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          handleLogout();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#FCA5A5] hover:bg-[#A33A3A]/25 transition cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        Logout
+                      </button>
+                    </div>
+                  </>
                 )}
-                <div className="hidden sm:block text-left leading-tight">
-                  <div className="text-xs font-semibold theme-text truncate max-w-[125px]">{user.name}</div>
-                  <div className="text-[10px] theme-gold capitalize">{user.role}</div>
-                </div>
-              </Link>
+              </div>
             </div>
           </div>
         </header>
