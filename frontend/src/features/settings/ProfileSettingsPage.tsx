@@ -123,7 +123,7 @@ export function ProfileSettingsPage() {
           title="Profile & Settings"
           subtitle={
             isStudent
-              ? 'View your department academic record. You can update your Mobile Number, Address & optional Profile Photo.'
+              ? 'View your department-verified academic record (read-only). You may optionally upload a Profile Photo.'
               : isStaff
                 ? 'Manage your contact details, qualification & optional Profile Photo. Core employment identity is managed by HOD.'
                 : 'Full administrative control — edit any profile detail and optionally upload a Profile Photo.'
@@ -311,39 +311,49 @@ export function ProfileSettingsPage() {
                 </>
               )}
 
-              {/* Editable Mobile No & Address for ALL roles */}
+              {/* Mobile No & Address (read-only for Student, editable for Staff & HOD) */}
               <div>
-                <label className="block theme-text-soft font-medium mb-1">
-                  Mobile No. <span className="text-emerald-400">(Editable)</span>
+                <label className="flex items-center justify-between theme-text-soft font-medium mb-1">
+                  <span>
+                    Mobile No. {!isStudent && <span className="text-emerald-400">(Editable)</span>}
+                  </span>
+                  {isStudent && <Lock className="w-3 h-3 text-gold-soft" />}
                 </label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
-                  className="w-full h-10 px-3 rounded-xl glass-input"
+                  disabled={isStudent}
+                  placeholder={isStudent ? 'Managed by Department' : '10-digit mobile number'}
+                  className="w-full h-10 px-3 rounded-xl glass-input disabled:opacity-65 disabled:cursor-not-allowed"
                 />
               </div>
 
-              <div className={isStudent ? 'sm:col-span-2' : 'sm:col-span-2'}>
-                <label className="block theme-text-soft font-medium mb-1">
-                  Residential Address <span className="text-emerald-400">(Editable)</span>
+              <div className="sm:col-span-2">
+                <label className="flex items-center justify-between theme-text-soft font-medium mb-1">
+                  <span>
+                    Residential Address {!isStudent && <span className="text-emerald-400">(Editable)</span>}
+                  </span>
+                  {isStudent && <Lock className="w-3 h-3 text-gold-soft" />}
                 </label>
                 <textarea
                   rows={2}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Enter your current residential address"
-                  className="w-full p-3 rounded-xl glass-input"
+                  disabled={isStudent}
+                  placeholder={isStudent ? 'Managed by Department' : 'Enter your current residential address'}
+                  className="w-full p-3 rounded-xl glass-input disabled:opacity-65 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
 
-            <div className="pt-2 flex justify-end">
-              <GlassButton type="submit" variant="gold" icon={<CheckCircle2 className="w-4 h-4" />}>
-                Save Profile Changes
-              </GlassButton>
-            </div>
+            {!isStudent && (
+              <div className="pt-2 flex justify-end">
+                <GlassButton type="submit" variant="gold" icon={<CheckCircle2 className="w-4 h-4" />}>
+                  Save Profile Changes
+                </GlassButton>
+              </div>
+            )}
           </form>
         </GlassCard>
       </div>

@@ -52,11 +52,14 @@ const StaffAssignmentsPage = lazy(() =>
 const StudentLlePage = lazy(() =>
   import('@/features/student/StudentLlePage').then((m) => ({ default: m.StudentLlePage })),
 );
+const StudentMeetingsPage = lazy(() =>
+  import('@/features/student/StudentMeetingsPage').then((m) => ({ default: m.StudentMeetingsPage })),
+);
 const StaffLleStudioPage = lazy(() =>
   import('@/features/staff/StaffLleStudioPage').then((m) => ({ default: m.StaffLleStudioPage })),
 );
-const StudentLabGridPage = lazy(() =>
-  import('@/features/student/StudentLabGridPage').then((m) => ({ default: m.StudentLabGridPage })),
+const StaffMeetingsPage = lazy(() =>
+  import('@/features/staff/StaffMeetingsPage').then((m) => ({ default: m.StaffMeetingsPage })),
 );
 const StudentApplicationsPage = lazy(() =>
   import('@/features/student/StudentApplicationsPage').then((m) => ({ default: m.StudentApplicationsPage })),
@@ -469,11 +472,21 @@ export function AppRoutes() {
           }
         />
         <Route
-          path="/student/lab"
+          path="/student/meetings"
           element={
             <ProtectedRoute allowedRoles={['student', 'hod']}>
               <WithShell>
-                <StudentLabGridPage />
+                <StudentMeetingsPage />
+              </WithShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/staff/meetings"
+          element={
+            <ProtectedRoute allowedRoles={['staff', 'hod']}>
+              <WithShell>
+                <StaffMeetingsPage />
               </WithShell>
             </ProtectedRoute>
           }

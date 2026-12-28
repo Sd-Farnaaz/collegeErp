@@ -15,7 +15,6 @@ import {
   FlaskConical,
   GraduationCap,
   Leaf,
-  Lock,
   Mail,
   MapPin,
   Menu,
@@ -32,7 +31,6 @@ import { COLLEGE_INFO, ROLE_HOME } from '@/config/constants';
 import { useErpStore } from '@/store/useErpStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useThemeStore } from '@/store/useThemeStore';
-import { useNotificationStore } from '@/store/useNotificationStore';
 import { useAdmissionPosterStore } from '@/store/useAdmissionPosterStore';
 import { GlassCard, StatusPill, ThemeToggle } from '@/components/glass';
 import type { UserRole } from '@/types/erp';
@@ -105,7 +103,6 @@ export function LandingPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const mode = useThemeStore((s) => s.mode);
-  const { openDrawer, unreadCount } = useNotificationStore();
   const notices = useErpStore((s) => s.db.publicNotices);
   const admissionPosters = useAdmissionPosterStore((s) => s.posters).filter((p) => p.published);
   const syncPublicPosters = useAdmissionPosterStore((s) => s.syncPublicPosters);
@@ -116,7 +113,6 @@ export function LandingPage() {
   }, [syncPublicPosters]);
 
   const isLight = mode === 'light';
-  const bellUnread = unreadCount(user ? user.role : 'public');
 
   const handleRoleSelect = (role: UserRole) => {
     if (user && user.role === role && !user.mustResetPassword) {
@@ -154,9 +150,6 @@ export function LandingPage() {
                     }`}
                   >
                     {COLLEGE_INFO.shortName}
-                  </span>
-                  <span className="hidden xl:inline-flex px-2 py-0.5 rounded-full text-[9.5px] font-semibold bg-[#641B25] text-[#E7CE99] border border-[#C7A56A]/40">
-                    NAAC &apos;A&apos;
                   </span>
                 </div>
                 <div
@@ -200,27 +193,9 @@ export function LandingPage() {
               ))}
             </nav>
 
-            {/* Right Controls: Theme Toggle + Bell + Portal Sign In Pill */}
+            {/* Right Controls: Theme Toggle + Portal Sign In Pill */}
             <div className="flex items-center gap-2 shrink-0">
               <ThemeToggle />
-
-              <button
-                onClick={openDrawer}
-                aria-label="Open notifications"
-                title="Open department notifications"
-                className={`relative w-9 h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition cursor-pointer ${
-                  isLight
-                    ? 'bg-white/80 border-[#641B25]/25 text-[#3E1018] hover:bg-white'
-                    : 'bg-black/35 border-[#C7A56A]/40 text-[#F7EFE6] hover:bg-black/55'
-                }`}
-              >
-                <Bell className="w-4 h-4" />
-                {bellUnread > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C7A56A] text-[#171416] text-[9px] font-bold flex items-center justify-center">
-                    {bellUnread}
-                  </span>
-                )}
-              </button>
 
               <button
                 onClick={() => navigate(user ? ROLE_HOME[user.role] : '/login')}
@@ -368,9 +343,7 @@ export function LandingPage() {
                     isLight ? 'border-[#641B25]/15 text-[#5C3D43]' : 'border-[#E7CE99]/22 text-[#E5D9CE]/80'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Lock className="w-3 h-3 text-[#C7A56A]" /> Protected JWT Auth
-                  </span>
+                  <span>Department BCA &amp; BCS</span>
                 </div>
               </div>
             </div>

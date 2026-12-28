@@ -27,6 +27,7 @@ import {
   Timer,
   Upload,
   Users,
+  Video,
   WifiOff,
   Wrench,
   X,
@@ -66,6 +67,7 @@ function renderIcon(key: NavItemConfig['iconKey'], className = 'w-4 h-4') {
     case 'fileText': return <FileText className={className} />;
     case 'folder': return <FolderOpen className={className} />;
     case 'sparkles': return <Sparkles className={className} />;
+    case 'video': return <Video className={className} />;
     default: return <Settings className={className} />;
   }
 }
