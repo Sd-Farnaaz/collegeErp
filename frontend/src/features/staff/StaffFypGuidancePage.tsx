@@ -73,7 +73,8 @@ export function StaffFypGuidancePage() {
     try {
       if (endpoints.isApiMode()) {
         await endpoints.oversight.scheduleViva(team.id, {
-          vivaDate: new Date().toISOString().slice(0, 10),
+          vivaDate: new Date().toISOString(),
+          vivaRoom: 'CS Seminar Room',
           vivaMarks: total,
         });
       } else {

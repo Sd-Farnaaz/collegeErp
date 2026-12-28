@@ -8,32 +8,33 @@ import {
   StatusPill,
 } from '@/components/glass';
 import { parseProblemDetails } from '@/services/apiClient';
-import { endpoints } from '@/services/endpoints';
+import { endpoints, type BackendSubjectDto } from '@/services/endpoints';
 import { useFacultyPortalStore, type FacultyMaterialItem } from '@/store/useFacultyPortalStore';
 import { useToastStore } from '@/store/useToastStore';
+
+type BackendMaterialCategory = 'Notes' | 'Syllabus' | 'Manual' | 'PYQ' | 'PPT' | 'Link';
 
 export function StaffMaterialsPage() {
   const { materials, addMaterial, toggleMaterialPublish, removeMaterial } = useFacultyPortalStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
-  const [items, setItems] = useState<FacultyMaterialItem[]>(materials);
+  const [items, setItems] = useState<FacultyMaterialItem[]>([]);
+  const [subjects, setSubjects] = useState<BackendSubjectDto[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [liveConnected, setLiveConnected] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [subjectCode, setSubjectCode] = useState('BCA502');
-  const [subjectName, setSubjectName] = useState('Web Technology (Full Stack)');
-  const [unit, setUnit] = useState('Unit 4 · React & APIs');
-  const [category, setCategory] = useState<FacultyMaterialItem['category']>('Notes');
-  const [fileType, setFileType] = useState<FacultyMaterialItem['fileType']>('PDF');
+  const [subjectId, setSubjectId] = useState('');
+  const [unitNo, setUnitNo] = useState<number>(1);
+  const [category, setCategory] = useState<BackendMaterialCategory>('Notes');
   const [title, setTitle] = useState('');
-  const [url, setUrl] = useState('https://www.maca.ac.in/');
-  const [version, setVersion] = useState('v1');
+  const [url, setUrl] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [publishNow, setPublishNow] = useState(true);
   const [notifyCohort, setNotifyCohort] = useState(true);
   const [formError, setFormError] = useState('');
 
-  const loadMaterials = useCallback(async () => {
+  const loadData = useCallback(async () => {
     if (!endpoints.isApiMode()) {
       setItems(materials);
       setLiveConnected(false);
@@ -42,24 +43,35 @@ export function StaffMaterialsPage() {
 
     setLoading(true);
     try {
-      const res = await endpoints.materials.list();
-      const raw = Array.isArray(res.data) ? res.data : [];
+      const [matRes, subRes] = await Promise.all([
+        endpoints.materials.list(),
+        endpoints.structure.getSubjects(),
+      ]);
+      const subList = Array.isArray(subRes.data) ? subRes.data : [];
+      setSubjects(subList);
+      setSubjectId((prev) => prev || subList[0]?.id || '');
+
+      const subById = new Map(subList.map((s) => [s.id, s]));
+      const raw = Array.isArray(matRes.data) ? matRes.data : [];
       setItems(
-        raw.map((m: Record<string, unknown>, idx: number) => ({
-          id: String(m.id ?? `mat-${idx}`),
-          subjectCode: String(m.subjectCode ?? 'SUB'),
-          subjectName: String(m.subjectName ?? 'Department Subject'),
-          unit: String(m.unit ?? `Unit ${m.unitNo ?? 1}`),
-          category: (m.category as FacultyMaterialItem['category']) ?? 'Notes',
-          title: String(m.title ?? 'Study Resource'),
-          fileType: (m.fileType as FacultyMaterialItem['fileType']) ?? 'PDF',
-          url: String(m.fileUrl ?? m.url ?? '#'),
-          version: String(m.version ?? 'v1'),
-          status: m.isPublished === false ? 'Draft' : 'Published',
-          notifyCohort: true,
-          downloads: Number(m.downloadCount ?? m.downloads ?? 0),
-          uploadedAt: m.createdAt ? new Date(String(m.createdAt)).toLocaleDateString('en-IN') : 'Recent',
-        })),
+        raw.map((m: Record<string, unknown>, idx: number) => {
+          const sub = subById.get(String(m.subjectId ?? ''));
+          return {
+            id: String(m.id ?? `mat-${idx}`),
+            subjectCode: String(m.subjectCode ?? sub?.code ?? 'SUB'),
+            subjectName: String(sub?.name ?? m.subjectName ?? 'Department Subject'),
+            unit: m.unitNo ? `Unit ${m.unitNo}` : 'General',
+            category: (m.category as FacultyMaterialItem['category']) ?? 'Notes',
+            title: String(m.title ?? 'Study Resource'),
+            fileType: m.externalUrl ? 'Link' : 'PDF',
+            url: String(m.externalUrl ?? m.fileKey ?? '#'),
+            version: `v${String(m.versionNo ?? 1)}`,
+            status: m.isPublished === false ? 'Draft' : 'Published',
+            notifyCohort: true,
+            downloads: Number(m.downloadsCount ?? 0),
+            uploadedAt: m.createdAt ? new Date(String(m.createdAt)).toLocaleDateString('en-IN') : 'Recent',
+          };
+        }),
       );
       setLiveConnected(true);
     } catch (err) {
@@ -69,58 +81,76 @@ export function StaffMaterialsPage() {
     } finally {
       setLoading(false);
     }
-  }, [materials, pushToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushToast]);
 
   useEffect(() => {
-    void loadMaterials();
-  }, [loadMaterials]);
+    void loadData();
+  }, [loadData]);
 
   const handleUpload = async () => {
     setFormError('');
-    if (title.trim().length < 4) {
-      setFormError('Enter a resource title (at least 4 characters).');
+    if (endpoints.isApiMode() && !subjectId) {
+      setFormError('Select a real department subject before uploading.');
       return;
     }
-    if (!url.trim().startsWith('https://')) {
+    if (title.trim().length < 3) {
+      setFormError('Enter a resource title (at least 3 characters).');
+      return;
+    }
+    const cleanUrl = url.trim();
+    if (!cleanUrl && !selectedFile) {
+      setFormError('Provide either an HTTPS link (Google Drive / YouTube / docs) or attach a file.');
+      return;
+    }
+    if (cleanUrl && !cleanUrl.startsWith('https://')) {
       setFormError('Resource link must start with https://');
       return;
     }
-
-    const newItem: FacultyMaterialItem = {
-      id: `fm-${Date.now()}`,
-      subjectCode: subjectCode.trim().toUpperCase(),
-      subjectName: subjectName.trim(),
-      unit: unit.trim(),
-      category,
-      title: title.trim(),
-      fileType,
-      url: url.trim(),
-      version: version.trim() || 'v1',
-      status: publishNow ? 'Published' : 'Draft',
-      notifyCohort,
-      downloads: 0,
-      uploadedAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-    };
+    if (selectedFile && selectedFile.size > 25 * 1024 * 1024) {
+      setFormError('Max allowed file size is 25 MB.');
+      return;
+    }
 
     setSaving(true);
     try {
       if (endpoints.isApiMode()) {
         await endpoints.materials.create({
-          title: newItem.title,
-          category: newItem.category,
-          unit: newItem.unit,
-          fileUrl: newItem.url,
-          fileType: newItem.fileType,
+          subjectId,
+          unitNo: unitNo > 0 ? unitNo : null,
+          category,
+          title: title.trim(),
+          externalUrl: cleanUrl || null,
+          fileKey: selectedFile ? `uploads/${Date.now()}-${selectedFile.name}` : null,
+          mimeType: selectedFile ? selectedFile.type || 'application/octet-stream' : null,
+          sizeBytes: selectedFile ? selectedFile.size : 0,
           isPublished: publishNow,
         });
-        await loadMaterials();
+        await loadData();
       } else {
-        addMaterial(newItem);
+        const sub = subjects.find((s) => s.id === subjectId);
+        addMaterial({
+          id: `fm-${Date.now()}`,
+          subjectCode: sub?.code || 'BCA401T',
+          subjectName: sub?.name || 'Subject',
+          unit: `Unit ${unitNo}`,
+          category: 'Notes',
+          title: title.trim(),
+          fileType: cleanUrl ? 'Link' : 'PDF',
+          url: cleanUrl || '#',
+          version: 'v1',
+          status: publishNow ? 'Published' : 'Draft',
+          notifyCohort,
+          downloads: 0,
+          uploadedAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+        });
       }
       setTitle('');
+      setUrl('');
+      setSelectedFile(null);
       pushToast({
-        title: publishNow ? 'Material published to students' : 'Saved as Draft',
-        description: publishNow && notifyCohort ? 'Cohort alert queued' : undefined,
+        title: publishNow ? 'Material published to students!' : 'Saved as Draft',
+        description: publishNow && notifyCohort ? 'Visible immediately inside student portal.' : undefined,
         variant: 'success',
       });
     } catch (err) {
@@ -129,6 +159,26 @@ export function StaffMaterialsPage() {
       pushToast({ title: problem.title, description: problem.detail, variant: 'error' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleOpen = async (item: FacultyMaterialItem) => {
+    if (endpoints.isApiMode()) {
+      try {
+        await endpoints.materials.trackDownload(item.id);
+        setItems((prev) => prev.map((m) => (m.id === item.id ? { ...m, downloads: m.downloads + 1 } : m)));
+      } catch {
+        // non-blocking counter update
+      }
+    }
+    if (item.url.startsWith('https://')) {
+      window.open(item.url, '_blank', 'noopener,noreferrer');
+    } else {
+      pushToast({
+        title: 'File Metadata Saved',
+        description: `Stored key: ${item.url}. Connect Cloudflare R2 or paste an HTTPS Drive link for instant browser download.`,
+        variant: 'info',
+      });
     }
   };
 
@@ -154,13 +204,13 @@ export function StaffMaterialsPage() {
       <SectionHeader
         eyebrow="Learning Resources"
         title="Study Materials Upload & Stats"
-        subtitle="Upload PDFs, slides, lab sheets, or HTTPS video/Drive links mapped to syllabus units and track student downloads."
+        subtitle="Upload PDFs, slides, lab sheets, or HTTPS video/Drive links mapped to real department subjects and track student downloads."
         actions={
           <>
             <StatusPill tone={liveConnected ? 'green' : 'gold'}>
               {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
             </StatusPill>
-            <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadMaterials()}>
+            <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadData()}>
               Refresh
             </GlassButton>
           </>
@@ -176,63 +226,93 @@ export function StaffMaterialsPage() {
           </div>
 
           {formError && (
-            <div role="alert" className="rounded-xl border border-status-red/50 bg-status-red/15 px-3 py-2 text-[#FCA5A5]">
+            <div role="alert" className="rounded-xl border border-status-red/50 bg-status-red/15 px-3 py-2 text-status-red font-medium">
               {formError}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1.5">
-              <span className="font-semibold theme-text-soft">Subject Code</span>
-              <input value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)} className="w-full h-10 px-3 rounded-xl glass-input uppercase" />
-            </label>
-            <label className="space-y-1.5">
-              <span className="font-semibold theme-text-soft">File Type</span>
-              <select value={fileType} onChange={(e) => setFileType(e.target.value as FacultyMaterialItem['fileType'])} className="w-full h-10 px-3 rounded-xl glass-input">
-                <option>PDF</option>
-                <option>PPTX</option>
-                <option>DOCX</option>
-                <option>ZIP</option>
-                <option>Link</option>
-              </select>
-            </label>
-          </div>
-
           <label className="block space-y-1.5">
-            <span className="font-semibold theme-text-soft">Subject Name</span>
-            <input value={subjectName} onChange={(e) => setSubjectName(e.target.value)} className="w-full h-10 px-3 rounded-xl glass-input" />
+            <span className="font-semibold theme-text-soft">Department Subject *</span>
+            <select
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl glass-input"
+            >
+              {subjects.length === 0 ? (
+                <option value="">Loading subjects…</option>
+              ) : (
+                subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.code} — {s.name} (Sem {s.semester})
+                  </option>
+                ))
+              )}
+            </select>
           </label>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-1.5">
               <span className="font-semibold theme-text-soft">Category</span>
-              <select value={category} onChange={(e) => setCategory(e.target.value as FacultyMaterialItem['category'])} className="w-full h-10 px-3 rounded-xl glass-input">
-                <option>Notes</option>
-                <option>Slides</option>
-                <option>Lab Sheet</option>
-                <option>Reference</option>
-                <option>Video Link</option>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as BackendMaterialCategory)}
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              >
+                <option value="Notes">Notes</option>
+                <option value="Syllabus">Syllabus</option>
+                <option value="Manual">Manual / Lab Sheet</option>
+                <option value="PYQ">PYQ</option>
+                <option value="PPT">PPT / Slides</option>
+                <option value="Link">Video / Web Link</option>
               </select>
             </label>
             <label className="space-y-1.5">
-              <span className="font-semibold theme-text-soft">Version</span>
-              <input value={version} onChange={(e) => setVersion(e.target.value)} placeholder="v1" className="w-full h-10 px-3 rounded-xl glass-input" />
+              <span className="font-semibold theme-text-soft">Unit Number</span>
+              <input
+                type="number"
+                min={1}
+                max={6}
+                value={unitNo}
+                onChange={(e) => setUnitNo(Number(e.target.value) || 1)}
+                className="w-full h-10 px-3 rounded-xl glass-input tabular-nums"
+              />
             </label>
           </div>
 
           <label className="block space-y-1.5">
-            <span className="font-semibold theme-text-soft">Unit Tag</span>
-            <input value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full h-10 px-3 rounded-xl glass-input" />
-          </label>
-
-          <label className="block space-y-1.5">
             <span className="font-semibold theme-text-soft">Resource Title *</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., Unit 4 State Management Notes" className="w-full h-10 px-3 rounded-xl glass-input" />
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., Unit 3 Multithreading Notes"
+              className="w-full h-10 px-3 rounded-xl glass-input"
+            />
           </label>
 
           <label className="block space-y-1.5">
-            <span className="font-semibold theme-text-soft">Resource URL (HTTPS only) *</span>
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} className="w-full h-10 px-3 rounded-xl glass-input" />
+            <span className="font-semibold theme-text-soft">Resource URL (HTTPS Drive / YouTube / Docs)</span>
+            <input
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://drive.google.com/..."
+              className="w-full h-10 px-3 rounded-xl glass-input"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="font-semibold theme-text-soft">Or Attach File (PDF / PPT / Image · max 25 MB)</span>
+            <input
+              type="file"
+              accept=".pdf,.ppt,.pptx,.doc,.docx,.zip,image/*"
+              onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+              className="w-full h-10 px-2.5 py-2 rounded-xl glass-input text-[11px] file:mr-2 file:rounded-md file:border-0 file:bg-gold/25 file:px-2 file:py-0.5 file:text-gold-bright file:cursor-pointer"
+            />
+            {selectedFile && (
+              <span className="text-[10.5px] theme-gold block">
+                Selected: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(0)} KB)
+              </span>
+            )}
           </label>
 
           <div className="space-y-2 pt-1">
@@ -257,7 +337,7 @@ export function StaffMaterialsPage() {
             <EmptyState
               icon={<FileUp className="w-5 h-5" />}
               title="No materials uploaded yet"
-              description="Upload your first PDF, slide deck, or reference link using the form."
+              description="Upload your first PDF, slide deck, or HTTPS reference link using the form."
             />
           ) : (
             displayItems.map((m) => (
@@ -269,22 +349,21 @@ export function StaffMaterialsPage() {
                     <StatusPill tone={m.status === 'Published' ? 'green' : 'amber'}>{m.status}</StatusPill>
                   </div>
                   <h3 className="text-sm font-bold theme-text truncate">{m.title}</h3>
-                  <p className="text-[11px] theme-text-muted">{m.unit} · {m.category} · {m.uploadedAt}</p>
+                  <p className="text-[11px] theme-text-muted">{m.subjectName} · {m.unit} · {m.category} · {m.uploadedAt}</p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   <span className="inline-flex items-center gap-1 text-xs font-semibold theme-gold tabular-nums">
                     <Download className="w-3.5 h-3.5" /> {m.downloads}
                   </span>
-                  <a
-                    href={m.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => void handleOpen(m)}
                     aria-label={`Open ${m.title}`}
-                    className="w-8 h-8 rounded-lg theme-chip flex items-center justify-center theme-text-soft hover:theme-gold"
+                    className="w-8 h-8 rounded-lg theme-chip flex items-center justify-center theme-text-soft hover:theme-gold cursor-pointer"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  </button>
                   {!endpoints.isApiMode() && (
                     <GlassButton variant="ghost" size="sm" onClick={() => toggleMaterialPublish(m.id)}>
                       {m.status === 'Published' ? 'Draft' : 'Publish'}

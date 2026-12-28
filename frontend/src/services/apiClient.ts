@@ -43,7 +43,7 @@ export const apiClient = axios.create({
 
 export function parseProblemDetails(error: unknown): ProblemDetailsError {
   if (axios.isAxiosError(error)) {
-    const err = error as AxiosError<Partial<ProblemDetailsError>>;
+    const err = error as AxiosError<Partial<ProblemDetailsError> | string>;
     if (!err.response) {
       return {
         status: 0,
@@ -51,14 +51,35 @@ export function parseProblemDetails(error: unknown): ProblemDetailsError {
         detail: 'You appear to be offline or the server is unreachable. Drafts remain safely cached locally.',
       };
     }
-    const data = err.response.data;
+    const raw = err.response.data;
+    const data = typeof raw === 'object' && raw !== null ? raw : undefined;
+    const validationMessages = data?.errors
+      ? Object.values(data.errors).flat().filter(Boolean).join(' ')
+      : '';
     const title = data?.title || defaultTitleForStatus(err.response.status);
     return {
       status: err.response.status,
       title,
-      detail: data?.detail || data?.title || err.message || 'An unexpected error occurred.',
+      detail:
+        validationMessages ||
+        data?.detail ||
+        (typeof raw === 'string' && raw.trim().length > 0 && raw.length < 300 ? raw.trim() : '') ||
+        data?.title ||
+        err.message ||
+        'An unexpected error occurred.',
       traceId: data?.traceId,
       errors: data?.errors,
+    };
+  }
+  // Handle errors already normalized by the Axios response interceptor!
+  if (typeof error === 'object' && error !== null && ('detail' in error || 'title' in error)) {
+    const p = error as Partial<ProblemDetailsError>;
+    return {
+      status: typeof p.status === 'number' ? p.status : 400,
+      title: p.title || 'Request Failed',
+      detail: p.detail || p.title || 'Please check the entered details and try again.',
+      traceId: p.traceId,
+      errors: p.errors,
     };
   }
   if (error instanceof Error) {

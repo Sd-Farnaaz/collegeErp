@@ -94,7 +94,7 @@ export function StaffApplicationsPage() {
       if (endpoints.isApiMode()) {
         await endpoints.approvals.reviewApplication(app.id, {
           approve: nextStatus !== 'Rejected',
-          remarks: remark,
+          hodRemarks: remark,
         });
         setLiveItems((prev) =>
           prev.map((item) => (item.id === app.id ? { ...item, status: nextStatus, remark } : item)),
@@ -122,8 +122,8 @@ export function StaffApplicationsPage() {
         subtitle="Preview attached proofs and Verify, Recommend, Approve, or Reject student requests with a mandatory rejection remark."
         actions={
           <>
-            <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : endpoints.isApiMode() ? 'Offline / Retrying' : 'Preview Mode'}
+            <StatusPill tone={liveConnected ? 'green' : user?.role !== 'hod' ? 'neutral' : 'gold'}>
+              {liveConnected ? 'Connected' : user?.role !== 'hod' ? 'HOD Approval Queue' : endpoints.isApiMode() ? 'Offline / Retrying' : 'Preview Mode'}
             </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadInbox()}>
               Refresh

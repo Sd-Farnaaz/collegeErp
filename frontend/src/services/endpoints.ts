@@ -394,8 +394,8 @@ export const endpoints = {
       sessionDate: string;
       source?: 'Regular' | 'Extra' | 'Makeup' | 'Cancelled';
       unitNo?: number;
-      topicCovered?: string;
-      presentRollNos: string[];
+      topicCovered: string;
+      presentRollNos: string;
     }) => apiClient.post('/attendance/sessions/quick-by-rolls', payload),
   },
 
@@ -450,9 +450,19 @@ export const endpoints = {
   },
 
   materials: {
-    list: (params?: { subjectId?: string; category?: string }) =>
+    list: (params?: { subjectId?: string; unitNo?: number; category?: string }) =>
       apiClient.get('/materials', { params }),
-    create: (payload: Record<string, unknown>) => apiClient.post('/materials', payload),
+    create: (payload: {
+      subjectId: string;
+      unitNo?: number | null;
+      category: 'Notes' | 'Syllabus' | 'Manual' | 'PYQ' | 'PPT' | 'Link';
+      title: string;
+      fileKey?: string | null;
+      externalUrl?: string | null;
+      mimeType?: string | null;
+      sizeBytes?: number;
+      isPublished?: boolean;
+    }) => apiClient.post('/materials', payload),
     trackDownload: (id: string) => apiClient.post(`/materials/${id}/download`, {}),
     remove: (id: string) => apiClient.delete(`/materials/${id}`),
   },
@@ -517,7 +527,7 @@ export const endpoints = {
     }) => apiClient.post('/leaves', payload),
     proxyRespond: (id: string, accept: boolean) =>
       apiClient.patch(`/leaves/${id}/proxy-respond`, { accept }),
-    hodReview: (id: string, payload: { approve: boolean; remarks?: string }) =>
+    hodReview: (id: string, payload: { approve: boolean; hodRemarks?: string }) =>
       apiClient.patch(`/leaves/${id}/hod-review`, payload),
   },
 
@@ -534,9 +544,9 @@ export const endpoints = {
 
   approvals: {
     list: () => apiClient.get('/approvals'),
-    reviewApplication: (id: string, payload: { approve: boolean; remarks?: string }) =>
+    reviewApplication: (id: string, payload: { approve: boolean; hodRemarks?: string }) =>
       apiClient.patch(`/approvals/applications/${id}/review`, payload),
-    reviewFyp: (id: string, payload: { approve: boolean; remarks?: string }) =>
+    reviewFyp: (id: string, payload: { approve: boolean; hodRemarks?: string }) =>
       apiClient.patch(`/approvals/fyp/${id}/review`, payload),
   },
 

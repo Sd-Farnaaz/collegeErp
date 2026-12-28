@@ -51,13 +51,13 @@ export function StaffLabsPage() {
       setLiveTickets(
         faulty.map((pc: Record<string, unknown>, idx: number) => ({
           id: String(pc.id ?? `pc-${idx}`),
-          refId: String(pc.pcCode ?? `LAB-PC-${idx + 1}`),
-          labName: String(pc.labName ?? 'Computer Lab'),
-          pcCode: String(pc.pcCode ?? `PC-${idx + 1}`),
+          refId: String(pc.label ?? pc.pcCode ?? `LAB-PC-${idx + 1}`),
+          labName: String(pc.labCode ?? pc.labName ?? 'Computer Lab'),
+          pcCode: String(pc.label ?? pc.pcCode ?? `PC-${idx + 1}`),
           issue: String(pc.faultSummary ?? 'Hardware/software issue reported'),
           severity: pc.status === 'Faulty' ? 'Critical' : 'Medium',
           reportedBy: 'Student Lab Grid',
-          reportedAt: pc.updatedAt ? new Date(String(pc.updatedAt)).toLocaleDateString('en-IN') : 'Recent',
+          reportedAt: pc.reportedAt ? new Date(String(pc.reportedAt)).toLocaleDateString('en-IN') : 'Recent',
           status: pc.status === 'UnderRepair' ? 'In Progress' : 'Open',
         })),
       );

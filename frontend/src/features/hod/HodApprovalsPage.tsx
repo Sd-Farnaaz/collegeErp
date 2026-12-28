@@ -135,11 +135,11 @@ export function HodApprovalsPage() {
       if (rejectTarget.kind === 'Post-Lock Edit') {
         void endpoints.attendance.reviewEditRequest(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
       } else if (rejectTarget.kind === 'Student App') {
-        void endpoints.approvals.reviewApplication(rejectTarget.id, { approve: false, remarks: rem }).catch(() => undefined);
+        void endpoints.approvals.reviewApplication(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
       } else if (rejectTarget.kind === 'FYP Title') {
-        void endpoints.approvals.reviewFyp(rejectTarget.id, { approve: false, remarks: rem }).catch(() => undefined);
+        void endpoints.approvals.reviewFyp(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
       } else if (rejectTarget.kind === 'Staff Leave') {
-        void endpoints.leaves.hodReview(rejectTarget.id, { approve: false, remarks: rem }).catch(() => undefined);
+        void endpoints.leaves.hodReview(rejectTarget.id, { approve: false, hodRemarks: rem }).catch(() => undefined);
       }
     }
     setRejectTarget(null);
@@ -273,11 +273,11 @@ export function HodApprovalsPage() {
                       if (item.kind === 'Post-Lock Edit') {
                         void endpoints.attendance.reviewEditRequest(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
                       } else if (item.kind === 'Student App') {
-                        void endpoints.approvals.reviewApplication(item.id, { approve: true, remarks: 'Approved by HOD.' }).catch(() => undefined);
+                        void endpoints.approvals.reviewApplication(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
                       } else if (item.kind === 'FYP Title') {
-                        void endpoints.approvals.reviewFyp(item.id, { approve: true, remarks: 'Approved by HOD.' }).catch(() => undefined);
+                        void endpoints.approvals.reviewFyp(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
                       } else if (item.kind === 'Staff Leave') {
-                        void endpoints.leaves.hodReview(item.id, { approve: true, remarks: 'Approved by HOD.' }).catch(() => undefined);
+                        void endpoints.leaves.hodReview(item.id, { approve: true, hodRemarks: 'Approved by HOD.' }).catch(() => undefined);
                       }
                     }
                     pushToast({ title: `Approved ${item.refId}`, description: 'Atomic side-effect & audit diff logged.', variant: 'success' });

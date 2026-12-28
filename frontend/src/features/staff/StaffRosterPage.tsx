@@ -71,7 +71,7 @@ export function StaffRosterPage() {
 
       const students = Array.isArray(stuRes.data) ? stuRes.data : [];
       setRows(
-        students.map((st: BackendStudentDto, idx: number) => {
+        students.map((st: BackendStudentDto) => {
           const coh = cohortMap.get(st.cohortId);
           return {
             id: st.id,
@@ -81,7 +81,7 @@ export function StaffRosterPage() {
             cohort: coh ? `${coh.year} ${coh.programmeCode} · Sem ${coh.semester}` : 'Assigned Cohort',
             batch: st.batch || 'P1',
             phone: st.phone || '',
-            attendancePct: 72 + ((idx * 6) % 24),
+            attendancePct: 0,
           };
         }),
       );
@@ -271,8 +271,8 @@ export function StaffRosterPage() {
                           : `••••••${r.phone.slice(-4)}`}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <StatusPill tone={r.attendancePct < 75 ? 'red' : r.attendancePct < 80 ? 'amber' : 'green'}>
-                        {r.attendancePct}% {r.attendancePct < 75 ? 'Shortage' : 'Safe'}
+                      <StatusPill tone={r.attendancePct === 0 ? 'neutral' : r.attendancePct < 75 ? 'red' : r.attendancePct < 80 ? 'amber' : 'green'}>
+                        {r.attendancePct === 0 ? '0% · No Sessions' : `${r.attendancePct}% ${r.attendancePct < 75 ? 'Shortage' : 'Safe'}`}
                       </StatusPill>
                     </td>
                   </tr>

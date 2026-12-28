@@ -66,16 +66,16 @@ export function StaffTimetablePage() {
       const res = await endpoints.timetable.me();
       const apiSlots = Array.isArray(res.data) ? res.data : [];
       setSlots(
-        apiSlots.map((s: BackendTimetableSlotDto) => ({
+        apiSlots.map((s: BackendTimetableSlotDto & { subjectCode?: string; subjectName?: string; cohortLabel?: string; rescheduleNote?: string | null }) => ({
           id: s.id,
           dayLabel: DAY_NAMES[s.dayOfWeek] ?? `Day ${s.dayOfWeek}`,
-          time: `${s.startTime} – ${s.endTime}`,
-          subject: s.sessionType === 'Practical' && s.batch ? `Practical Lab (Batch ${s.batch})` : `${s.sessionType} Lecture`,
-          cohort: s.batch ? `Batch ${s.batch}` : 'All Students',
+          time: `${s.startTime.slice(0, 5)} – ${s.endTime.slice(0, 5)}`,
+          subject: s.subjectName ? `${s.subjectCode ? `${s.subjectCode} · ` : ''}${s.subjectName}` : (s.sessionType === 'Practical' && s.batch ? `Practical Lab (Batch ${s.batch})` : `${s.sessionType} Lecture`),
+          cohort: s.cohortLabel || (s.batch ? `Batch ${s.batch}` : 'All Students'),
           room: s.roomCode,
           sessionType: s.sessionType,
           status: s.status === 'Cancelled' ? 'Cancelled' : 'Scheduled',
-          cancelReason: s.cancelReason,
+          cancelReason: s.rescheduleNote ?? s.cancelReason,
         })),
       );
       setLiveConnected(true);
