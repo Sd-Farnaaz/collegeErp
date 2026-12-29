@@ -40,7 +40,7 @@ export function calculateClassesCanMiss(credited: number, total: number, targetP
 export function computeStats(present: number, absent: number, dutyLeave: number): AttendanceStats {
   const total = present + absent + dutyLeave;
   const credited = present + dutyLeave;
-  const percentage = total === 0 ? 100 : Math.round((credited / total) * 1000) / 10;
+  const percentage = total === 0 ? 0 : Math.round((credited / total) * 1000) / 10;
   return { total, present, absent, dutyLeave, credited, percentage };
 }
 

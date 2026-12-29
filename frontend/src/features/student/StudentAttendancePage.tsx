@@ -8,6 +8,9 @@ import {
   Edit3,
   TrendingUp,
 } from 'lucide-react';
+import { endpoints } from '@/services/endpoints';
+import { parseProblemDetails } from '@/services/apiClient';
+import { useErpStore } from '@/store/useErpStore';
 import { DECEMBER_2026_HEATMAP, usePhase2Store } from '@/store/usePhase2Store';
 import { useToastStore } from '@/store/useToastStore';
 import {
@@ -23,13 +26,22 @@ import { cn } from '@/utils/cn';
  */
 export function StudentAttendancePage() {
   const subjectHealth = usePhase2Store((s) => s.subjectHealth);
+  const holidays = usePhase2Store((s) => s.holidays);
+  const dbSubjects = useErpStore((s) => s.db.subjects);
   const pushToast = useToastStore((s) => s.pushToast);
+
+  const subjectOptions = useMemo(() => {
+    if (subjectHealth.length > 0) return subjectHealth.map((s) => ({ code: s.code, name: s.name }));
+    return dbSubjects.map((s) => ({ code: s.code, name: s.name }));
+  }, [subjectHealth, dbSubjects]);
 
   const [targetPct, setTargetPct] = useState<75 | 80>(75);
   const [reqModalOpen, setReqModalOpen] = useState(false);
-  const [reqType, setReqType] = useState<'Duty Leave' | 'Attendance Correction'>('Attendance Correction');
-  const [reqSubject, setReqSubject] = useState(subjectHealth[0]?.name || 'Data Structures');
+  const [reqType, setReqType] = useState<'Duty Leave' | 'Attendance Correction'>('Duty Leave');
+  const [reqSubject, setReqSubject] = useState('');
+  const [reqFromDate, setReqFromDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reqReason, setReqReason] = useState('');
+  const [submittingReq, setSubmittingReq] = useState(false);
 
   // Formula A: ALWAYS exact totals (NEVER unweighted average of subject percentages!)
   const overall = useMemo(() => {
@@ -57,15 +69,61 @@ export function StudentAttendancePage() {
   const circ = 2 * Math.PI * r;
   const offset = circ - (Math.min(100, overall.percentage) / 100) * circ;
 
-  const calendarDays = Array.from({ length: 31 }, (_, i) => i + 1);
-  const presentDays = Object.values(DECEMBER_2026_HEATMAP).filter((v) => v === 'P').length;
-  const absentDays = Object.values(DECEMBER_2026_HEATMAP).filter((v) => v === 'A').length;
-  const dlDays = Object.values(DECEMBER_2026_HEATMAP).filter((v) => v === 'DL').length;
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const monthLabel = endpoints.isApiMode()
+    ? now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+    : 'December 2026';
+  const calendarDays = Array.from({ length: endpoints.isApiMode() ? daysInMonth : 31 }, (_, i) => i + 1);
 
-  const handleSubmitReq = (e: React.FormEvent) => {
+  const activeHeatmap: Record<number, 'P' | 'A' | 'DL' | 'H' | null> = useMemo(() => {
+    if (!endpoints.isApiMode()) return DECEMBER_2026_HEATMAP;
+    const map: Record<number, 'P' | 'A' | 'DL' | 'H'> = {};
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    for (const h of holidays) {
+      if (h.date.startsWith(ym)) {
+        const d = Number(h.date.slice(8, 10));
+        if (d >= 1 && d <= daysInMonth) map[d] = 'H';
+      }
+    }
+    return map;
+  }, [holidays, daysInMonth]);
+
+  const presentDays = Object.values(activeHeatmap).filter((v) => v === 'P').length;
+  const absentDays = Object.values(activeHeatmap).filter((v) => v === 'A').length;
+  const dlDays = Object.values(activeHeatmap).filter((v) => v === 'DL').length;
+
+  const handleSubmitReq = async (e: React.FormEvent) => {
     e.preventDefault();
     if (reqReason.trim().length < 6) {
       pushToast({ title: 'Reason required', description: 'Provide at least 6 characters.', variant: 'warning' });
+      return;
+    }
+    const chosenSubject = reqSubject || subjectOptions[0]?.name || 'Department Lecture';
+    if (endpoints.isApiMode()) {
+      setSubmittingReq(true);
+      try {
+        const res = await endpoints.applications.submit({
+          type: reqType === 'Duty Leave' ? 'DutyLeave' : 'Leave',
+          subject: `${reqType}: ${chosenSubject}`,
+          reason: reqReason.trim(),
+          fromDate: reqFromDate || null,
+          toDate: reqFromDate || null,
+        });
+        const created = res.data as { refId?: string };
+        setReqModalOpen(false);
+        setReqReason('');
+        pushToast({
+          title: `${reqType} Submitted`,
+          description: `Ref ${created?.refId || 'created'} sent to HOD Approval Queue.`,
+          variant: 'success',
+        });
+      } catch (err) {
+        const problem = parseProblemDetails(err);
+        pushToast({ title: problem.title, description: problem.detail, variant: 'error' });
+      } finally {
+        setSubmittingReq(false);
+      }
       return;
     }
     setReqModalOpen(false);
@@ -130,7 +188,11 @@ export function StudentAttendancePage() {
             <div className="h-full rounded-full bg-[#C7A56A]" style={{ width: `${overall.percentage}%` }} />
           </div>
           <div className="text-[11px] theme-text-muted">
-            {overall.percentage >= 75 ? 'Above 75% Threshold · Good Standing' : 'Below 75% Threshold · Action Needed'}
+            {overall.total === 0
+              ? 'No lectures conducted yet'
+              : overall.percentage >= 75
+                ? 'Above 75% Threshold · Good Standing'
+                : 'Below 75% Threshold · Action Needed'}
           </div>
         </GlassCard>
 
@@ -186,7 +248,12 @@ export function StudentAttendancePage() {
             <StatusPill tone="neutral">All Subjects</StatusPill>
           </div>
           <div className="space-y-4 flex-1">
-            {enriched.map((s) => (
+            {enriched.length === 0 ? (
+              <div className="py-8 text-center text-xs theme-text-muted">
+                No attendance sessions recorded yet for your cohort.
+              </div>
+            ) : (
+              enriched.map((s) => (
               <div key={s.code}>
                 <div className="flex items-center justify-between text-xs mb-1">
                   <span className="font-semibold theme-text truncate pr-2">{s.name}</span>
@@ -213,7 +280,8 @@ export function StudentAttendancePage() {
                   {s.credited} / {s.total} classes · Present: {s.present} | Absent: {s.absent} | DL: {s.dutyLeave}
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </GlassCard>
 
@@ -223,7 +291,7 @@ export function StudentAttendancePage() {
             <h2 className="text-[15px] font-semibold theme-text">Monthly Heatmap</h2>
             <div className="flex items-center gap-1 text-[11px] theme-text-soft">
               <ChevronLeft className="w-3.5 h-3.5 opacity-60" />
-              <span className="font-medium">December 2026</span>
+              <span className="font-medium">{monthLabel}</span>
               <ChevronRight className="w-3.5 h-3.5 opacity-60" />
             </div>
           </div>
@@ -236,7 +304,7 @@ export function StudentAttendancePage() {
 
           <div className="grid grid-cols-7 gap-1.5 flex-1">
             {calendarDays.map((day) => {
-              const mark = DECEMBER_2026_HEATMAP[day];
+              const mark = activeHeatmap[day];
               const cls =
                 mark === 'P'
                   ? 'bg-[#39745B]/60 border-[#39745B] text-[#DCFCE7]'
@@ -349,7 +417,7 @@ export function StudentAttendancePage() {
         footer={
           <>
             <GlassButton variant="ghost" size="sm" onClick={() => setReqModalOpen(false)}>Cancel</GlassButton>
-            <GlassButton variant="primary" size="sm" onClick={handleSubmitReq}>Submit Request</GlassButton>
+            <GlassButton variant="primary" size="sm" loading={submittingReq} onClick={handleSubmitReq}>Submit Request</GlassButton>
           </>
         }
       >
@@ -372,14 +440,27 @@ export function StudentAttendancePage() {
           <div>
             <label className="block theme-text-soft font-medium mb-1">Subject</label>
             <select
-              value={reqSubject}
+              value={reqSubject || subjectOptions[0]?.name || ''}
               onChange={(e) => setReqSubject(e.target.value)}
               className="w-full h-10 px-3 rounded-xl glass-input text-xs"
             >
-              {subjectHealth.map((s) => (
-                <option key={s.code} value={s.name}>{s.code} — {s.name}</option>
-              ))}
+              {subjectOptions.length === 0 ? (
+                <option value="Department Lecture">Department Lecture</option>
+              ) : (
+                subjectOptions.map((s) => (
+                  <option key={s.code} value={s.name}>{s.code} — {s.name}</option>
+                ))
+              )}
             </select>
+          </div>
+          <div>
+            <label className="block theme-text-soft font-medium mb-1">Lecture / Event Date</label>
+            <input
+              type="date"
+              value={reqFromDate}
+              onChange={(e) => setReqFromDate(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl glass-input text-xs"
+            />
           </div>
           <div>
             <label className="block theme-text-soft font-medium mb-1">Justification / Proof Details</label>
