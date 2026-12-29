@@ -232,26 +232,15 @@ export function LoginPage() {
 
           {/* Right Form Glass Panel */}
           <GlassCard className="lg:col-span-7 glass-hero-card" padding="lg">
-            {/* Mode Switch */}
-            <div className="flex gap-1 p-1 rounded-xl bg-black/35 border border-gold/20 mb-6">
-              <button
-                type="button"
-                onClick={() => { setMode('login'); setError(''); }}
-                className={`flex-1 h-9 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  mode === 'login' ? 'bg-burgundy text-ivory border border-gold/35' : 'text-ivory-muted hover:text-ivory'
-                }`}
-              >
-                Password Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => { setMode('forgot'); setError(''); }}
-                className={`flex-1 h-9 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  mode === 'forgot' ? 'bg-burgundy text-ivory border border-gold/35' : 'text-ivory-muted hover:text-ivory'
-                }`}
-              >
-                Forgot Password / OTP
-              </button>
+            {/* Clean Sign-In Header — Forgot Password handled strictly by HOD Office */}
+            <div className="mb-5 pb-3.5 border-b border-gold/20 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-ivory">Password Sign In</h2>
+                <p className="text-[11px] text-ivory-muted">
+                  Use your registered Email or College PRN / Employee ID.
+                </p>
+              </div>
+              <StatusPill tone="gold">HOD Managed</StatusPill>
             </div>
 
             {/* Lockout Banner */}
@@ -330,13 +319,11 @@ export function LoginPage() {
                     />
                     Keep this device signed in
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setMode('forgot')}
-                    className="text-gold-soft hover:text-gold-bright font-medium cursor-pointer"
-                  >
-                    Need help signing in?
-                  </button>
+                </div>
+
+                <div className="rounded-xl bg-status-amber/12 border border-status-amber/35 px-3 py-2 text-[11px] text-[#FCD48B]">
+                  <strong>Forgot Password?</strong> Password resets are handled strictly by the{' '}
+                  <strong>HOD Office ({COLLEGE_INFO.hodName})</strong>. Please visit physically with your College ID card.
                 </div>
 
                 <GlassButton

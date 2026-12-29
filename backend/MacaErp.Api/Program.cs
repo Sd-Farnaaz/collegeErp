@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using FluentValidation;
 using MacaErp.Api.Middleware;
 using MacaErp.Api.Serialization;
@@ -9,11 +10,28 @@ using MacaErp.Infrastructure.Data;
 using MacaErp.Infrastructure.Security;
 using MacaErp.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
+// Ensure .NET ThreadPool can smoothly absorb up to 120 concurrent login bursts without stalling
+ThreadPool.SetMinThreads(120, 120);
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Bounded concurrency limiter for CPU/memory-heavy Argon2id logins:
+// permits 6 parallel hashes while safely queueing up to 120 concurrent login requests (prevents OOM crashes!)
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddConcurrencyLimiter("login-concurrency", limiter =>
+    {
+        limiter.PermitLimit = 6;
+        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiter.QueueLimit = 120;
+    });
+});
 
 // RFC 7807 ProblemDetails + FluentValidation
 builder.Services.AddProblemDetails();
@@ -107,9 +125,14 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Neon PostgreSQL 16 (POOLED `-pooler` string for runtime; accepts URI or Npgsql format)
-var pooledConnection = ConnectionStringNormalizer.Normalize(
+// Neon PostgreSQL 16 (POOLED `-pooler` string for runtime; tuned pool size for 120 concurrent users)
+var rawPooled = ConnectionStringNormalizer.Normalize(
     builder.Configuration.GetConnectionString("NeonPooled") ?? string.Empty);
+var pooledConnection = string.IsNullOrWhiteSpace(rawPooled)
+    ? string.Empty
+    : rawPooled.Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase)
+        ? rawPooled
+        : $"{rawPooled.TrimEnd(';')};Maximum Pool Size=40;Minimum Pool Size=2;Timeout=30";
 if (!string.IsNullOrWhiteSpace(pooledConnection))
 {
     builder.Services.AddDbContext<MacaDbContext>(options =>
@@ -139,6 +162,7 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableS
 }
 
 app.UseCors("MacaFrontend");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

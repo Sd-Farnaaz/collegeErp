@@ -3,11 +3,14 @@ import {
   AlertTriangle,
   CalendarDays,
   CheckCircle2,
+  Download,
   Plus,
   Send,
   Trash2,
+  Upload,
   XCircle,
 } from 'lucide-react';
+import { downloadCsvFile } from '@/services/csvHelpers';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
 import { useToastStore } from '@/store/useToastStore';
@@ -36,6 +39,8 @@ export function HodTimetableBuilderPage() {
 
   const [viewMode, setViewMode] = useState<'division' | 'room' | 'faculty'>('division');
   const [modalOpen, setModalOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkPreview, setBulkPreview] = useState<string[][]>([]);
 
   // Add Slot form state
   const [day, setDay] = useState<DayOfWeek>('Monday');
@@ -160,6 +165,14 @@ export function HodTimetableBuilderPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <GlassButton
+              variant="ghost"
+              size="sm"
+              icon={<Upload className="w-3.5 h-3.5" />}
+              onClick={() => setBulkOpen(true)}
+            >
+              Upload Full-Sem CSV
+            </GlassButton>
             <GlassButton
               variant="gold"
               size="sm"
@@ -366,6 +379,108 @@ export function HodTimetableBuilderPage() {
               </div>
             ))}
           </div>
+        </div>
+      </GlassModal>
+
+      {/* Bulk Upload Full-Semester Timetable CSV Modal */}
+      <GlassModal
+        open={bulkOpen}
+        onClose={() => { setBulkOpen(false); setBulkPreview([]); }}
+        title="Upload Full-Semester Timetable (CSV)"
+        subtitle="Upload all weekly lectures & practicals for the full semester at once."
+        size="lg"
+        footer={
+          <>
+            <GlassButton
+              variant="ghost"
+              size="sm"
+              icon={<Download className="w-3.5 h-3.5" />}
+              onClick={() =>
+                downloadCsvFile(
+                  'maca_full_semester_timetable_template.csv',
+                  ['day', 'startTime', 'endTime', 'subjectCode', 'facultyName', 'room', 'sessionType', 'batch'],
+                  [
+                    ['Monday', '10:00', '11:00', db.subjects[0]?.code || 'BCA401T', db.faculty[0]?.name || 'Khan Ansar', 'Room 204', 'Theory', ''],
+                    ['Monday', '11:00', '13:00', db.subjects[1]?.code || 'BCA402P', db.faculty[1]?.name || 'Amer Syed', 'Lab 1', 'Practical', 'P1'],
+                  ],
+                )
+              }
+            >
+              Download Template
+            </GlassButton>
+            <GlassButton
+              variant="gold"
+              size="sm"
+              disabled={bulkPreview.length === 0}
+              onClick={() => {
+                let added = 0;
+                for (const cols of bulkPreview) {
+                  const [dRaw, startRaw, endRaw, subCode, facName, roomRaw, typeRaw, batchRaw] = cols;
+                  const sub = db.subjects.find((s) => s.code.toLowerCase() === (subCode || '').toLowerCase()) ?? db.subjects[0];
+                  const fac = db.faculty.find((f) => f.name.toLowerCase().includes((facName || '').toLowerCase())) ?? db.faculty[0];
+                  const dayValid = DAYS.find((d) => d.toLowerCase() === (dRaw || '').toLowerCase()) ?? 'Monday';
+                  if (!sub || !fac || !startRaw || !endRaw) continue;
+                  addTimetableSlot({
+                    day: dayValid,
+                    startTime: startRaw.slice(0, 5),
+                    endTime: endRaw.slice(0, 5),
+                    subjectId: sub.id,
+                    subjectCode: sub.code,
+                    subjectName: sub.name,
+                    facultyId: fac.id,
+                    facultyName: fac.name,
+                    programme: sub.programme,
+                    semester: sub.semester,
+                    division: 'A',
+                    batch: (batchRaw?.trim().toUpperCase() || undefined) as PracticalBatch | undefined,
+                    sessionType: (typeRaw || '').toLowerCase() === 'practical' ? 'Practical' : 'Theory',
+                    room: roomRaw || 'Room 204',
+                    status: 'Scheduled',
+                    isPublished: false,
+                  });
+                  added++;
+                }
+                setBulkOpen(false);
+                setBulkPreview([]);
+                pushToast({
+                  title: `Imported ${added} Timetable Slot(s)`,
+                  description: 'Review slots and click Publish to push to students & professors.',
+                  variant: 'success',
+                });
+              }}
+            >
+              Import {bulkPreview.length} Row(s)
+            </GlassButton>
+          </>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <p className="theme-text-muted">
+            Columns: <code className="theme-gold">day, startTime, endTime, subjectCode, facultyName, room, sessionType, batch</code>
+          </p>
+          <input
+            type="file"
+            accept=".csv"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const text = await file.text();
+              const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+              const rows = lines.slice(1).map((l) => l.split(',').map((c) => c.trim()));
+              setBulkPreview(rows);
+            }}
+            className="w-full h-10 px-3 py-2 rounded-xl glass-input text-[11px] file:mr-2 file:rounded-md file:border-0 file:bg-gold/25 file:px-2 file:py-0.5 file:text-gold-bright file:cursor-pointer"
+          />
+          {bulkPreview.length > 0 && (
+            <div className="rounded-xl theme-sub border theme-border p-3 max-h-48 overflow-y-auto space-y-1">
+              <div className="font-bold theme-gold mb-1">Preview ({bulkPreview.length} slots ready)</div>
+              {bulkPreview.slice(0, 10).map((r, idx) => (
+                <div key={idx} className="font-mono text-[11px] theme-text-soft truncate">
+                  {r.join(' · ')}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </GlassModal>
     </div>

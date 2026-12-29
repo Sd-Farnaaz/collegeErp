@@ -111,7 +111,7 @@ export function StudentMaterialsPage() {
       <SectionHeader
         eyebrow="Learning Resources"
         title="Study Materials Vault"
-        subtitle="Browse subject folders, unit notes, slides, and practical sheets uploaded by your faculty."
+        subtitle="Browse subject folders, unit notes, slides, and practical sheets uploaded strictly for your enrolled class."
         actions={
           <>
             <StatusPill tone={liveConnected ? 'green' : 'gold'}>
@@ -123,6 +123,22 @@ export function StudentMaterialsPage() {
           </>
         }
       />
+
+      {/* How to use Study Vault Guide */}
+      <GlassCard padding="sm" className="grid sm:grid-cols-3 gap-3 text-xs">
+        <div>
+          <span className="font-bold theme-gold">1. Filter by Subject Folder</span>
+          <p className="theme-text-muted text-[11px]">Tap any subject card below to see only its notes, PPTs, manuals, or PYQs.</p>
+        </div>
+        <div>
+          <span className="font-bold theme-gold">2. Preview or Search</span>
+          <p className="theme-text-muted text-[11px]">Search by unit number or title and tap Preview for quick details.</p>
+        </div>
+        <div>
+          <span className="font-bold theme-gold">3. Download / Open Link</span>
+          <p className="theme-text-muted text-[11px]">Open Google Drive PDFs or reference links shared by your professor in one click.</p>
+        </div>
+      </GlassCard>
 
       {items.length > 0 && (
         <GlassCard variant="gold" padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

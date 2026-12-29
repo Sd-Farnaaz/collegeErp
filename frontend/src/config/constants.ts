@@ -9,8 +9,9 @@ export const COLLEGE_INFO = {
   address:
     'Dr. Rafiq Zakaria Campus, Post Box No. 27, Dr. Rafiq Zakaria Marg, Rauza Bagh, Chhatrapati Sambhajinagar (Aurangabad), Maharashtra – 431001, India',
   cityShort: 'Chhatrapati Sambhajinagar (Aurangabad)',
-  phone: '+91 240 2381102',
-  email: 'macprincipal@gmail.com',
+  phone: '+91 240 2381102 (HOD Dept Desk)',
+  email: 'hod@maca-staging.edu',
+  hodName: 'Dr. Syed Abeduddin',
   website: 'https://www.maca.ac.in',
   established: '1963',
   trust: 'Maulana Azad Educational Trust',

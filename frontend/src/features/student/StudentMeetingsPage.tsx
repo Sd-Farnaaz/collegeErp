@@ -35,9 +35,9 @@ export function StudentMeetingsPage() {
         .map((n) => ({
           id: n.id,
           title: String(n.title).replace(MEET_PREFIX, ''),
-          details: String(n.body ?? ''),
+          details: `${n.publishedByName ? `Meeting from ${n.publishedByName}${n.publishedByRole ? ` (${n.publishedByRole})` : ''} · ` : ''}${String(n.body ?? '')}`,
           meetUrl: String(n.attachmentUrl ?? ''),
-          createdAt: n.createdAt ? new Date(String(n.createdAt)).toLocaleString('en-IN') : 'Recent',
+          createdAt: (n.publishedAt || n.createdAt) ? new Date(String(n.publishedAt || n.createdAt)).toLocaleString('en-IN') : 'Recent',
         }));
       setSessions(meetRows);
     } catch (err) {

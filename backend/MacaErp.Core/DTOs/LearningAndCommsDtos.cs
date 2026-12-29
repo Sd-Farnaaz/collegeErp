@@ -155,7 +155,9 @@ public record NoticeDto(
     DateOnly? ExpiresAt,
     DateTimeOffset PublishedAt,
     bool IsRead,
-    int ReadCount);
+    int ReadCount,
+    string? PublishedByName = null,
+    string? PublishedByRole = null);
 
 // ---- HD-12: Auto Admission Poster Generator ----
 public record UpsertAdmissionPosterRequest(

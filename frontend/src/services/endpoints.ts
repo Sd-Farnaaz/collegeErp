@@ -337,8 +337,45 @@ export interface BackendNoticeDto {
   pinned: boolean;
   attachmentUrl?: string | null;
   expiresAt?: string | null;
+  publishedAt?: string;
   createdAt?: string;
   isRead?: boolean;
+  readCount?: number;
+  publishedByName?: string | null;
+  publishedByRole?: string | null;
+}
+
+export interface BackendMyProfileDto {
+  role: 'student' | 'staff' | 'hod';
+  id: string;
+  fullName: string;
+  email: string;
+  loginId: string;
+  collegePrn?: string | null;
+  universityPrn?: string | null;
+  rollNo?: string | null;
+  cohortId?: string | null;
+  programmeCode?: 'BCA' | 'BCS' | null;
+  year?: 'FY' | 'SY' | 'TY' | null;
+  semester?: number | null;
+  batch?: string | null;
+  admissionYear?: string | null;
+  dob?: string | null;
+  gender?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  guardianName?: string | null;
+  guardianRelation?: string | null;
+  parentPhone?: string | null;
+  status?: string | null;
+  employeeId?: string | null;
+  designation?: string | null;
+  qualification?: string | null;
+  specialization?: string | null;
+  officeRoom?: string | null;
+  joiningDate?: string | null;
+  maxWeeklyLoad?: number | null;
 }
 
 export function mapBackendUser(dto: BackendAuthUserDto): AuthUser {
@@ -387,6 +424,7 @@ export const endpoints = {
     refresh: () => apiClient.post<BackendAuthResponse>('/auth/refresh', {}),
     logout: () => apiClient.post<{ message: string }>('/auth/logout', {}),
     me: () => apiClient.get<BackendAuthUserDto>('/auth/me'),
+    myProfile: () => apiClient.get<BackendMyProfileDto>('/auth/my-profile'),
     resetPassword: (payload: { currentPassword: string; newPassword: string }) =>
       apiClient.post<{ message: string }>('/auth/reset-password', payload),
     listSessions: () => apiClient.get('/auth/sessions'),

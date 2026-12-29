@@ -217,6 +217,22 @@ export function StaffMaterialsPage() {
         }
       />
 
+      {/* How to use Study Vault Guide */}
+      <GlassCard variant="gold" padding="sm" className="grid sm:grid-cols-3 gap-3 text-xs">
+        <div>
+          <span className="font-bold theme-gold">1. Pick Subject &amp; Unit</span>
+          <p className="theme-text-muted text-[11px]">Only students enrolled in that subject&apos;s exact class &amp; semester see it.</p>
+        </div>
+        <div>
+          <span className="font-bold theme-gold">2. Paste HTTPS Link or Attach File</span>
+          <p className="theme-text-muted text-[11px]">Use Google Drive / YouTube (must start with https://) or pick a PDF/PPT/Image (max 25 MB).</p>
+        </div>
+        <div>
+          <span className="font-bold theme-gold">3. Save &amp; Track Downloads</span>
+          <p className="theme-text-muted text-[11px]">Published notes appear instantly in the Student Study Vault with live download counts.</p>
+        </div>
+      </GlassCard>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Upload Form */}
         <GlassCard className="lg:col-span-5 space-y-3.5 h-fit text-xs">

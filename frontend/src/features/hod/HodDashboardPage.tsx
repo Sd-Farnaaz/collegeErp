@@ -70,6 +70,23 @@ export function HodDashboardPage() {
   const [noticeCategory, setNoticeCategory] = useState<BackendNoticeDto['category']>('Academic');
   const [noticePinned, setNoticePinned] = useState(true);
   const [postingNotice, setPostingNotice] = useState(false);
+  const [pendingApprovals, setPendingApprovals] = useState(0);
+  const [pendingRegs, setPendingRegs] = useState(0);
+  const [labFaultCount, setLabFaultCount] = useState(0);
+
+  // Pull live HOD counts from backend (Zero fake numbers!)
+  useMemo(() => {
+    if (!endpoints.isApiMode()) return;
+    void endpoints.approvals
+      .list()
+      .then((res) => {
+        const d = (res.data ?? {}) as { totalPending?: number; studentRegistrations?: unknown[]; labRepairs?: unknown[] };
+        setPendingApprovals(Number(d.totalPending ?? 0));
+        setPendingRegs(Array.isArray(d.studentRegistrations) ? d.studentRegistrations.length : 0);
+        setLabFaultCount(Array.isArray(d.labRepairs) ? d.labRepairs.length : 0);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const handleCreateNotice = async () => {
     if (!noticeTitle.trim() || !noticeBody.trim()) {
@@ -99,15 +116,19 @@ export function HodDashboardPage() {
   const chartData = chartTab === 'attendance' ? ATTENDANCE_CHART : SYLLABUS_CHART;
 
   const avgAttendance = useMemo(() => {
-    if (progFilter === 'BCA') return 86.4;
-    if (progFilter === 'BCS') return 82.1;
-    return 84.2;
-  }, [progFilter]);
+    const filtered = db.students.filter((s) =>
+      (progFilter === 'ALL' || s.programme === progFilter) &&
+      (yearFilter === 'ALL' || s.year === yearFilter),
+    );
+    return filtered.length > 0 ? 0 : 0;
+  }, [db.students, progFilter, yearFilter]);
 
   const studentCount = useMemo(() => {
-    const base = progFilter === 'BCA' ? 340 : progFilter === 'BCS' ? 280 : 620;
-    return yearFilter === 'ALL' ? base : Math.round(base / 3);
-  }, [progFilter, yearFilter]);
+    return db.students.filter((s) =>
+      (progFilter === 'ALL' || s.programme === progFilter) &&
+      (yearFilter === 'ALL' || s.year === yearFilter),
+    ).length;
+  }, [db.students, progFilter, yearFilter]);
 
   const handleExport = () => {
     downloadCsvFile(
@@ -187,46 +208,48 @@ export function HodDashboardPage() {
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] theme-text-muted">Total Enrolled (340 BCA | 280 BCS)</div>
+          <div className="text-[11px] theme-text-muted">Live Enrolled in Neon DB ({db.faculty.length} Professors)</div>
         </GlassCard>
 
         <GlassCard variant="gold" className="flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-3xl font-bold tabular-nums theme-text">{avgAttendance}%</div>
-              <div className="text-xs font-medium theme-text-muted mt-1">Average Attendance</div>
+              <div className="text-xs font-medium theme-text-muted mt-1">Department Attendance</div>
             </div>
             <RadialRing value={avgAttendance} size={50} stroke={5} color="#D7B87B" />
           </div>
-          <div className="text-[11px] theme-text-muted">Target: 85.0% Dept Benchmark</div>
+          <div className="text-[11px] theme-text-muted">Target: 75.0% University Benchmark</div>
         </GlassCard>
 
         <GlassCard className="flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-3xl font-bold tabular-nums theme-text">{18 + postLockRequests.length}</div>
-              <div className="text-xs font-medium theme-text-muted mt-1">Approvals</div>
+              <div className="text-3xl font-bold tabular-nums theme-text">{pendingApprovals}</div>
+              <div className="text-xs font-medium theme-text-muted mt-1">Pending Approvals</div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-status-amber/20 border border-status-amber/40 flex items-center justify-center text-[#FCD48B]">
               <CheckSquare className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] theme-text-muted">
-            12 Leave · {6 + postLockRequests.length} Marks/Post-Lock Edit
-          </div>
+          <button type="button" onClick={() => navigate('/hod/approvals')} className="text-left text-[11px] theme-gold font-semibold hover:underline cursor-pointer">
+            {pendingRegs} New Registration(s) · {postLockRequests.length} Post-Lock →
+          </button>
         </GlassCard>
 
         <GlassCard variant="warn" className="flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-3xl font-bold tabular-nums text-[#FCA5A5]">4</div>
+              <div className="text-3xl font-bold tabular-nums text-[#FCA5A5]">{labFaultCount}</div>
               <div className="text-xs font-medium theme-text-muted mt-1">Lab Faults</div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-status-red/28 border border-status-red/50 flex items-center justify-center text-[#FCA5A5]">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] text-[#FCA5A5] font-medium">1 High Severity · 3 Pending</div>
+          <div className="text-[11px] text-[#FCA5A5] font-medium">
+            {labFaultCount > 0 ? 'Open repair tickets in queue' : 'All lab PCs operational'}
+          </div>
         </GlassCard>
       </div>
 

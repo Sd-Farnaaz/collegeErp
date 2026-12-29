@@ -45,8 +45,12 @@ export function StudentNoticesPage() {
           id: n.id,
           title: n.title,
           category: n.category,
-          postedBy: 'Department Office',
-          postedAt: n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-IN') : 'Recent',
+          postedBy: n.publishedByName
+            ? `Notice from ${n.publishedByName}${n.publishedByRole ? ` (${n.publishedByRole})` : ''}`
+            : 'Department Office',
+          postedAt: (n.publishedAt || n.createdAt)
+            ? new Date(String(n.publishedAt || n.createdAt)).toLocaleDateString('en-IN')
+            : 'Recent',
           body: n.body,
           pinned: n.pinned,
           isRead: n.isRead,
@@ -181,7 +185,8 @@ export function StudentNoticesPage() {
                     {n.category}
                   </StatusPill>
                   {!n.isRead && <StatusPill tone="green">Unread</StatusPill>}
-                  <span className="text-[11px] theme-text-muted">{n.postedAt}</span>
+                  <span className="text-[11px] font-semibold theme-gold">{n.postedBy}</span>
+                  <span className="text-[11px] theme-text-muted">· {n.postedAt}</span>
                 </div>
                 <h3 className="text-sm sm:text-base font-bold theme-text">{n.title}</h3>
                 <p className="text-xs theme-text-soft leading-relaxed">{n.body}</p>

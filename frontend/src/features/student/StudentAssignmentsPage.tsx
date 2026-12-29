@@ -187,6 +187,22 @@ export function StudentAssignmentsPage() {
         </div>
       </div>
 
+      {/* How to use Tasks & Journals Guide */}
+      <GlassCard padding="sm" className="grid sm:grid-cols-3 gap-3 text-xs">
+        <div>
+          <span className="font-bold theme-gold">1. Check Pending Tab</span>
+          <p className="theme-text-muted text-[11px]">All assignments &amp; practical journals assigned to your class appear under Pending or Overdue.</p>
+        </div>
+        <div>
+          <span className="font-bold theme-gold">2. Upload File or GitHub Link</span>
+          <p className="theme-text-muted text-[11px]">Click <strong>Submit Work</strong> to attach a PDF/DOCX/PPTX/ZIP (max 25 MB) or paste your GitHub repo link.</p>
+        </div>
+        <div>
+          <span className="font-bold theme-gold">3. Track Feedback &amp; Scores</span>
+          <p className="theme-text-muted text-[11px]">After grading, open <strong>Evaluated</strong> to view rubric marks, teacher comments &amp; preserved attempt history.</p>
+        </div>
+      </GlassCard>
+
       {/* 5-Tab Lifecycle View */}
       <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl glass-surface w-fit">
         {TABS.map((t) => {

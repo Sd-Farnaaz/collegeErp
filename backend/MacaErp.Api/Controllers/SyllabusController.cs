@@ -33,6 +33,18 @@ public class SyllabusController(IServiceProvider sp) : ControllerBase
 
         var q = db.SyllabusUnits.AsNoTracking().Include(u => u.Subject)
             .Where(u => u.DepartmentId == deptId && u.IsActive);
+
+        // Strict class/year isolation: students only see syllabus units for their enrolled programme & semester
+        if (User.IsInRole("student"))
+        {
+            var userId = User.GetUserId();
+            var st = await db.Students.AsNoTracking().Include(s => s.Cohort)
+                .FirstOrDefaultAsync(s => s.UserId == userId, ct);
+            if (st is null) return Ok(Array.Empty<SyllabusUnitDto>());
+            q = q.Where(u => u.Subject.ProgrammeCode == st.Cohort.ProgrammeCode &&
+                             u.Subject.Semester == st.Cohort.Semester);
+        }
+
         if (subjectId.HasValue) q = q.Where(u => u.SubjectId == subjectId.Value);
 
         var rows = await q.OrderBy(u => u.Subject.Code).ThenBy(u => u.UnitNo).ToListAsync(ct);

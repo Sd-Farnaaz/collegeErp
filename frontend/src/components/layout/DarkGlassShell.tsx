@@ -38,6 +38,7 @@ import { COLLEGE_INFO, NAV_BY_ROLE, type NavItemConfig } from '@/config/constant
 import { useAuthStore } from '@/store/useAuthStore';
 import { useErpStore } from '@/store/useErpStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
+import { useThemeStore, type AccentPalette } from '@/store/useThemeStore';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { endpoints } from '@/services/endpoints';
 import { hydrateFromLiveApi } from '@/services/liveSync';
@@ -90,11 +91,36 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
   }, [user]);
   const { db } = useErpStore();
   const { openDrawer, unreadCount } = useNotificationStore();
+  const { accent, setAccent } = useThemeStore();
   const online = useOnlineStatus();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [pendingRegCount, setPendingRegCount] = useState(0);
+
+  // Live notification badge for HOD whenever new student registrations arrive
+  useEffect(() => {
+    if (!user || user.role !== 'hod' || !endpoints.isApiMode()) {
+      setPendingRegCount(0);
+      return;
+    }
+    let alive = true;
+    const fetchPending = () => {
+      void endpoints.auth
+        .listRegistrations('Pending')
+        .then((res) => {
+          if (alive && Array.isArray(res.data)) setPendingRegCount(res.data.length);
+        })
+        .catch(() => undefined);
+    };
+    fetchPending();
+    const timer = window.setInterval(fetchPending, 30000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [user]);
 
   const searchResults = useMemo(() => {
     if (!user) return [];
@@ -195,6 +221,14 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
                   {renderIcon(item.iconKey)}
                 </span>
                 <span className="flex-1 truncate">{item.label}</span>
+                {user.role === 'hod' && item.path === '/hod/approvals' && pendingRegCount > 0 && (
+                  <span
+                    className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C7A56A] text-[#171416] text-[10px] font-bold flex items-center justify-center shrink-0"
+                    title={`${pendingRegCount} new student registration(s)`}
+                  >
+                    {pendingRegCount}
+                  </span>
+                )}
                 {!item.built && (
                   <span className="w-1.5 h-1.5 rounded-full bg-[#C7A56A]/45 shrink-0" title={`Scheduled for ${item.phase}`} />
                 )}
@@ -306,18 +340,49 @@ export function DarkGlassShell({ children }: { children: ReactNode }) {
               )}
 
               <button
-                onClick={openDrawer}
-                title="Notifications"
+                onClick={() => {
+                  if (user.role === 'hod' && pendingRegCount > 0) {
+                    navigate('/hod/approvals');
+                  } else {
+                    openDrawer();
+                  }
+                }}
+                title={user.role === 'hod' && pendingRegCount > 0 ? `${pendingRegCount} New Student Registration(s) Waiting` : 'Notifications'}
                 className="relative w-9 h-9 rounded-full glass-surface flex items-center justify-center theme-text-soft hover:theme-text transition cursor-pointer"
                 aria-label="Open notifications"
               >
                 <Bell className="w-4 h-4" />
-                {unreadCount(user.role) > 0 && (
+                {unreadCount(user.role) + (user.role === 'hod' ? pendingRegCount : 0) > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C7A56A] text-[#171416] text-[9.5px] font-bold flex items-center justify-center ring-2 ring-[#171416]">
-                    {unreadCount(user.role)}
+                    {unreadCount(user.role) + (user.role === 'hod' ? pendingRegCount : 0)}
                   </span>
                 )}
               </button>
+
+              {/* Global Color Accent Palette — Works on Student, Staff & HOD Dashboards in Dark & Light Mode */}
+              <div
+                className="hidden sm:flex items-center gap-1.5 h-9 px-2.5 rounded-full glass-surface"
+                title="Change Dashboard Color Palette"
+              >
+                {([
+                  ['champagne', '#C7A56A', 'Champagne Gold'],
+                  ['burgundy', '#A33042', 'Royal Burgundy'],
+                  ['emerald', '#39745B', 'Heritage Emerald'],
+                ] as [AccentPalette, string, string][]).map(([key, color, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setAccent(key)}
+                    title={label}
+                    aria-label={label}
+                    className={cn(
+                      'w-4 h-4 rounded-full cursor-pointer transition-transform border border-white/40',
+                      accent === key ? 'scale-125 ring-2 ring-white/75' : 'opacity-65 hover:opacity-100',
+                    )}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
 
               <ThemeToggle />
 

@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   FileText,
-  Palette,
   Sparkles,
 } from 'lucide-react';
 import { endpoints } from '@/services/endpoints';
@@ -33,14 +32,12 @@ interface ScheduleSlot {
   topic: string;
 }
 
-type LightAccent = 'champagne' | 'burgundy' | 'sage';
-
 export function StudentDashboardPage() {
   const user = useAuthStore((s) => s.user);
   const dbSubjects = useErpStore((s) => s.db.subjects);
   const { timetable, subjectHealth } = usePhase2Store();
   const { assignments, submissions, teachingPlan } = usePhase3Store();
-  const mode = useThemeStore((s) => s.mode);
+  const { mode, accent } = useThemeStore();
   const isLight = mode === 'light';
   const navigate = useNavigate();
   const pushToast = useToastStore((s) => s.pushToast);
@@ -48,7 +45,6 @@ export function StudentDashboardPage() {
 
   const [selectedSlot, setSelectedSlot] = useState<ScheduleSlot | null>(null);
   const [lleModalOpen, setLleModalOpen] = useState(false);
-  const [lightAccent, setLightAccent] = useState<LightAccent>('champagne');
   const [nowStr, setNowStr] = useState('');
   const [myApps, setMyApps] = useState<StudentApplicationDto[]>([]);
 
@@ -133,10 +129,10 @@ export function StudentDashboardPage() {
     : 'Department of Management Science & CS';
 
   const lightAccentBar =
-    lightAccent === 'sage'
+    accent === 'emerald'
       ? 'from-[#2D6B53] to-[#5CA385]'
-      : lightAccent === 'burgundy'
-        ? 'from-[#641B25] to-[#9E3A47]'
+      : accent === 'burgundy'
+        ? 'from-[#641B25] to-[#B84253]'
         : 'from-[#9A7434] to-[#C7A56A]';
 
   // Exact radial ring stroke geometry (live API %; 0% when no attendance marked yet)
@@ -200,31 +196,11 @@ export function StudentDashboardPage() {
             </p>
           </div>
 
-          {/* Interactive Light-Mode Ribbon: Live Clock & Accent Switcher */}
-          {isLight && (
-            <div className="flex items-center gap-2 rounded-full bg-white/85 border border-[#641B25]/15 px-3 py-1.5 shadow-sm backdrop-blur-md w-fit">
-              <Clock className="w-3.5 h-3.5 text-[#641B25]" />
-              <span className="text-[11px] font-semibold text-[#3E1018] tabular-nums">{nowStr || 'Live'}</span>
-              <span className="w-px h-3.5 bg-[#641B25]/15 mx-0.5" />
-              <Palette className="w-3.5 h-3.5 text-[#9A7434]" />
-              {([
-                ['champagne', '#C7A56A', 'Champagne'],
-                ['burgundy', '#641B25', 'Burgundy'],
-                ['sage', '#39745B', 'Emerald'],
-              ] as const).map(([key, color, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setLightAccent(key)}
-                  title={`Light Accent: ${label}`}
-                  className={cn(
-                    'w-4 h-4 rounded-full cursor-pointer transition-transform',
-                    lightAccent === key ? 'scale-125 ring-2 ring-[#3E1018]/35' : 'opacity-70 hover:opacity-100',
-                  )}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
-          )}
+          {/* Live Clock Pill (Color Palette moved globally to topbar for ALL portals!) */}
+          <div className="flex items-center gap-2 rounded-full glass-surface px-3 py-1.5 w-fit">
+            <Clock className="w-3.5 h-3.5 theme-gold" />
+            <span className="text-[11px] font-semibold theme-text tabular-nums">{nowStr || 'Live'}</span>
+          </div>
         </div>
       </div>
 
@@ -258,7 +234,7 @@ export function StudentDashboardPage() {
                 cx="25"
                 cy="25"
                 r={ringR}
-                stroke={isLight ? (lightAccent === 'sage' ? '#39745B' : '#9A7434') : '#D7B87B'}
+                stroke={accent === 'emerald' ? '#39745B' : accent === 'burgundy' ? '#B84253' : isLight ? '#9A7434' : '#D7B87B'}
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeDasharray={ringCirc}

@@ -96,6 +96,7 @@ export function HodPolicyDefaultersPage() {
   const [selectedCohortId, setSelectedCohortId] = useState<string>('');
   const [search, setSearch] = useState('');
   const [bandFilter, setBandFilter] = useState<'ALL' | 'Critical' | 'Shortage'>('ALL');
+  const [pageSize, setPageSize] = useState<number>(10);
   const [policyError, setPolicyError] = useState('');
 
   const loadData = useCallback(async (cohortId?: string) => {
@@ -255,9 +256,9 @@ export function HodPolicyDefaultersPage() {
   return (
     <div className="space-y-6 animate-fade-up">
       <SectionHeader
-        eyebrow="Department Governance"
+        eyebrow="Department Governance (Not Personal Attendance)"
         title="Attendance Policy & Defaulter Hub"
-        subtitle="Configure minimum attendance thresholds, duty leave caps, and auto-lock windows. Monitor shortage students and print official intimations."
+        subtitle="HOD does NOT mark daily lecture attendance — this page sets the department-wide rules (75% rule, 48h lock, DL cap) and lists students falling short."
         actions={
           <>
             <StatusPill tone={liveConnected ? 'green' : 'gold'}>
@@ -379,7 +380,7 @@ export function HodPolicyDefaultersPage() {
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-[#FCA5A5]" />
               <h2 className="text-sm font-bold theme-text">
-                Defaulter &amp; Eligibility Watchlist ({filtered.length})
+                Department Student Attendance List / Defaulters ({filtered.length})
               </h2>
             </div>
             <GlassButton
@@ -423,15 +424,28 @@ export function HodPolicyDefaultersPage() {
               </select>
             </div>
 
-            <div className="relative w-full md:w-64">
-              <Search className="w-3.5 h-3.5 theme-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search PRN or student…"
-                className="w-full h-9 pl-9 pr-3 rounded-xl glass-input text-xs"
-              />
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="h-9 px-2.5 rounded-xl glass-input text-xs font-semibold shrink-0"
+                aria-label="Rows to display"
+              >
+                <option value={5}>Show 5</option>
+                <option value={10}>Show 10</option>
+                <option value={25}>Show 25</option>
+                <option value={999}>Show All</option>
+              </select>
+              <div className="relative flex-1 md:w-60">
+                <Search className="w-3.5 h-3.5 theme-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search PRN or student…"
+                  className="w-full h-9 pl-9 pr-3 rounded-xl glass-input text-xs"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -460,7 +474,7 @@ export function HodPolicyDefaultersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y theme-border">
-                {filtered.map((r) => (
+                {filtered.slice(0, pageSize).map((r) => (
                   <tr key={r.id} className="theme-table-row transition">
                     <td className="px-4 py-3 font-mono font-semibold theme-gold whitespace-nowrap">{r.prn}</td>
                     <td className="px-4 py-3 font-semibold theme-text">{r.name}</td>

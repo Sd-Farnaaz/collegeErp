@@ -173,8 +173,21 @@ public class AcademicStructureController(IServiceProvider sp) : ControllerBase
         if (deptId is null) return Forbid();
 
         var q = db.Subjects.AsNoTracking().Where(x => x.DepartmentId == deptId && x.IsActive);
-        if (programme.HasValue) q = q.Where(x => x.ProgrammeCode == programme.Value);
-        if (semester.HasValue) q = q.Where(x => x.Semester == semester.Value);
+
+        // Strict class/year isolation: students only receive subjects for their own enrolled programme & semester
+        if (User.IsInRole("student"))
+        {
+            var userId = User.GetUserId();
+            var st = await db.Students.AsNoTracking().Include(s => s.Cohort)
+                .FirstOrDefaultAsync(s => s.UserId == userId, ct);
+            if (st is null) return Ok(Array.Empty<SubjectDto>());
+            q = q.Where(x => x.ProgrammeCode == st.Cohort.ProgrammeCode && x.Semester == st.Cohort.Semester);
+        }
+        else
+        {
+            if (programme.HasValue) q = q.Where(x => x.ProgrammeCode == programme.Value);
+            if (semester.HasValue) q = q.Where(x => x.Semester == semester.Value);
+        }
 
         var items = await q.OrderBy(x => x.ProgrammeCode).ThenBy(x => x.Semester).ThenBy(x => x.Code)
             .Select(x => new SubjectDto(

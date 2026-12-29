@@ -124,6 +124,7 @@ export function HodOnboardingPage() {
   const [searchRoster, setSearchRoster] = useState('');
   const [progFilter, setProgFilter] = useState<'ALL' | 'BCA' | 'BCS'>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [rosterPageSize, setRosterPageSize] = useState<number>(10);
   const [issuedCreds, setIssuedCreds] = useState<{ prn: string; name: string; tempPassword: string }[]>([]);
   const [credsOpen, setCredsOpen] = useState(false);
   const [newLabel, setNewLabel] = useState('2026-27');
@@ -863,6 +864,17 @@ export function HodOnboardingPage() {
                 <option value="Active">Active</option>
                 <option value="Detained">Detained</option>
               </select>
+              <select
+                value={rosterPageSize}
+                onChange={(e) => setRosterPageSize(Number(e.target.value))}
+                className="px-3 py-1.5 rounded-xl text-xs glass-input font-semibold"
+                aria-label="Rows to show"
+              >
+                <option value={5}>Show 5</option>
+                <option value={10}>Show 10</option>
+                <option value={25}>Show 25</option>
+                <option value={999}>Show All</option>
+              </select>
             </div>
           </div>
 
@@ -887,7 +899,7 @@ export function HodOnboardingPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredStudents.map((s) => (
+                  {filteredStudents.slice(0, rosterPageSize).map((s) => (
                     <tr key={s.id} className="border-b border-white/5">
                       <td className="py-2.5 pr-3 font-mono text-gold-soft">{s.prn}</td>
                       <td className="py-2.5 pr-3">{s.rollNo}</td>

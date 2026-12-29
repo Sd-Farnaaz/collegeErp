@@ -208,6 +208,22 @@ export function StaffAssignmentsPage() {
         </div>
       </div>
 
+      {/* How to use Tasks & Journals Guide */}
+      <GlassCard padding="sm" className="grid sm:grid-cols-3 gap-3 text-xs">
+        <div>
+          <span className="font-bold theme-gold">1. Create Task / Journal</span>
+          <p className="theme-text-muted text-[11px]">Click <strong>New Assignment</strong>, pick the exact target class, set due date &amp; rubric rows matching Max Marks.</p>
+        </div>
+        <div>
+          <span className="font-bold theme-gold">2. Review Queue &amp; Integrity</span>
+          <p className="theme-text-muted text-[11px]">Select a student submission on the left; duplicate GitHub URLs and late submissions are auto-flagged.</p>
+        </div>
+        <div>
+          <span className="font-bold theme-gold">3. Grade with Rubrics</span>
+          <p className="theme-text-muted text-[11px]">Enter marks per criterion, write feedback &amp; click <strong>Publish Evaluation</strong> (or Request Resubmission).</p>
+        </div>
+      </GlassCard>
+
       {/* KPI Strip */}
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiTile value={assignments.length} label="Active Assignments" hint="BCA & BCS Odd Term" icon={<CheckCircle2 className="w-4 h-4" />} />

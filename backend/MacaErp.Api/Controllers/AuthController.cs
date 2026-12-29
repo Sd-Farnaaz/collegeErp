@@ -7,6 +7,7 @@ using MacaErp.Core.Interfaces;
 using MacaErp.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace MacaErp.Api.Controllers;
@@ -57,6 +58,7 @@ public class AuthController(
         u.MustResetPw,
         u.PermissionFlags);
 
+    [EnableRateLimiting("login-concurrency")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest req, CancellationToken ct)
     {
@@ -294,6 +296,85 @@ public class AuthController(
         if (user is null) return NotFound();
 
         return Ok(ToDto(user));
+    }
+
+    /// <summary>
+    /// Full verified profile record for the logged-in user (Student / Faculty / HOD) — Zero-IDOR.
+    /// </summary>
+    [Authorize]
+    [HttpGet("my-profile")]
+    public async Task<IActionResult> MyProfile(CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbNotConfigured();
+        var userId = User.GetUserId();
+        if (userId is null) return Unauthorized();
+
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, ct);
+        if (user is null) return NotFound();
+
+        if (user.Role == UserRole.Student)
+        {
+            var st = await db.Students.AsNoTracking().Include(s => s.Cohort)
+                .FirstOrDefaultAsync(s => s.UserId == user.Id, ct);
+            return Ok(new
+            {
+                role = "student",
+                user.Id,
+                user.FullName,
+                user.Email,
+                user.LoginId,
+                collegePrn = st?.CollegePrn,
+                universityPrn = st?.UniversityPrn,
+                rollNo = st?.RollNo,
+                cohortId = st?.CohortId,
+                programmeCode = st?.Cohort.ProgrammeCode.ToString(),
+                year = st?.Cohort.Year.ToString(),
+                semester = st?.Cohort.Semester,
+                batch = st?.Batch,
+                admissionYear = st?.AdmissionYear,
+                dob = st?.Dob,
+                gender = st?.Gender.ToString(),
+                phone = st?.Phone,
+                address = st?.Address,
+                city = st?.City,
+                guardianName = st?.GuardianName,
+                guardianRelation = st?.GuardianRelation,
+                parentPhone = st?.ParentPhone,
+                status = st?.Status.ToString()
+            });
+        }
+
+        if (user.Role == UserRole.Staff)
+        {
+            var fac = await db.Faculty.AsNoTracking().FirstOrDefaultAsync(f => f.UserId == user.Id, ct);
+            return Ok(new
+            {
+                role = "staff",
+                user.Id,
+                user.FullName,
+                user.Email,
+                user.LoginId,
+                employeeId = fac?.EmployeeId,
+                designation = fac?.Designation ?? "Professor",
+                qualification = fac?.Qualification,
+                specialization = fac?.Specialization,
+                officeRoom = fac?.OfficeRoom,
+                phone = fac?.Phone,
+                joiningDate = fac?.JoiningDate,
+                maxWeeklyLoad = fac?.MaxWeeklyLoad
+            });
+        }
+
+        return Ok(new
+        {
+            role = "hod",
+            user.Id,
+            user.FullName,
+            user.Email,
+            user.LoginId,
+            designation = "Head of Department"
+        });
     }
 
     // ---- ST-01 Auth Extras: Active Device Sessions & OTP Password Reset ----

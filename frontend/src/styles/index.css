@@ -379,6 +379,69 @@ html.light .status-pill-gold { background: rgba(199, 165, 106, 0.22); color: #6E
   box-shadow: inset 0 1px 0 rgba(255, 240, 215, 0.1), 0 14px 36px -14px rgba(0, 0, 0, 0.62);
 }
 
+/* Global Accent Palettes — works across EVERY dashboard in BOTH Dark & Light Mode */
+html.accent-champagne {
+  --gold-accent: #C7A56A;
+  --gold-hi: #E8D0A0;
+}
+html.light.accent-champagne {
+  --gold-accent: #9A7434;
+  --gold-hi: #7F5C24;
+}
+
+html.accent-burgundy {
+  --gold-accent: #B84253;
+  --gold-hi: #F08F9E;
+  --glass-border: rgba(184, 66, 83, 0.30);
+  --glass-border-strong: rgba(210, 96, 112, 0.48);
+}
+html.light.accent-burgundy {
+  --gold-accent: #7A1E2B;
+  --gold-hi: #641B25;
+  --glass-border: rgba(122, 30, 43, 0.24);
+  --glass-border-strong: rgba(122, 30, 43, 0.42);
+}
+html.accent-burgundy .btn-burgundy {
+  background: linear-gradient(135deg, #8A2233 0%, #5A1420 100%);
+}
+html.accent-burgundy .glass-kpi-gold {
+  border-color: rgba(210, 96, 112, 0.58);
+  background: linear-gradient(145deg, rgba(163, 46, 64, 0.24) 0%, var(--glass-bg) 100%);
+}
+
+html.accent-emerald {
+  --gold-accent: #39745B;
+  --gold-hi: #80D4AE;
+  --glass-border: rgba(79, 161, 126, 0.30);
+  --glass-border-strong: rgba(102, 189, 152, 0.48);
+}
+html.light.accent-emerald {
+  --gold-accent: #246348;
+  --gold-hi: #1F5B42;
+  --glass-border: rgba(36, 99, 72, 0.24);
+  --glass-border-strong: rgba(36, 99, 72, 0.42);
+}
+html.accent-emerald .btn-burgundy {
+  background: linear-gradient(135deg, #2B6D52 0%, #1C4B38 100%);
+}
+html.accent-emerald .glass-rail {
+  background: linear-gradient(180deg, #163C2E 0%, #102B21 62%, #0B1D16 100%);
+}
+html.accent-emerald .glass-kpi-gold {
+  border-color: rgba(79, 161, 126, 0.58);
+  background: linear-gradient(145deg, rgba(57, 116, 91, 0.24) 0%, var(--glass-bg) 100%);
+}
+html.light .kpi-ref-card {
+  background: rgba(255, 252, 247, 0.90);
+  border-color: var(--glass-border-strong);
+  box-shadow: 0 12px 30px -14px rgba(62, 16, 24, 0.16);
+}
+html.light .panel-ref-card {
+  background: rgba(255, 252, 247, 0.90);
+  border-color: var(--glass-border);
+  box-shadow: 0 14px 34px -16px rgba(62, 16, 24, 0.16);
+}
+
 /* ============ Campus Heritage Backdrops (User's exact clear entrance gate) ============ */
 .hero-campus-backdrop {
   background-image:

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CalendarDays, ExternalLink, Plus, RefreshCw, Trash2, Video } from 'lucide-react';
-import { endpoints } from '@/services/endpoints';
+import { endpoints, type BackendCohortDto } from '@/services/endpoints';
 import { parseProblemDetails } from '@/services/apiClient';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useToastStore } from '@/store/useToastStore';
@@ -21,11 +21,12 @@ export function StaffMeetingsPage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [sessions, setSessions] = useState<MeetSessionItem[]>([]);
+  const [cohorts, setCohorts] = useState<BackendCohortDto[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
   const [saving, setSaving] = useState(false);
 
   const [title, setTitle] = useState('');
-  const [cohort, setCohort] = useState('TY BCA · Sem 6');
+  const [targetCohortId, setTargetCohortId] = useState('');
   const [dateTime, setDateTime] = useState('');
   const [meetUrl, setMeetUrl] = useState('');
   const [notes, setNotes] = useState('');
@@ -37,16 +38,22 @@ export function StaffMeetingsPage() {
     }
     setLoading(true);
     try {
-      const res = await endpoints.notices.list();
+      const [res, cohRes] = await Promise.all([
+        endpoints.notices.list(),
+        endpoints.structure.getCohorts(),
+      ]);
+      const cohRows = Array.isArray(cohRes.data) ? cohRes.data.filter((c) => c.isActive) : [];
+      setCohorts(cohRows);
+      if (cohRows.length > 0) setTargetCohortId((prev) => prev || cohRows[0].id);
       const raw = Array.isArray(res.data) ? res.data : [];
       const meetRows = raw
         .filter((n) => String(n.title ?? '').startsWith(MEET_PREFIX) || String(n.attachmentUrl ?? '').includes('meet.google.com'))
         .map((n) => ({
           id: n.id,
           title: String(n.title).replace(MEET_PREFIX, ''),
-          details: String(n.body ?? ''),
+          details: `${n.publishedByName ? `By ${n.publishedByName} · ` : ''}${String(n.body ?? '')}`,
           meetUrl: String(n.attachmentUrl ?? ''),
-          createdAt: n.createdAt ? new Date(String(n.createdAt)).toLocaleString('en-IN') : 'Recent',
+          createdAt: (n.publishedAt || n.createdAt) ? new Date(String(n.publishedAt || n.createdAt)).toLocaleString('en-IN') : 'Recent',
         }));
       setSessions(meetRows);
     } catch (err) {
@@ -79,9 +86,11 @@ export function StaffMeetingsPage() {
 
     setSaving(true);
     try {
+      const selectedCoh = cohorts.find((c) => c.id === targetCohortId);
+      const cohortLabel = selectedCoh ? `${selectedCoh.programmeCode} ${selectedCoh.year} · Sem ${selectedCoh.semester}` : 'All Classes';
       const bodyParts = [
-        `Host: ${user?.name || 'Faculty'}`,
-        cohort ? `Class: ${cohort}` : '',
+        `Host: ${user?.name || 'Professor'}`,
+        `Class: ${cohortLabel}`,
         dateTime ? `Schedule: ${dateTime}` : '',
         notes.trim() ? `Agenda: ${notes.trim()}` : '',
       ].filter(Boolean);
@@ -90,6 +99,7 @@ export function StaffMeetingsPage() {
         title: `${MEET_PREFIX}${title.trim()}`,
         body: bodyParts.join(' · '),
         category: 'Academic',
+        audienceFilterJson: targetCohortId ? JSON.stringify({ cohortId: targetCohortId, cohortLabel }) : '{}',
         attachmentUrl: cleanUrl,
         pinned: false,
       });
@@ -164,13 +174,23 @@ export function StaffMeetingsPage() {
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block theme-text-soft font-medium mb-1">Target Class</label>
-                <input
-                  value={cohort}
-                  onChange={(e) => setCohort(e.target.value)}
-                  placeholder="e.g. TY BCA · Sem 6"
+                <label className="block theme-text-soft font-medium mb-1">Target Class / Year *</label>
+                <select
+                  value={targetCohortId}
+                  onChange={(e) => setTargetCohortId(e.target.value)}
                   className="w-full h-10 px-3 rounded-xl glass-input"
-                />
+                  required
+                >
+                  {cohorts.length === 0 ? (
+                    <option value="">All Classes</option>
+                  ) : (
+                    cohorts.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.programmeCode} {c.year} · Sem {c.semester}
+                      </option>
+                    ))
+                  )}
+                </select>
               </div>
               <div>
                 <label className="block theme-text-soft font-medium mb-1">Date &amp; Time</label>

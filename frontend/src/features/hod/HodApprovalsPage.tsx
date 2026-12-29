@@ -17,6 +17,7 @@ export function HodApprovalsPage() {
 
   const [kindFilter, setKindFilter] = useState<'ALL' | ApprovalKind>('ALL');
   const [slaFilter, setSlaFilter] = useState<'ALL' | 'OVERDUE'>('ALL');
+  const [pageSize, setPageSize] = useState<number>(10);
   const [rejectTarget, setRejectTarget] = useState<ApprovalItem | null>(null);
   const [photoTarget, setPhotoTarget] = useState<ApprovalItem | null>(null);
   const [remarks, setRemarks] = useState('');
@@ -239,20 +240,33 @@ export function HodApprovalsPage() {
             </button>
           ))}
         </div>
-        <button
-          onClick={() => setSlaFilter((s) => (s === 'ALL' ? 'OVERDUE' : 'ALL'))}
-          className={cn(
-            'h-8 px-3 rounded-full text-[11px] font-semibold border cursor-pointer',
-            slaFilter === 'OVERDUE' ? 'bg-status-red/30 border-status-red/60 text-[#FCA5A5]' : 'theme-chip theme-text-muted',
-          )}
-        >
-          {slaFilter === 'OVERDUE' ? 'Showing SLA ≥48h Only' : 'Filter SLA ≥48h'}
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            value={pageSize}
+            onChange={(e) => setPageSize(Number(e.target.value))}
+            className="h-8 px-2.5 rounded-full glass-input text-[11px] font-semibold"
+            aria-label="Rows to show"
+          >
+            <option value={5}>Show 5</option>
+            <option value={10}>Show 10</option>
+            <option value={25}>Show 25</option>
+            <option value={999}>Show All</option>
+          </select>
+          <button
+            onClick={() => setSlaFilter((s) => (s === 'ALL' ? 'OVERDUE' : 'ALL'))}
+            className={cn(
+              'h-8 px-3 rounded-full text-[11px] font-semibold border cursor-pointer',
+              slaFilter === 'OVERDUE' ? 'bg-status-red/30 border-status-red/60 text-[#FCA5A5]' : 'theme-chip theme-text-muted',
+            )}
+          >
+            {slaFilter === 'OVERDUE' ? 'Showing SLA ≥48h Only' : 'Filter SLA ≥48h'}
+          </button>
+        </div>
       </div>
 
       {/* Approval Cards w/ Side-by-Side Before/After Diff */}
       <div className="space-y-4">
-        {filtered.map((item) => (
+        {filtered.slice(0, pageSize).map((item) => (
           <GlassCard key={item.id} className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
@@ -299,7 +313,7 @@ export function HodApprovalsPage() {
                   <div className="text-[11px] theme-text-muted">Inspect carefully before accepting student login access.</div>
                 </div>
                 <GlassButton variant="gold" size="sm" icon={<IdCard className="w-3.5 h-3.5" />} onClick={() => setPhotoTarget(item)}>
-                  Zoom ID
+                  Open Full Screen
                 </GlassButton>
               </div>
             )}
@@ -364,20 +378,87 @@ export function HodApprovalsPage() {
         ))}
       </div>
 
-      <GlassModal
-        open={Boolean(photoTarget)}
-        onClose={() => setPhotoTarget(null)}
-        title={`College ID Card — ${photoTarget?.refId || ''}`}
-        subtitle={photoTarget?.title}
-      >
-        {photoTarget?.idCardPhotoDataUrl && (
-          <img
-            src={photoTarget.idCardPhotoDataUrl}
-            alt="Student College ID Card"
-            className="w-full max-h-[65vh] object-contain rounded-xl border border-gold/30 bg-black/40"
-          />
-        )}
-      </GlassModal>
+      {/* Full-Screen Student Registration Verification Overlay */}
+      {photoTarget && (
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col p-4 sm:p-6 overflow-y-auto">
+          <div className="max-w-6xl w-full mx-auto flex-1 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gold/30">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-gold-soft">
+                  Full-Screen Registration Verification
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold text-ivory">{photoTarget.title}</h2>
+                <p className="text-xs text-ivory-muted">{photoTarget.requester} · PRN: {photoTarget.refId}</p>
+              </div>
+              <GlassButton variant="ghost" size="sm" onClick={() => setPhotoTarget(null)}>
+                ✕ Close Full Screen
+              </GlassButton>
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-5 items-start flex-1">
+              <div className="lg:col-span-7 bg-black/50 rounded-2xl border border-gold/30 p-3 flex items-center justify-center min-h-[340px]">
+                {photoTarget.idCardPhotoDataUrl ? (
+                  <img
+                    src={photoTarget.idCardPhotoDataUrl}
+                    alt="Full-Screen Student College ID Card"
+                    className="w-full max-h-[72vh] object-contain rounded-xl"
+                  />
+                ) : (
+                  <span className="text-xs text-ivory-muted">No ID Card image attached</span>
+                )}
+              </div>
+              <div className="lg:col-span-5 glass-surface-strong rounded-2xl p-5 space-y-4 text-xs">
+                <div className="space-y-2">
+                  <div className="font-bold text-gold-soft text-sm">Applicant Details</div>
+                  <p className="text-ivory-soft leading-relaxed">{photoTarget.summary}</p>
+                  <div className="pt-2 border-t border-gold/20 text-[11px] text-ivory-muted">
+                    Verify that the Name, College PRN, Roll No, and Class match the uploaded College ID Card before approving login access.
+                  </div>
+                </div>
+                {photoTarget.status === 'Pending' && (
+                  <div className="flex flex-wrap gap-2.5 pt-3 border-t border-gold/20">
+                    <GlassButton
+                      variant="danger"
+                      size="md"
+                      className="flex-1"
+                      disabled={busyId === photoTarget.id}
+                      onClick={() => {
+                        setRejectTarget(photoTarget);
+                        setPhotoTarget(null);
+                        setRemarks('');
+                      }}
+                    >
+                      Reject
+                    </GlassButton>
+                    <GlassButton
+                      variant="success"
+                      size="md"
+                      className="flex-1"
+                      loading={busyId === photoTarget.id}
+                      onClick={async () => {
+                        setBusyId(photoTarget.id);
+                        try {
+                          await endpoints.auth.reviewRegistration(photoTarget.id, { approve: true, hodRemarks: 'ID verified full-screen and approved by HOD.' });
+                          decideApproval(photoTarget.id, 'Approved', 'Approved by HOD.');
+                          pushToast({ title: `Approved ${photoTarget.refId}`, description: 'Student login activated & enrolled in selected class.', variant: 'success' });
+                          setPhotoTarget(null);
+                        } catch (err) {
+                          const msg = err && typeof err === 'object' && 'detail' in err ? String(err.detail) : 'Approval failed.';
+                          pushToast({ title: 'Approval Failed', description: msg, variant: 'error' });
+                        } finally {
+                          setBusyId(null);
+                        }
+                      }}
+                    >
+                      Accept &amp; Activate
+                    </GlassButton>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <GlassModal
         open={Boolean(rejectTarget)}

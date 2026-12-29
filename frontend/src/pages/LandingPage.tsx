@@ -646,12 +646,12 @@ export function LandingPage() {
           {/* 6 Real Faculty Members */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              { name: 'Khan Ansar', role: 'Faculty · Class Coordinator', spec: 'Core Computer Science & Programming' },
-              { name: 'Amer Syed', role: 'Faculty · Lab Incharge', spec: 'Computing Labs & Practical Systems' },
-              { name: 'Naseema Kausar', role: 'Department Faculty', spec: 'Web Technologies & Software Design' },
-              { name: 'Khan Irfan Illahi', role: 'Faculty · Project Coordinator', spec: 'Algorithms, Projects & OJT Guidance' },
-              { name: 'Tahera Afroz', role: 'Faculty · Event Coordinator', spec: 'Academic Activities & Student Mentorship' },
-              { name: 'Ariba Fatema', role: 'Department Faculty', spec: 'Computer Applications & Lab Instruction' },
+              { name: 'Khan Ansar', role: 'Professor' },
+              { name: 'Amer Syed', role: 'Professor' },
+              { name: 'Naseema Kausar', role: 'Professor' },
+              { name: 'Khan Irfan Illahi', role: 'Professor' },
+              { name: 'Tahera Afroz', role: 'Professor' },
+              { name: 'Ariba Fatema', role: 'Professor' },
             ].map((f) => (
               <GlassCard key={f.name} className="p-4 flex items-center gap-3.5 hover:border-gold/50 transition">
                 <div className="w-11 h-11 rounded-xl bg-[#641B25]/80 border border-[#C7A56A]/45 flex items-center justify-center text-xs font-bold text-[#E7CE99] shrink-0">
@@ -660,7 +660,6 @@ export function LandingPage() {
                 <div className="min-w-0">
                   <div className="text-sm font-bold theme-text truncate">{f.name}</div>
                   <div className="text-[11px] font-medium theme-gold truncate">{f.role}</div>
-                  <div className="text-[11px] theme-text-muted truncate mt-0.5">{f.spec}</div>
                 </div>
               </GlassCard>
             ))}
@@ -766,7 +765,7 @@ export function LandingPage() {
 
           <div className="md:col-span-4 space-y-2.5 text-xs text-[#E5D9CE]/85">
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C7A56A] mb-2">
-              Campus Contact
+              HOD &amp; Department Contact
             </div>
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-[#C7A56A] shrink-0 mt-0.5" />
@@ -774,7 +773,7 @@ export function LandingPage() {
             </div>
             <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-[#C7A56A] shrink-0" />
-              <span>{COLLEGE_INFO.phone}</span>
+              <span>{COLLEGE_INFO.hodName} · {COLLEGE_INFO.phone}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Mail className="w-4 h-4 text-[#C7A56A] shrink-0" />
