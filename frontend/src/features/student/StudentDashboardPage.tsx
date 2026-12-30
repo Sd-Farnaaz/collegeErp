@@ -184,7 +184,7 @@ export function StudentDashboardPage() {
                 className={cn(
                   'inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-md',
                   isLight
-                    ? 'bg-white/85 border-[#641B25]/20 text-[#3E1018] shadow-xs'
+                    ? 'bg-[#FCF5E9]/90 border-[#641B25]/20 text-[#3E1018] shadow-xs'
                     : 'bg-[#2C2527]/78 border-[#C7A56A]/35 text-[#F7EFE6]',
                 )}
               >
@@ -209,12 +209,7 @@ export function StudentDashboardPage() {
         {/* KPI 1: 92% Attendance + Gold Ring + Good Standing */}
         <button
           onClick={() => navigate('/student/attendance')}
-          className={cn(
-            'text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]',
-            isLight
-              ? 'bg-white/86 border border-[#9A7434]/30 shadow-[0_12px_30px_-14px_rgba(62,16,24,0.16)] hover:border-[#9A7434]/65'
-              : 'kpi-ref-card',
-          )}
+          className="kpi-ref-card text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -260,12 +255,7 @@ export function StudentDashboardPage() {
         {/* KPI 2: 3 Tasks Due */}
         <button
           onClick={() => navigate('/student/assignments')}
-          className={cn(
-            'text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]',
-            isLight
-              ? 'bg-white/86 border border-[#B77A28]/30 shadow-[0_12px_30px_-14px_rgba(62,16,24,0.16)] hover:border-[#B77A28]/65'
-              : 'kpi-ref-card',
-          )}
+          className="kpi-ref-card text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -289,12 +279,7 @@ export function StudentDashboardPage() {
         {/* KPI 3: Unread Notices (Live Wired to Notification Drawer!) */}
         <button
           onClick={openDrawer}
-          className={cn(
-            'text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]',
-            isLight
-              ? 'bg-white/86 border border-[#641B25]/22 shadow-[0_12px_30px_-14px_rgba(62,16,24,0.16)] hover:border-[#641B25]/55'
-              : 'kpi-ref-card',
-          )}
+          className="kpi-ref-card text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -323,12 +308,7 @@ export function StudentDashboardPage() {
         {/* KPI 4: Open Applications */}
         <button
           onClick={() => navigate('/student/applications')}
-          className={cn(
-            'text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]',
-            isLight
-              ? 'bg-white/86 border border-[#9A7434]/30 shadow-[0_12px_30px_-14px_rgba(62,16,24,0.16)] hover:border-[#9A7434]/65'
-              : 'kpi-ref-card',
-          )}
+          className="kpi-ref-card text-left rounded-[18px] p-5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[126px]"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -355,14 +335,7 @@ export function StudentDashboardPage() {
       {/* ================= 3-COLUMN MAIN WORKSPACE (STRICT REFERENCE MATCH) ================= */}
       <div className="relative z-10 grid lg:grid-cols-12 gap-4 items-stretch">
         {/* Column 1: Today's Schedule */}
-        <div
-          className={cn(
-            'lg:col-span-4 rounded-[20px] p-5 flex flex-col',
-            isLight
-              ? 'bg-white/88 border border-[#641B25]/14 shadow-[0_14px_34px_-16px_rgba(62,16,24,0.16)]'
-              : 'panel-ref-card',
-          )}
-        >
+        <div className="panel-ref-card lg:col-span-4 rounded-[20px] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-[15.5px] font-semibold theme-text">Today&apos;s Schedule</h2>
             <button
@@ -385,7 +358,7 @@ export function StudentDashboardPage() {
                 className={cn(
                   'w-full text-left rounded-[14px] p-3.5 border transition-all duration-150 cursor-pointer group',
                   isLight
-                    ? 'bg-[#FAF5EE] hover:bg-white border-[#641B25]/12 hover:border-[#9A7434]/50 hover:shadow-sm'
+                    ? 'bg-[#FAF5EE] hover:bg-[#FCF5E9] border-[#641B25]/12 hover:border-[#9A7434]/50 hover:shadow-sm'
                     : 'bg-[#2C2528]/65 hover:bg-[#352C30]/85 border-[#D7B882]/18 hover:border-[#D7B882]/45',
                 )}
               >
@@ -432,14 +405,7 @@ export function StudentDashboardPage() {
         </div>
 
         {/* Column 2: My Progress */}
-        <div
-          className={cn(
-            'lg:col-span-4 rounded-[20px] p-5 flex flex-col',
-            isLight
-              ? 'bg-white/88 border border-[#641B25]/14 shadow-[0_14px_34px_-16px_rgba(62,16,24,0.16)]'
-              : 'panel-ref-card',
-          )}
-        >
+        <div className="panel-ref-card lg:col-span-4 rounded-[20px] p-5 flex flex-col">
           <h2 className="text-[15.5px] font-semibold theme-text mb-4">My Progress</h2>
 
           {/* Overall Attendance Burgundy-Gold Ring */}
@@ -521,14 +487,7 @@ export function StudentDashboardPage() {
         </div>
 
         {/* Column 3: Action Centre */}
-        <div
-          className={cn(
-            'lg:col-span-4 rounded-[20px] p-5 flex flex-col',
-            isLight
-              ? 'bg-white/88 border border-[#641B25]/14 shadow-[0_14px_34px_-16px_rgba(62,16,24,0.16)]'
-              : 'panel-ref-card',
-          )}
-        >
+        <div className="panel-ref-card lg:col-span-4 rounded-[20px] p-5 flex flex-col">
           <h2 className="text-[15.5px] font-semibold theme-text mb-4">Action Centre</h2>
           <div className="space-y-3 flex-1">
             {/* Action 1: Assignment Submission */}
@@ -610,7 +569,7 @@ export function StudentDashboardPage() {
                 className={cn(
                   'px-3.5 h-8 rounded-lg text-xs font-semibold shrink-0 cursor-pointer border transition',
                   isLight
-                    ? 'bg-white border-[#641B25]/22 text-[#3E1018] hover:border-[#641B25]/50'
+                    ? 'bg-[#FCF5E9] border-[#641B25]/22 text-[#3E1018] hover:border-[#641B25]/50'
                     : 'bg-white/10 border-white/18 text-[#F7EFE6] hover:bg-white/16',
                 )}
               >
