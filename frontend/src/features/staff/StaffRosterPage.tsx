@@ -37,7 +37,6 @@ export function StaffRosterPage() {
   const [rows, setRows] = useState<RosterRow[]>([]);
   const [cohortsList, setCohortsList] = useState<BackendCohortDto[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
-  const [liveConnected, setLiveConnected] = useState(false);
 
   const [addOpen, setAddOpen] = useState(false);
   const [savingStudent, setSavingStudent] = useState(false);
@@ -71,7 +70,6 @@ export function StaffRosterPage() {
           attendancePct: 62 + ((idx * 9) % 34),
         })),
       );
-      setLiveConnected(false);
       return;
     }
 
@@ -105,10 +103,8 @@ export function StaffRosterPage() {
           };
         }),
       );
-      setLiveConnected(true);
     } catch (err) {
       const problem = parseProblemDetails(err);
-      setLiveConnected(false);
       pushToast({ title: 'Could not load student roster', description: problem.detail, variant: 'error' });
     } finally {
       setLoading(false);
@@ -155,9 +151,6 @@ export function StaffRosterPage() {
         subtitle="Browse assigned BCA & BCS cohorts, spot attendance shortages below 75%, filter by practical batch, and export CSV."
         actions={
           <>
-            <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : endpoints.isApiMode() ? 'Offline / Retrying' : 'Preview Mode'}
-            </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadRoster()}>
               Refresh
             </GlassButton>

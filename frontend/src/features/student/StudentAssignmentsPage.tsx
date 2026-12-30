@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,8 +9,10 @@ import {
   History,
   Upload,
 } from 'lucide-react';
+import { parseProblemDetails } from '@/services/apiClient';
+import { endpoints, type BackendAssignmentDto } from '@/services/endpoints';
 import { useAuthStore } from '@/store/useAuthStore';
-import { usePhase3Store, type AssignmentItem, type SubmissionAttempt } from '@/store/usePhase3Store';
+import { usePhase3Store, type AssignmentItem, type RubricCriterion, type SubmissionAttempt } from '@/store/usePhase3Store';
 import { useToastStore } from '@/store/useToastStore';
 import { EmptyState, GlassButton, GlassCard, GlassModal, StatusPill } from '@/components/glass';
 import { cn } from '@/utils/cn';
@@ -27,10 +29,97 @@ const MAX_SIZE_KB = 25 * 1024;
  */
 export function StudentAssignmentsPage() {
   const user = useAuthStore((s) => s.user);
-  const { assignments, submissions, submitAttempt } = usePhase3Store();
+  const { assignments: storeAssignments, submissions: storeSubmissions, submitAttempt } = usePhase3Store();
   const pushToast = useToastStore((s) => s.pushToast);
 
+  const [apiAssignments, setApiAssignments] = useState<AssignmentItem[]>([]);
+  const [apiSubmissions, setApiSubmissions] = useState<SubmissionAttempt[]>([]);
+
+  const assignments = endpoints.isApiMode() ? apiAssignments : storeAssignments;
+  const submissions = endpoints.isApiMode() ? apiSubmissions : storeSubmissions;
+
   const studentId = user?.id || 'usr-student-1';
+
+  const loadStudentAssignments = useCallback(async () => {
+    if (!endpoints.isApiMode()) return;
+    try {
+      const res = await endpoints.assignments.list();
+      const rawAsg = Array.isArray(res.data) ? res.data : [];
+      const mappedAsg: AssignmentItem[] = rawAsg.map((a: BackendAssignmentDto & { cohortLabel?: string }) => {
+        let parsedRubric: RubricCriterion[] = [];
+        try {
+          const raw = (a as unknown as { rubricJson?: string }).rubricJson ?? a.rubric;
+          if (typeof raw === 'string' && raw.trim()) parsedRubric = JSON.parse(raw) as RubricCriterion[];
+        } catch {
+          parsedRubric = [];
+        }
+        return {
+          id: a.id,
+          subjectCode: a.subjectCode || 'SUB',
+          subjectName: a.subjectName || 'Department Subject',
+          cohort: a.cohortLabel || 'Your Class',
+          type: a.type === 'LabJournal' ? 'Lab Journal' : a.type,
+          title: a.title,
+          instructions: a.instructions || '',
+          maxMarks: Number(a.maxMarks) || 20,
+          dueDate: a.dueAt ? String(a.dueAt).slice(0, 10) : new Date().toISOString().slice(0, 10),
+          allowLate: Boolean(a.allowLate),
+          latePenaltyPct: Number(a.latePenaltyPct) || 0,
+          allowResubmission: Boolean(a.allowResubmission),
+          rubric: parsedRubric.length > 0 ? parsedRubric : [{ id: 'r-1', label: 'Overall', maxMarks: Number(a.maxMarks) || 20 }],
+          createdAt: a.createdAt ? String(a.createdAt).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        };
+      });
+      setApiAssignments(mappedAsg);
+
+      const subLists = await Promise.all(
+        mappedAsg.map((a) =>
+          endpoints.assignments
+            .listSubmissions(a.id)
+            .then((r) => (Array.isArray(r.data) ? r.data : []))
+            .catch(() => []),
+        ),
+      );
+      const mergedSubs: SubmissionAttempt[] = subLists.flat().map((s: Record<string, unknown>) => {
+        let parsedScores: Record<string, number> | undefined;
+        try {
+          if (typeof s.rubricScoresJson === 'string' && s.rubricScoresJson) {
+            parsedScores = JSON.parse(s.rubricScoresJson) as Record<string, number>;
+          }
+        } catch {
+          parsedScores = undefined;
+        }
+        const st = String(s.status ?? 'Submitted');
+        return {
+          id: String(s.id ?? ''),
+          assignmentId: String(s.assignmentId ?? ''),
+          studentId,
+          studentName: String(s.studentName ?? user?.name ?? 'Student'),
+          rollNo: String(s.collegePrn ?? ''),
+          attemptNo: Number(s.attemptNo ?? 1),
+          isLatest: Boolean(s.isLatest ?? true),
+          fileName: s.fileKey ? String(s.fileKey) : undefined,
+          githubUrl: s.githubUrl ? String(s.githubUrl) : undefined,
+          studentNote: s.studentNote ? String(s.studentNote) : undefined,
+          submittedAt: s.submittedAt ? new Date(String(s.submittedAt)).toLocaleString('en-IN') : 'Recent',
+          isLate: Boolean(s.isLate),
+          rawMarks: s.rawMarks !== null && s.rawMarks !== undefined ? Number(s.rawMarks) : undefined,
+          finalMarks: s.finalMarks !== null && s.finalMarks !== undefined ? Number(s.finalMarks) : undefined,
+          rubricScores: parsedScores,
+          feedback: s.feedback ? String(s.feedback) : undefined,
+          status: st === 'ResubmissionRequired' ? 'Resubmission Req' : (st as SubmissionAttempt['status']),
+        };
+      });
+      setApiSubmissions(mergedSubs);
+    } catch (err) {
+      const p = parseProblemDetails(err);
+      pushToast({ title: 'Could not load tasks & assignments', description: p.detail, variant: 'error' });
+    }
+  }, [pushToast, studentId, user?.name]);
+
+  useEffect(() => {
+    void loadStudentAssignments();
+  }, [loadStudentAssignments]);
   const [activeTab, setActiveTab] = useState<TabKey>('Pending');
   const [submitTarget, setSubmitTarget] = useState<AssignmentItem | null>(null);
   const [viewHistoryTarget, setViewHistoryTarget] = useState<AssignmentItem | null>(null);
@@ -122,6 +211,36 @@ export function StudentAssignmentsPage() {
     for (const pct of [25, 55, 82, 100]) {
       setUploadProgress(pct);
       await new Promise((r) => window.setTimeout(r, 120));
+    }
+
+    if (endpoints.isApiMode()) {
+      try {
+        await endpoints.assignments.submit(submitTarget.id, {
+          fileKey: fileName || undefined,
+          githubUrl: githubUrl.trim() || undefined,
+          studentNote: note.trim() || undefined,
+        });
+        await loadStudentAssignments();
+        setUploading(false);
+        setUploadProgress(0);
+        setSubmitTarget(null);
+        setFileName('');
+        setFileSizeKb(0);
+        setGithubUrl('');
+        setNote('');
+        setActiveTab('Submitted');
+        pushToast({
+          title: 'Work Submitted!',
+          description: 'Your assignment submission is saved in the database and visible to your faculty.',
+          variant: 'success',
+        });
+      } catch (err) {
+        const p = parseProblemDetails(err);
+        setUploading(false);
+        setUploadProgress(0);
+        pushToast({ title: 'Submission Failed', description: p.detail, variant: 'error' });
+      }
+      return;
     }
 
     const created = submitAttempt({

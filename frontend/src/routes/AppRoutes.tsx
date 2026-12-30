@@ -80,9 +80,6 @@ const StaffMaterialsPage = lazy(() =>
 const StaffLabsPage = lazy(() =>
   import('@/features/staff/StaffLabsPage').then((m) => ({ default: m.StaffLabsPage })),
 );
-const StaffFypGuidancePage = lazy(() =>
-  import('@/features/staff/StaffFypGuidancePage').then((m) => ({ default: m.StaffFypGuidancePage })),
-);
 const StaffOjtVerificationPage = lazy(() =>
   import('@/features/staff/StaffOjtVerificationPage').then((m) => ({ default: m.StaffOjtVerificationPage })),
 );
@@ -305,16 +302,6 @@ export function AppRoutes() {
             <ProtectedRoute allowedRoles={['staff', 'hod']}>
               <WithShell>
                 <StaffLabsPage />
-              </WithShell>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/staff/fyp-guidance"
-          element={
-            <ProtectedRoute allowedRoles={['staff', 'hod']}>
-              <WithShell>
-                <StaffFypGuidancePage />
               </WithShell>
             </ProtectedRoute>
           }

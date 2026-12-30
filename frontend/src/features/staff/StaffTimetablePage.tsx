@@ -9,7 +9,7 @@ import {
   StatusPill,
 } from '@/components/glass';
 import { parseProblemDetails } from '@/services/apiClient';
-import { endpoints, type BackendTimetableSlotDto } from '@/services/endpoints';
+import { endpoints, type BackendFacultyDto, type BackendTimetableSlotDto } from '@/services/endpoints';
 import { useFacultyPortalStore } from '@/store/useFacultyPortalStore';
 import { useToastStore } from '@/store/useToastStore';
 
@@ -39,8 +39,16 @@ export function StaffTimetablePage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [slots, setSlots] = useState<DisplaySlot[]>(() => (endpoints.isApiMode() ? [] : PREVIEW_SLOTS));
+  const [facultyOptions, setFacultyOptions] = useState<string[]>([
+    'Khan Ansar',
+    'Amer Syed',
+    'Naseema Kausar',
+    'Khan Irfan Illahi',
+    'Tahera Afroz',
+    'Ariba Fatema',
+    'Miss Amera',
+  ]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
-  const [liveConnected, setLiveConnected] = useState(false);
 
   const [modalMode, setModalMode] = useState<'Cancelled' | 'Extra' | 'Swap' | null>(null);
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
@@ -49,7 +57,7 @@ export function StaffTimetablePage() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [slotTime, setSlotTime] = useState('15:00 – 16:00');
   const [room, setRoom] = useState('Lab 2');
-  const [colleague, setColleague] = useState('Prof. Syed');
+  const [colleague, setColleague] = useState('Khan Ansar');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -57,14 +65,16 @@ export function StaffTimetablePage() {
   const loadSchedule = useCallback(async () => {
     if (!endpoints.isApiMode()) {
       setSlots(PREVIEW_SLOTS);
-      setLiveConnected(false);
       return;
     }
 
     setLoading(true);
     try {
-      const res = await endpoints.timetable.me();
-      const apiSlots = Array.isArray(res.data) ? res.data : [];
+      const [ttRes, facRes] = await Promise.all([
+        endpoints.timetable.me(),
+        endpoints.faculty.list().catch(() => ({ data: [] as BackendFacultyDto[] })),
+      ]);
+      const apiSlots = Array.isArray(ttRes.data) ? ttRes.data : [];
       setSlots(
         apiSlots.map((s: BackendTimetableSlotDto & { subjectCode?: string; subjectName?: string; cohortLabel?: string; rescheduleNote?: string | null }) => ({
           id: s.id,
@@ -78,10 +88,15 @@ export function StaffTimetablePage() {
           cancelReason: s.rescheduleNote ?? s.cancelReason,
         })),
       );
-      setLiveConnected(true);
+      const facNames = (Array.isArray(facRes.data) ? facRes.data : [])
+        .map((f) => f.fullName?.trim())
+        .filter((n): n is string => Boolean(n));
+      if (facNames.length > 0) {
+        setFacultyOptions(facNames);
+        setColleague((prev) => (facNames.includes(prev) ? prev : facNames[0]));
+      }
     } catch (err) {
       const problem = parseProblemDetails(err);
-      setLiveConnected(false);
       pushToast({ title: 'Could not load teaching timetable', description: problem.detail, variant: 'error' });
     } finally {
       setLoading(false);
@@ -157,9 +172,6 @@ export function StaffTimetablePage() {
         subtitle="Review your weekly theory and practical slots, mark lectures cancelled with a reason, schedule extra classes, or request a swap."
         actions={
           <>
-            <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
-            </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadSchedule()}>
               Refresh
             </GlassButton>
@@ -313,7 +325,17 @@ export function StaffTimetablePage() {
           {modalMode === 'Swap' && (
             <label className="block space-y-1.5">
               <span className="font-semibold theme-text-soft">Colleague Faculty Name</span>
-              <input value={colleague} onChange={(e) => setColleague(e.target.value)} className="w-full h-10 px-3 rounded-xl glass-input" />
+              <select
+                value={colleague}
+                onChange={(e) => setColleague(e.target.value)}
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              >
+                {facultyOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
           <label className="block space-y-1.5">

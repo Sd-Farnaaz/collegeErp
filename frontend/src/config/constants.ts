@@ -122,7 +122,6 @@ export const NAV_BY_ROLE: Record<UserRole, NavItemConfig[]> = {
     { id: 'SF-08', label: 'Rubric Grading', path: '/staff/assignments', phase: 'P3', built: true, iconKey: 'fileCheck' },
     { id: 'SF-09', label: 'LLE Studio', path: '/staff/lle-studio', phase: 'P4', built: true, iconKey: 'timer' },
     { id: 'SF-11', label: 'Labs & No-Dues', path: '/staff/labs', phase: 'P4', built: true, iconKey: 'wrench' },
-    { id: 'SF-12', label: 'FYP Guidance', path: '/staff/fyp-guidance', phase: 'P5', built: true, iconKey: 'rocket' },
     { id: 'SF-13', label: 'OJT Verification', path: '/staff/ojt-verification', phase: 'P5', built: true, iconKey: 'briefcase' },
     { id: 'SF-MEET', label: 'Google Meet', path: '/staff/meetings', phase: 'P4', built: true, iconKey: 'video' },
     { id: 'SF-15', label: 'Leave & Proxy', path: '/staff/leave', phase: 'P4', built: true, iconKey: 'leave' },

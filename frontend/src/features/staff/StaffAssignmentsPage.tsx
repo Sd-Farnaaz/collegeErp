@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,8 +9,16 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import { parseProblemDetails } from '@/services/apiClient';
+import {
+  endpoints,
+  type BackendAssignmentDto,
+  type BackendCohortDto,
+  type BackendSubjectDto,
+} from '@/services/endpoints';
 import {
   usePhase3Store,
+  type AssignmentItem,
   type AssignmentKind,
   type RubricCriterion,
   type SubmissionAttempt,
@@ -26,8 +34,17 @@ import { cn } from '@/utils/cn';
  * live late-penalty math, automatic duplicate GitHub URL detection & resubmission requests!
  */
 export function StaffAssignmentsPage() {
-  const { assignments, submissions, createAssignment, evaluateSubmission } = usePhase3Store();
+  const { assignments: storeAssignments, submissions: storeSubmissions, createAssignment, evaluateSubmission } = usePhase3Store();
   const pushToast = useToastStore((s) => s.pushToast);
+
+  const [apiAssignments, setApiAssignments] = useState<AssignmentItem[]>([]);
+  const [apiSubmissions, setApiSubmissions] = useState<SubmissionAttempt[]>([]);
+  const [apiSubjects, setApiSubjects] = useState<BackendSubjectDto[]>([]);
+  const [apiCohorts, setApiCohorts] = useState<BackendCohortDto[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  const assignments = endpoints.isApiMode() ? apiAssignments : storeAssignments;
+  const submissions = endpoints.isApiMode() ? apiSubmissions : storeSubmissions;
 
   const [selectedAsgId, setSelectedAsgId] = useState(assignments[0]?.id || '');
   const [selectedSubId, setSelectedSubId] = useState<string>('');
@@ -39,7 +56,9 @@ export function StaffAssignmentsPage() {
   // Create Assignment Modal state
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState('');
+  const [subjectId, setSubjectId] = useState('');
   const [subjectCode, setSubjectCode] = useState('BCA-301');
+  const [cohortId, setCohortId] = useState('');
   const [targetCohort, setTargetCohort] = useState('BCA 3rd Year');
   const [attachmentName, setAttachmentName] = useState('');
   const [kind, setKind] = useState<AssignmentKind>('Practical');
@@ -52,7 +71,114 @@ export function StaffAssignmentsPage() {
     { id: 'nc-2', label: 'Code Style & Docs', maxMarks: 10 },
   ]);
 
+  const mapBackendAssignment = useCallback((a: BackendAssignmentDto & { cohortLabel?: string }): AssignmentItem => {
+    let parsedRubric: RubricCriterion[] = [];
+    try {
+      const raw = (a as unknown as { rubricJson?: string }).rubricJson ?? a.rubric;
+      if (typeof raw === 'string' && raw.trim()) parsedRubric = JSON.parse(raw) as RubricCriterion[];
+    } catch {
+      parsedRubric = [];
+    }
+    return {
+      id: a.id,
+      subjectCode: a.subjectCode || 'SUB',
+      subjectName: a.subjectName || 'Department Subject',
+      cohort: a.cohortLabel || 'Target Cohort',
+      type: a.type === 'LabJournal' ? 'Lab Journal' : a.type,
+      title: a.title,
+      instructions: a.instructions || '',
+      maxMarks: Number(a.maxMarks) || 20,
+      dueDate: a.dueAt ? String(a.dueAt).slice(0, 10) : new Date().toISOString().slice(0, 10),
+      allowLate: Boolean(a.allowLate),
+      latePenaltyPct: Number(a.latePenaltyPct) || 0,
+      allowResubmission: Boolean(a.allowResubmission),
+      rubric: parsedRubric.length > 0 ? parsedRubric : [{ id: 'r-1', label: 'Overall Score', maxMarks: Number(a.maxMarks) || 20 }],
+      createdAt: a.createdAt ? String(a.createdAt).slice(0, 10) : new Date().toISOString().slice(0, 10),
+    };
+  }, []);
+
+  const loadAssignments = useCallback(async () => {
+    if (!endpoints.isApiMode()) return;
+    try {
+      const [asgRes, subRes, cohRes] = await Promise.all([
+        endpoints.assignments.list(),
+        endpoints.structure.getSubjects().catch(() => ({ data: [] as BackendSubjectDto[] })),
+        endpoints.structure.getCohorts().catch(() => ({ data: [] as BackendCohortDto[] })),
+      ]);
+      const list = (Array.isArray(asgRes.data) ? asgRes.data : []).map(mapBackendAssignment);
+      setApiAssignments(list);
+      setSelectedAsgId((prev) => (prev && list.some((a) => a.id === prev) ? prev : list[0]?.id || ''));
+
+      const subs = Array.isArray(subRes.data) ? subRes.data : [];
+      setApiSubjects(subs);
+      if (subs.length > 0) {
+        setSubjectId((p) => p || subs[0].id);
+      }
+
+      const cohs = Array.isArray(cohRes.data) ? cohRes.data : [];
+      setApiCohorts(cohs);
+      if (cohs.length > 0) {
+        setCohortId((p) => p || cohs[0].id);
+      }
+    } catch (err) {
+      const p = parseProblemDetails(err);
+      pushToast({ title: 'Could not load assignments', description: p.detail, variant: 'error' });
+    }
+  }, [mapBackendAssignment, pushToast]);
+
+  useEffect(() => {
+    void loadAssignments();
+  }, [loadAssignments]);
+
   const activeAsg = assignments.find((a) => a.id === selectedAsgId) || assignments[0];
+
+  const loadSubmissions = useCallback(async (assignmentId: string) => {
+    if (!endpoints.isApiMode() || !assignmentId) return;
+    try {
+      const res = await endpoints.assignments.listSubmissions(assignmentId);
+      const raw = Array.isArray(res.data) ? res.data : [];
+      setApiSubmissions(
+        raw.map((s: Record<string, unknown>) => {
+          let parsedScores: Record<string, number> | undefined;
+          try {
+            if (typeof s.rubricScoresJson === 'string' && s.rubricScoresJson) {
+              parsedScores = JSON.parse(s.rubricScoresJson) as Record<string, number>;
+            }
+          } catch {
+            parsedScores = undefined;
+          }
+          const st = String(s.status ?? 'Submitted');
+          return {
+            id: String(s.id ?? ''),
+            assignmentId: String(s.assignmentId ?? assignmentId),
+            studentId: String(s.studentId ?? ''),
+            studentName: String(s.studentName ?? 'Student'),
+            rollNo: String(s.collegePrn ?? ''),
+            attemptNo: Number(s.attemptNo ?? 1),
+            isLatest: Boolean(s.isLatest ?? true),
+            fileName: s.fileKey ? String(s.fileKey) : undefined,
+            githubUrl: s.githubUrl ? String(s.githubUrl) : undefined,
+            studentNote: s.studentNote ? String(s.studentNote) : undefined,
+            submittedAt: s.submittedAt ? new Date(String(s.submittedAt)).toLocaleString('en-IN') : 'Recent',
+            isLate: Boolean(s.isLate),
+            rawMarks: s.rawMarks !== null && s.rawMarks !== undefined ? Number(s.rawMarks) : undefined,
+            finalMarks: s.finalMarks !== null && s.finalMarks !== undefined ? Number(s.finalMarks) : undefined,
+            rubricScores: parsedScores,
+            feedback: s.feedback ? String(s.feedback) : undefined,
+            status: st === 'ResubmissionRequired' ? 'Resubmission Req' : (st as SubmissionAttempt['status']),
+          };
+        }),
+      );
+    } catch {
+      setApiSubmissions([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeAsg?.id) {
+      void loadSubmissions(activeAsg.id);
+    }
+  }, [activeAsg?.id, loadSubmissions]);
 
   const asgSubmissions = useMemo(
     () => submissions.filter((s) => s.assignmentId === activeAsg?.id && s.isLatest),
@@ -95,7 +221,7 @@ export function StaffAssignmentsPage() {
   const activePenalty = activeSub?.isLate && activeAsg?.allowLate ? activeAsg.latePenaltyPct : 0;
   const projectedFinal = Math.round(currentRaw * (1 - activePenalty / 100) * 10) / 10;
 
-  const handleEvaluate = (requestResubmission: boolean) => {
+  const handleEvaluate = async (requestResubmission: boolean) => {
     if (!activeSub) return;
     if (requestResubmission && feedback.trim().length < 6) {
       pushToast({
@@ -105,12 +231,32 @@ export function StaffAssignmentsPage() {
       });
       return;
     }
-    evaluateSubmission({
-      submissionId: activeSub.id,
-      rubricScores: scores,
-      feedback: feedback.trim(),
-      requestResubmission,
-    });
+    if (endpoints.isApiMode()) {
+      setSaving(true);
+      try {
+        await endpoints.assignments.evaluate(activeSub.id, {
+          rawMarks: currentRaw,
+          rubricScores: scores,
+          feedback: feedback.trim(),
+          requestResubmission,
+        });
+        if (activeAsg?.id) await loadSubmissions(activeAsg.id);
+      } catch (err) {
+        const p = parseProblemDetails(err);
+        pushToast({ title: 'Evaluation Failed', description: p.detail, variant: 'error' });
+        setSaving(false);
+        return;
+      } finally {
+        setSaving(false);
+      }
+    } else {
+      evaluateSubmission({
+        submissionId: activeSub.id,
+        rubricScores: scores,
+        feedback: feedback.trim(),
+        requestResubmission,
+      });
+    }
     pushToast({
       title: requestResubmission ? 'Resubmission Requested' : 'Evaluation Published!',
       description: requestResubmission
@@ -120,7 +266,7 @@ export function StaffAssignmentsPage() {
     });
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (title.trim().length < 4) {
       pushToast({ title: 'Title too short', variant: 'warning' });
@@ -132,6 +278,46 @@ export function StaffAssignmentsPage() {
         description: `Sum of rubric criteria (${rubricSum}) must equal Max Marks (${maxMarks}).`,
         variant: 'error',
       });
+      return;
+    }
+    if (endpoints.isApiMode()) {
+      if (!subjectId || !cohortId) {
+        pushToast({ title: 'Select Subject and Target Class', variant: 'warning' });
+        return;
+      }
+      setSaving(true);
+      try {
+        const res = await endpoints.assignments.create({
+          subjectId,
+          cohortId,
+          batch: null,
+          type: kind === 'Lab Journal' ? 'LabJournal' : kind,
+          title: title.trim(),
+          instructions:
+            (instructions.trim() || 'Submit PDF/Photo/ZIP report or GitHub URL before due date.') +
+            (attachmentName ? ` [Attachment: ${attachmentName}]` : ''),
+          attachmentUrl: null,
+          maxMarks,
+          dueAt: new Date(`${dueDate}T23:59:00`).toISOString(),
+          rubric: rubric.map((r) => ({ id: r.id, label: r.label.trim(), maxMarks: Number(r.maxMarks) || 0 })),
+          allowLate: latePenaltyPct > 0,
+          latePenaltyPct,
+          allowResubmission: true,
+          maxAttempts: 3,
+          status: 'Published',
+        });
+        await loadAssignments();
+        if (res.data?.id) setSelectedAsgId(res.data.id);
+        setCreateOpen(false);
+        setTitle('');
+        setInstructions('');
+        pushToast({ title: 'Assignment Published', description: `${title.trim()} is now live for students in Tasks & Journals.`, variant: 'success' });
+      } catch (err) {
+        const p = parseProblemDetails(err);
+        pushToast({ title: 'Could not publish assignment', description: p.detail, variant: 'error' });
+      } finally {
+        setSaving(false);
+      }
       return;
     }
     const created = createAssignment({
@@ -449,7 +635,7 @@ export function StaffAssignmentsPage() {
         footer={
           <>
             <GlassButton variant="ghost" size="sm" onClick={() => setCreateOpen(false)}>Cancel</GlassButton>
-            <GlassButton variant="primary" size="sm" disabled={!rubricValid} onClick={handleCreate}>
+            <GlassButton variant="primary" size="sm" disabled={!rubricValid || saving} loading={saving} onClick={handleCreate}>
               Publish Assignment
             </GlassButton>
           </>
@@ -463,11 +649,21 @@ export function StaffAssignmentsPage() {
             </div>
             <div>
               <label className="block theme-text-soft font-medium mb-1">Subject</label>
-              <select value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)} className="w-full h-9 px-3 rounded-xl glass-input">
-                <option value="BCA-301">BCA-301 Data Structures</option>
-                <option value="BCA-302">BCA-302 Java Programming</option>
-                <option value="BCA-502">BCA-502 Full Stack Web</option>
-              </select>
+              {endpoints.isApiMode() && apiSubjects.length > 0 ? (
+                <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} className="w-full h-9 px-3 rounded-xl glass-input">
+                  {apiSubjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.code} {s.shortName || s.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)} className="w-full h-9 px-3 rounded-xl glass-input">
+                  <option value="BCA-301">BCA-301 Data Structures</option>
+                  <option value="BCA-302">BCA-302 Java Programming</option>
+                  <option value="BCA-502">BCA-502 Full Stack Web</option>
+                </select>
+              )}
             </div>
           </div>
 
@@ -497,14 +693,24 @@ export function StaffAssignmentsPage() {
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className="block theme-text-soft font-medium mb-1">Target Class / Year *</label>
-              <select value={targetCohort} onChange={(e) => setTargetCohort(e.target.value)} className="w-full h-9 px-3 rounded-xl glass-input">
-                <option value="BCA 1st Year">BCA 1st Year</option>
-                <option value="BCA 2nd Year">BCA 2nd Year</option>
-                <option value="BCA 3rd Year">BCA 3rd Year</option>
-                <option value="BCS 1st Year">BCS 1st Year</option>
-                <option value="BCS 2nd Year">BCS 2nd Year</option>
-                <option value="BCS 3rd Year">BCS 3rd Year</option>
-              </select>
+              {endpoints.isApiMode() && apiCohorts.length > 0 ? (
+                <select value={cohortId} onChange={(e) => setCohortId(e.target.value)} className="w-full h-9 px-3 rounded-xl glass-input">
+                  {apiCohorts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.programmeCode} {c.year} · Sem {c.semester}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select value={targetCohort} onChange={(e) => setTargetCohort(e.target.value)} className="w-full h-9 px-3 rounded-xl glass-input">
+                  <option value="BCA 1st Year">BCA 1st Year</option>
+                  <option value="BCA 2nd Year">BCA 2nd Year</option>
+                  <option value="BCA 3rd Year">BCA 3rd Year</option>
+                  <option value="BCS 1st Year">BCS 1st Year</option>
+                  <option value="BCS 2nd Year">BCS 2nd Year</option>
+                  <option value="BCS 3rd Year">BCS 3rd Year</option>
+                </select>
+              )}
             </div>
             <div>
               <label className="block theme-text-soft font-medium mb-1">Attach PDF / Photo (optional)</label>

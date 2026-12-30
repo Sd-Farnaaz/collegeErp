@@ -298,9 +298,11 @@ export function StaffAttendancePage() {
             </div>
             <h1 className="text-2xl font-bold theme-text">Mark Lecture Attendance</h1>
           </div>
-          <StatusPill tone={online ? 'green' : 'amber'}>
-            <Database className="w-3 h-3" /> {online ? 'Online' : 'Offline — Saving to IndexedDB'}
-          </StatusPill>
+          {!online && (
+            <StatusPill tone="amber">
+              <Database className="w-3 h-3" /> Offline — Saving to IndexedDB
+            </StatusPill>
+          )}
         </div>
       </div>
 

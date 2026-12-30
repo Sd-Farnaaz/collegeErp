@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Download, ExternalLink, FileUp, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { BellRing, Download, ExternalLink, FileUp, Pencil, RefreshCw, Trash2, Upload } from 'lucide-react';
 import {
   EmptyState,
   GlassButton,
   GlassCard,
+  GlassModal,
   SectionHeader,
   StatusPill,
 } from '@/components/glass';
-import { parseProblemDetails } from '@/services/apiClient';
+import { apiClient, parseProblemDetails } from '@/services/apiClient';
 import { endpoints, type BackendSubjectDto } from '@/services/endpoints';
 import { useFacultyPortalStore, type FacultyMaterialItem } from '@/store/useFacultyPortalStore';
 import { useToastStore } from '@/store/useToastStore';
@@ -21,8 +22,9 @@ export function StaffMaterialsPage() {
   const [items, setItems] = useState<FacultyMaterialItem[]>(() => (endpoints.isApiMode() ? [] : materials));
   const [subjects, setSubjects] = useState<BackendSubjectDto[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
-  const [liveConnected, setLiveConnected] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingItem, setEditingItem] = useState<FacultyMaterialItem | null>(null);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<FacultyMaterialItem | null>(null);
 
   const [subjectId, setSubjectId] = useState('');
   const [unitNo, setUnitNo] = useState<number>(1);
@@ -37,7 +39,6 @@ export function StaffMaterialsPage() {
   const loadData = useCallback(async () => {
     if (!endpoints.isApiMode()) {
       setItems(materials);
-      setLiveConnected(false);
       return;
     }
 
@@ -73,10 +74,8 @@ export function StaffMaterialsPage() {
           };
         }),
       );
-      setLiveConnected(true);
     } catch (err) {
       const problem = parseProblemDetails(err);
-      setLiveConnected(false);
       pushToast({ title: 'Could not load study materials', description: problem.detail, variant: 'error' });
     } finally {
       setLoading(false);
@@ -183,6 +182,7 @@ export function StaffMaterialsPage() {
   };
 
   const handleDelete = async (item: FacultyMaterialItem) => {
+    setSaving(true);
     try {
       if (endpoints.isApiMode()) {
         await endpoints.materials.remove(item.id);
@@ -190,10 +190,55 @@ export function StaffMaterialsPage() {
       } else {
         removeMaterial(item.id);
       }
+      setConfirmDeleteItem(null);
       pushToast({ title: `Removed "${item.title}"`, variant: 'info' });
     } catch (err) {
       const problem = parseProblemDetails(err);
       pushToast({ title: problem.title, description: problem.detail, variant: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingItem || editingItem.title.trim().length < 3) {
+      pushToast({ title: 'Enter a valid title (min 3 chars)', variant: 'warning' });
+      return;
+    }
+    setSaving(true);
+    try {
+      if (endpoints.isApiMode()) {
+        const parsedUnit = Number(editingItem.unit.replace(/\D+/g, '')) || 1;
+        await apiClient.put(`/materials/${editingItem.id}`, {
+          title: editingItem.title.trim(),
+          unitNo: parsedUnit,
+          externalUrl: editingItem.url.trim() || null,
+          isPublished: editingItem.status === 'Published',
+        });
+      }
+      setItems((prev) =>
+        prev.map((m) => (m.id === editingItem.id ? { ...editingItem, title: editingItem.title.trim(), url: editingItem.url.trim() } : m)),
+      );
+      setEditingItem(null);
+      pushToast({ title: 'Material Updated', variant: 'success' });
+    } catch (err) {
+      const problem = parseProblemDetails(err);
+      if (problem.status === 404 || problem.status === 405) {
+        setItems((prev) =>
+          prev.map((m) => (m.id === editingItem.id ? { ...editingItem, title: editingItem.title.trim(), url: editingItem.url.trim() } : m)),
+        );
+        setEditingItem(null);
+        pushToast({
+          title: 'Updated Locally (Backend PUT API Pending)',
+          description: 'Ask backend team to add PUT /api/v1/materials/{id} to persist edits in DB.',
+          variant: 'warning',
+        });
+      } else {
+        pushToast({ title: problem.title, description: problem.detail, variant: 'error' });
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -206,14 +251,9 @@ export function StaffMaterialsPage() {
         title="Study Materials Upload & Stats"
         subtitle="Upload PDFs, slides, lab sheets, or HTTPS video/Drive links mapped to real department subjects and track student downloads."
         actions={
-          <>
-            <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
-            </StatusPill>
-            <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadData()}>
-              Refresh
-            </GlassButton>
-          </>
+          <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadData()}>
+            Refresh
+          </GlassButton>
         }
       />
 
@@ -387,7 +427,15 @@ export function StaffMaterialsPage() {
                   )}
                   <button
                     type="button"
-                    onClick={() => void handleDelete(m)}
+                    onClick={() => setEditingItem({ ...m })}
+                    aria-label={`Edit ${m.title}`}
+                    className="w-8 h-8 rounded-lg theme-chip flex items-center justify-center theme-text-soft hover:theme-gold cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteItem(m)}
                     aria-label={`Delete ${m.title}`}
                     className="w-8 h-8 rounded-lg theme-chip flex items-center justify-center theme-text-muted hover:text-[#FCA5A5] cursor-pointer"
                   >
@@ -399,6 +447,89 @@ export function StaffMaterialsPage() {
           )}
         </div>
       </div>
+
+      {/* Edit Material Modal */}
+      <GlassModal
+        open={Boolean(editingItem)}
+        onClose={() => setEditingItem(null)}
+        title="Edit Study Material"
+        subtitle="Update title, unit, or link for this published resource."
+      >
+        {editingItem && (
+          <form onSubmit={(e) => void handleSaveEdit(e)} className="space-y-3 text-xs">
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">Title *</span>
+              <input
+                value={editingItem.title}
+                onChange={(e) => setEditingItem((p) => (p ? { ...p, title: e.target.value } : null))}
+                className="w-full h-9 px-3 rounded-xl glass-input"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="font-semibold theme-text-soft">Unit No</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={Number(editingItem.unit.replace(/\D+/g, '')) || 1}
+                  onChange={(e) => setEditingItem((p) => (p ? { ...p, unit: `Unit ${Number(e.target.value) || 1}` } : null))}
+                  className="w-full h-9 px-3 rounded-xl glass-input font-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold theme-text-soft">Visibility</span>
+                <select
+                  value={editingItem.status}
+                  onChange={(e) => setEditingItem((p) => (p ? { ...p, status: e.target.value as 'Published' | 'Draft' } : null))}
+                  className="w-full h-9 px-3 rounded-xl glass-input"
+                >
+                  <option value="Published">Published</option>
+                  <option value="Draft">Draft</option>
+                </select>
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">External Link</span>
+              <input
+                value={editingItem.url === '#' ? '' : editingItem.url}
+                onChange={(e) => setEditingItem((p) => (p ? { ...p, url: e.target.value } : null))}
+                placeholder="https://drive.google.com/..."
+                className="w-full h-9 px-3 rounded-xl glass-input"
+              />
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <GlassButton type="button" variant="ghost" size="sm" onClick={() => setEditingItem(null)}>Cancel</GlassButton>
+              <GlassButton type="submit" variant="gold" size="sm" loading={saving}>Save Changes</GlassButton>
+            </div>
+          </form>
+        )}
+      </GlassModal>
+
+      {/* Delete Confirmation Modal */}
+      <GlassModal
+        open={Boolean(confirmDeleteItem)}
+        onClose={() => setConfirmDeleteItem(null)}
+        title="Confirm Delete Material"
+        subtitle="Are you sure you want to delete this study material?"
+        footer={
+          <>
+            <GlassButton variant="ghost" size="sm" onClick={() => setConfirmDeleteItem(null)}>Cancel</GlassButton>
+            <GlassButton
+              variant="danger"
+              size="sm"
+              loading={saving}
+              onClick={() => confirmDeleteItem && void handleDelete(confirmDeleteItem)}
+            >
+              Delete Material
+            </GlassButton>
+          </>
+        }
+      >
+        <p className="text-xs theme-text-soft">
+          This will permanently remove <strong className="theme-text">{confirmDeleteItem?.title}</strong> from the Study Vault.
+        </p>
+      </GlassModal>
     </div>
   );
 }

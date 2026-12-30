@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Download, ExternalLink, FileText, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { parseProblemDetails } from '@/services/apiClient';
-import { endpoints, type BackendSyllabusUnitDto } from '@/services/endpoints';
+import { BookOpen, CheckCircle2, Download, ExternalLink, FileText, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { apiClient, parseProblemDetails } from '@/services/apiClient';
+import { endpoints, type BackendSubjectDto, type BackendSyllabusUnitDto } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
 import { useToastStore } from '@/store/useToastStore';
@@ -16,7 +16,9 @@ const PEDAGOGY_OPTIONS = ['Board', 'PPT', 'Lab', 'Live Demo', 'Case Study'];
  * Staff can add units, edit completed/planned hours directly, sync from attendance & publish materials cleanly.
  */
 export function FacultyTeachingPlanPage() {
-  const dbSubjects = useErpStore((s) => s.db.subjects);
+  const storeSubjects = useErpStore((s) => s.db.subjects);
+  const [apiSubjects, setApiSubjects] = useState<BackendSubjectDto[]>([]);
+  const dbSubjects = apiSubjects.length > 0 ? apiSubjects : storeSubjects;
   const attendanceSessions = usePhase2Store((s) => s.sessions);
   const pushToast = useToastStore((s) => s.pushToast);
 
@@ -34,13 +36,17 @@ export function FacultyTeachingPlanPage() {
   const [uPedagogy, setUPedagogy] = useState('Board');
 
   // Materials Vault quick publish
-  const [materials, setMaterials] = useState<Array<{ id: string; title: string; category: string; unitNo?: number; externalUrl?: string; fileKey?: string }>>([]);
+  const [materials, setMaterials] = useState<Array<{ id: string; subjectId?: string; title: string; category: string; unitNo?: number; externalUrl?: string; fileKey?: string }>>([]);
   const [matTitle, setMatTitle] = useState('');
   const [matCategory, setMatCategory] = useState<'Notes' | 'Syllabus' | 'Manual' | 'PYQ' | 'PPT' | 'Link'>('Notes');
   const [matUrl, setMatUrl] = useState('');
   const [matFile, setMatFile] = useState<File | null>(null);
   const [matSubjectId, setMatSubjectId] = useState('');
   const [matError, setMatError] = useState('');
+
+  // Edit & Delete confirmation for Materials
+  const [editingMat, setEditingMat] = useState<{ id: string; title: string; category: 'Notes' | 'Syllabus' | 'Manual' | 'PYQ' | 'PPT' | 'Link'; externalUrl: string } | null>(null);
+  const [confirmDeleteMat, setConfirmDeleteMat] = useState<{ id: string; title: string } | null>(null);
 
   const loadAll = useCallback(async () => {
     if (!endpoints.isApiMode()) {
@@ -49,12 +55,16 @@ export function FacultyTeachingPlanPage() {
     }
     setLoading(true);
     try {
-      const [sylRes, matRes] = await Promise.all([
+      const [sylRes, matRes, subRes] = await Promise.all([
         endpoints.syllabus.list(),
         endpoints.materials.list(),
+        endpoints.structure.getSubjects().catch(() => ({ data: [] as BackendSubjectDto[] })),
       ]);
       setUnits(Array.isArray(sylRes.data) ? sylRes.data : []);
       setMaterials(Array.isArray(matRes.data) ? matRes.data : []);
+      if (Array.isArray(subRes.data) && subRes.data.length > 0) {
+        setApiSubjects(subRes.data);
+      }
     } catch (err) {
       const p = parseProblemDetails(err);
       pushToast({ title: 'Load Failed', description: p.detail, variant: 'error' });
@@ -194,13 +204,58 @@ export function FacultyTeachingPlanPage() {
   };
 
   const handleDeleteMaterial = async (id: string) => {
+    setSaving(true);
     try {
       await endpoints.materials.remove(id);
+      setConfirmDeleteMat(null);
       await loadAll();
       pushToast({ title: 'Material Removed', variant: 'info' });
     } catch (err) {
       const p = parseProblemDetails(err);
       pushToast({ title: 'Could not delete material', description: p.detail, variant: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEditMaterial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMat || editingMat.title.trim().length < 3) {
+      pushToast({ title: 'Enter a valid title (min 3 chars)', variant: 'warning' });
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.put(`/materials/${editingMat.id}`, {
+        title: editingMat.title.trim(),
+        category: editingMat.category,
+        externalUrl: editingMat.externalUrl.trim() || null,
+        isPublished: true,
+      });
+      setEditingMat(null);
+      await loadAll();
+      pushToast({ title: 'Material Updated', variant: 'success' });
+    } catch (err) {
+      const p = parseProblemDetails(err);
+      if (p.status === 404 || p.status === 405) {
+        setMaterials((prev) =>
+          prev.map((m) =>
+            m.id === editingMat.id
+              ? { ...m, title: editingMat.title.trim(), category: editingMat.category, externalUrl: editingMat.externalUrl.trim() || undefined }
+              : m,
+          ),
+        );
+        setEditingMat(null);
+        pushToast({
+          title: 'Updated Locally (Backend PUT API Pending)',
+          description: 'Ask backend team to add PUT /api/v1/materials/{id} to save edits permanently.',
+          variant: 'warning',
+        });
+      } else {
+        pushToast({ title: 'Could not update material', description: p.detail, variant: 'error' });
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -440,7 +495,27 @@ export function FacultyTeachingPlanPage() {
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   )}
-                  <button type="button" onClick={() => void handleDeleteMaterial(m.id)} className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingMat({
+                        id: m.id,
+                        title: m.title,
+                        category: (['Notes', 'Syllabus', 'Manual', 'PYQ', 'PPT', 'Link'].includes(m.category) ? m.category : 'Notes') as 'Notes' | 'Syllabus' | 'Manual' | 'PYQ' | 'PPT' | 'Link',
+                        externalUrl: m.externalUrl || '',
+                      })
+                    }
+                    aria-label={`Edit ${m.title}`}
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-gold-soft cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteMat({ id: m.id, title: m.title })}
+                    aria-label={`Delete ${m.title}`}
+                    className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"
+                  >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -490,6 +565,76 @@ export function FacultyTeachingPlanPage() {
             <GlassButton type="submit" variant="gold" size="sm" loading={saving}>Save Unit</GlassButton>
           </div>
         </form>
+      </GlassModal>
+      {/* Edit Material Modal */}
+      <GlassModal
+        open={Boolean(editingMat)}
+        onClose={() => setEditingMat(null)}
+        title="Edit Published Material"
+        subtitle="Update title, category, or resource link."
+      >
+        {editingMat && (
+          <form onSubmit={(e) => void handleSaveEditMaterial(e)} className="space-y-3 text-xs">
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">Title *</span>
+              <input
+                value={editingMat.title}
+                onChange={(e) => setEditingMat((p) => (p ? { ...p, title: e.target.value } : null))}
+                className="w-full h-9 px-3 rounded-xl glass-input"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">Category</span>
+              <select
+                value={editingMat.category}
+                onChange={(e) => setEditingMat((p) => (p ? { ...p, category: e.target.value as typeof p.category } : null))}
+                className="w-full h-9 px-3 rounded-xl glass-input"
+              >
+                {(['Notes', 'Syllabus', 'Manual', 'PYQ', 'PPT', 'Link'] as const).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold theme-text-soft">External URL</span>
+              <input
+                value={editingMat.externalUrl}
+                onChange={(e) => setEditingMat((p) => (p ? { ...p, externalUrl: e.target.value } : null))}
+                placeholder="https://drive.google.com/..."
+                className="w-full h-9 px-3 rounded-xl glass-input"
+              />
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <GlassButton type="button" variant="ghost" size="sm" onClick={() => setEditingMat(null)}>Cancel</GlassButton>
+              <GlassButton type="submit" variant="gold" size="sm" loading={saving}>Save Changes</GlassButton>
+            </div>
+          </form>
+        )}
+      </GlassModal>
+
+      {/* Delete Material Confirmation Modal */}
+      <GlassModal
+        open={Boolean(confirmDeleteMat)}
+        onClose={() => setConfirmDeleteMat(null)}
+        title="Confirm Delete Material"
+        subtitle="This will remove the study material from both Faculty and Student vaults."
+        footer={
+          <>
+            <GlassButton variant="ghost" size="sm" onClick={() => setConfirmDeleteMat(null)}>Cancel</GlassButton>
+            <GlassButton
+              variant="danger"
+              size="sm"
+              loading={saving}
+              onClick={() => confirmDeleteMat && void handleDeleteMaterial(confirmDeleteMat.id)}
+            >
+              Delete Material
+            </GlassButton>
+          </>
+        }
+      >
+        <p className="text-xs theme-text-soft">
+          Are you sure you want to delete <strong className="theme-text">{confirmDeleteMat?.title}</strong>?
+        </p>
       </GlassModal>
     </div>
   );
