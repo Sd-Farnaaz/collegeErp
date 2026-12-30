@@ -343,6 +343,17 @@ html.light .status-pill-amber { background: rgba(183, 122, 40, 0.15); color: #8A
 html.light .status-pill-red { background: rgba(163, 58, 58, 0.13); color: #8B2222; border-color: rgba(163, 58, 58, 0.38); }
 html.light .status-pill-gold { background: rgba(199, 165, 106, 0.22); color: #6E4F1B; border-color: rgba(154, 116, 52, 0.45); }
 
+/* Keep pale dark-mode semantic text readable in Light Mode (LLE Studio, Attendance, Approvals, etc.) */
+html.light .text-\[\#86EFAC\],
+html.light .text-\[\#9EE8C6\],
+html.light .text-\[\#DCFCE7\],
+html.light .text-emerald-300,
+html.light .text-emerald-400 { color: #166534 !important; }
+html.light .text-\[\#FCA5A5\],
+html.light .text-\[\#FFD9D9\] { color: #991B1B !important; }
+html.light .text-\[\#FCD48B\],
+html.light .text-\[\#FEF3D9\] { color: #8A530B !important; }
+
 /* Keep hero button & active tabs white text on burgundy buttons in BOTH modes */
 .btn-burgundy {
   background: linear-gradient(135deg, #6E1E29 0%, #55151E 100%);
