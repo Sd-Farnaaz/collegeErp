@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit3,
+  Trash2,
   TrendingUp,
 } from 'lucide-react';
 import { endpoints } from '@/services/endpoints';
@@ -13,6 +14,7 @@ import { parseProblemDetails } from '@/services/apiClient';
 import { useErpStore } from '@/store/useErpStore';
 import { DECEMBER_2026_HEATMAP, usePhase2Store } from '@/store/usePhase2Store';
 import { useToastStore } from '@/store/useToastStore';
+import type { StudentApplicationDto } from '@/types/erp';
 import {
   calculateClassesCanMiss,
   calculateClassesNeeded,
@@ -37,11 +39,32 @@ export function StudentAttendancePage() {
 
   const [targetPct, setTargetPct] = useState<75 | 80>(75);
   const [reqModalOpen, setReqModalOpen] = useState(false);
+  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+  const [submittedReqs, setSubmittedReqs] = useState<StudentApplicationDto[]>([]);
+  const [editingReqId, setEditingReqId] = useState<string | null>(null);
   const [reqType, setReqType] = useState<'Duty Leave' | 'Attendance Correction'>('Duty Leave');
   const [reqSubject, setReqSubject] = useState('');
   const [reqFromDate, setReqFromDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reqReason, setReqReason] = useState('');
   const [submittingReq, setSubmittingReq] = useState(false);
+
+  const loadSubmittedReqs = useCallback(async () => {
+    if (!endpoints.isApiMode()) return;
+    try {
+      const res = await endpoints.applications.myList();
+      if (Array.isArray(res.data)) {
+        setSubmittedReqs(
+          (res.data as StudentApplicationDto[]).filter((a) => a.type === 'DutyLeave' || a.type === 'Leave'),
+        );
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSubmittedReqs();
+  }, [loadSubmittedReqs]);
 
   // Formula A: ALWAYS exact totals (NEVER unweighted average of subject percentages!)
   const overall = useMemo(() => {
@@ -112,7 +135,9 @@ export function StudentAttendancePage() {
         });
         const created = res.data as { refId?: string };
         setReqModalOpen(false);
+        setEditingReqId(null);
         setReqReason('');
+        await loadSubmittedReqs();
         pushToast({
           title: `${reqType} Submitted`,
           description: `Ref ${created?.refId || 'created'} sent to HOD Approval Queue.`,
@@ -245,7 +270,14 @@ export function StudentAttendancePage() {
         <GlassCard className="lg:col-span-4 flex flex-col gap-3.5">
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-semibold theme-text">Attendance Health</h2>
-            <StatusPill tone="neutral">All Subjects</StatusPill>
+            <button
+              type="button"
+              onClick={() => setSubjectModalOpen(true)}
+              className="px-3 py-1 rounded-full text-[11px] font-semibold btn-burgundy cursor-pointer hover:brightness-110 transition"
+              title="Click to view all subjects & Present/Absent breakdown"
+            >
+              All Subjects ({subjectOptions.length})
+            </button>
           </div>
           <div className="space-y-4 flex-1">
             {enriched.length === 0 ? (
@@ -401,18 +433,118 @@ export function StudentAttendancePage() {
             size="lg"
             className="w-full"
             icon={<Edit3 className="w-4 h-4" />}
-            onClick={() => setReqModalOpen(true)}
+            onClick={() => {
+              setEditingReqId(null);
+              setReqReason('');
+              setReqModalOpen(true);
+            }}
           >
             Request Correction / Duty Leave
           </GlassButton>
         </GlassCard>
       </div>
 
+      {/* Submitted Correction / Duty Leave Requests with Edit & Delete */}
+      {submittedReqs.length > 0 && (
+        <GlassCard className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold theme-text">My Submitted Correction &amp; Duty Leave Requests</h2>
+            <StatusPill tone="gold">{submittedReqs.length} Request{submittedReqs.length === 1 ? '' : 's'}</StatusPill>
+          </div>
+          <div className="space-y-2.5">
+            {submittedReqs.map((r) => (
+              <div key={r.id} className="rounded-xl theme-sub border theme-border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <StatusPill tone={r.status === 'Approved' ? 'green' : r.status === 'Rejected' ? 'red' : 'amber'}>
+                      {r.status}
+                    </StatusPill>
+                    <span className="font-mono font-semibold theme-gold">{r.refId}</span>
+                    {r.fromDate && <span className="theme-text-muted">· {r.fromDate}</span>}
+                  </div>
+                  <div className="font-semibold theme-text">{r.subject}</div>
+                  <div className="theme-text-muted">{r.reason}</div>
+                </div>
+                {r.status === 'Pending' && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <GlassButton
+                      variant="ghost"
+                      size="sm"
+                      icon={<Edit3 className="w-3.5 h-3.5" />}
+                      onClick={() => {
+                        setEditingReqId(r.id);
+                        setReqType(r.type === 'DutyLeave' ? 'Duty Leave' : 'Attendance Correction');
+                        setReqReason(r.reason);
+                        if (r.fromDate) setReqFromDate(r.fromDate);
+                        setReqModalOpen(true);
+                      }}
+                    >
+                      Edit
+                    </GlassButton>
+                    <GlassButton
+                      variant="danger"
+                      size="sm"
+                      icon={<Trash2 className="w-3.5 h-3.5" />}
+                      onClick={() =>
+                        pushToast({
+                          title: 'Backend Withdraw Endpoint Needed',
+                          description: 'Ask backend team to add DELETE /api/v1/applications/{id} to delete pending requests.',
+                          variant: 'warning',
+                        })
+                      }
+                    >
+                      Delete
+                    </GlassButton>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+      )}
+
+      {/* All Subjects Present / Absent Breakdown Modal */}
+      <GlassModal
+        open={subjectModalOpen}
+        onClose={() => setSubjectModalOpen(false)}
+        title="All Subjects — Present & Absent Summary"
+        subtitle="Subject-wise lecture attendance breakdown for your cohort."
+        footer={
+          <GlassButton variant="gold" size="sm" onClick={() => setSubjectModalOpen(false)}>
+            Close
+          </GlassButton>
+        }
+      >
+        <div className="space-y-2.5 max-h-[60vh] overflow-y-auto text-xs">
+          {subjectOptions.length === 0 ? (
+            <div className="py-6 text-center theme-text-muted">No subjects loaded yet.</div>
+          ) : (
+            subjectOptions.map((sub) => {
+              const found = enriched.find((e) => e.code === sub.code || e.name === sub.name);
+              return (
+                <div key={sub.code} className="rounded-xl theme-sub border theme-border p-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-mono text-[11px] theme-gold font-semibold">{sub.code}</div>
+                    <div className="font-semibold theme-text truncate">{sub.name}</div>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    <div className="font-bold theme-text">{found ? `${found.percentage.toFixed(1)}%` : '0.0%'}</div>
+                    <div className="text-[10.5px] theme-text-muted">
+                      Present: {found?.present ?? 0} · Absent: {found?.absent ?? 0} · DL: {found?.dutyLeave ?? 0}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </GlassModal>
+
       {/* Request Correction Modal */}
       <GlassModal
         open={reqModalOpen}
         onClose={() => setReqModalOpen(false)}
-        title="Request Attendance Correction / Duty Leave"
+        title={editingReqId ? 'Edit Correction / Duty Leave Request' : 'Request Attendance Correction / Duty Leave'}
         subtitle="Routed to subject faculty & HOD approval queue (audited)."
         footer={
           <>

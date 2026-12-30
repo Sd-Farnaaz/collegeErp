@@ -105,6 +105,19 @@ export function StudentLlePage() {
   const handleFinalSubmit = useCallback(
     async (auto = false) => {
       if (!activeAssessment || submitting) return;
+      if (!auto && questions.length > 0) {
+        const unanswered = questions.filter((q) => !String(answersRef.current[q.id] ?? '').trim());
+        if (unanswered.length > 0) {
+          const firstUnansweredIdx = questions.findIndex((q) => q.id === unanswered[0].id);
+          if (firstUnansweredIdx >= 0) setCurrentIdx(firstUnansweredIdx);
+          pushToast({
+            title: 'Attempt All Questions Required',
+            description: `${unanswered.length} question${unanswered.length === 1 ? ' is' : 's are'} unanswered. Please attempt every question before submitting.`,
+            variant: 'warning',
+          });
+          return;
+        }
+      }
       setSubmitting(true);
       try {
         await endpoints.lle.submitAttempt(activeAssessment.id, {
@@ -130,7 +143,7 @@ export function StudentLlePage() {
         setSubmitting(false);
       }
     },
-    [activeAssessment, loadAll, pushToast, startedAtIso, submitting],
+    [activeAssessment, loadAll, pushToast, questions, startedAtIso, submitting],
   );
 
   // Timer countdown

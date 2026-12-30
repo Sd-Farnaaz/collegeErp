@@ -30,16 +30,15 @@ export function StudentMaterialsPage() {
 
   const [apiMaterials, setApiMaterials] = useState<StudentMaterialItem[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
-  const [liveConnected, setLiveConnected] = useState(false);
 
   const [tab, setTab] = useState<'all' | 'bookmarked' | 'PDF' | 'PPTX'>('all');
   const [subjectFilter, setSubjectFilter] = useState('ALL');
+  const [subjectDropdownOpen, setSubjectDropdownOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [previewItem, setPreviewItem] = useState<StudentMaterialItem | null>(null);
 
   const loadMaterials = useCallback(async () => {
     if (!endpoints.isApiMode()) {
-      setLiveConnected(false);
       return;
     }
 
@@ -64,10 +63,8 @@ export function StudentMaterialsPage() {
           downloads: Number(m.downloadCount ?? m.downloads ?? 0),
         })),
       );
-      setLiveConnected(true);
     } catch (err) {
       const problem = parseProblemDetails(err);
-      setLiveConnected(false);
       pushToast({ title: 'Could not load study materials', description: problem.detail, variant: 'error' });
     } finally {
       setLoading(false);
@@ -113,14 +110,9 @@ export function StudentMaterialsPage() {
         title="Study Materials Vault"
         subtitle="Browse subject folders, unit notes, slides, and practical sheets uploaded strictly for your enrolled class."
         actions={
-          <>
-            <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
-            </StatusPill>
-            <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadMaterials()}>
-              Refresh
-            </GlassButton>
-          </>
+          <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadMaterials()}>
+            Refresh
+          </GlassButton>
         }
       />
 
@@ -155,18 +147,24 @@ export function StudentMaterialsPage() {
       )}
 
       {/* Subject Folder Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          type="button"
-          onClick={() => setSubjectFilter('ALL')}
-          className={`text-left rounded-2xl p-3.5 border transition cursor-pointer ${
-            subjectFilter === 'ALL' ? 'glass-kpi-gold' : 'glass-surface hover:border-gold/45'
-          }`}
-        >
-          <FolderOpen className="w-4 h-4 theme-gold mb-2" />
-          <div className="text-xs font-bold theme-text">All Subjects</div>
-          <div className="text-[11px] theme-text-muted">{items.length} files</div>
-        </button>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <button
+            type="button"
+            onClick={() => setSubjectDropdownOpen((prev) => !prev)}
+            className={`text-left rounded-2xl p-3.5 border transition cursor-pointer ${
+              subjectFilter === 'ALL' || subjectDropdownOpen ? 'glass-kpi-gold' : 'glass-surface hover:border-gold/45'
+            }`}
+          >
+            <FolderOpen className="w-4 h-4 theme-gold mb-2" />
+            <div className="text-xs font-bold theme-text flex items-center justify-between gap-2">
+              <span>All Subjects</span>
+              <span className="text-[10px] theme-gold">{subjectDropdownOpen ? '▲' : '▼'}</span>
+            </div>
+            <div className="text-[11px] theme-text-muted">
+              {subjectFilter === 'ALL' ? `${items.length} files · Click to choose` : `Filtered: ${subjectFilter}`}
+            </div>
+          </button>
         {subjectCodes.map((code) => {
           const sample = items.find((m) => m.subjectCode === code);
           const count = items.filter((m) => m.subjectCode === code).length;
@@ -187,6 +185,36 @@ export function StudentMaterialsPage() {
             </button>
           );
         })}
+        </div>
+
+        {subjectDropdownOpen && (
+          <GlassCard className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold theme-text">Select Subject Notes</div>
+              <div className="text-[11px] theme-text-muted">Choose a subject from the dropdown to filter its uploaded notes and study materials.</div>
+            </div>
+            <select
+              value={subjectFilter}
+              onChange={(e) => {
+                setSubjectFilter(e.target.value);
+                setSubjectDropdownOpen(false);
+              }}
+              aria-label="Select subject"
+              className="rounded-xl px-3.5 py-2 text-xs glass-input min-w-[240px]"
+            >
+              <option value="ALL">All Subjects ({items.length} files)</option>
+              {subjectCodes.map((code) => {
+                const sample = items.find((m) => m.subjectCode === code);
+                const count = items.filter((m) => m.subjectCode === code).length;
+                return (
+                  <option key={code} value={code}>
+                    {code} — {sample?.subjectName ?? 'Department Subject'} ({count})
+                  </option>
+                );
+              })}
+            </select>
+          </GlassCard>
+        )}
       </div>
 
       <GlassCard className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">

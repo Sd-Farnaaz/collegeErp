@@ -24,7 +24,6 @@ export function StudentNoticesPage() {
 
   const [apiNotices, setApiNotices] = useState<StudentNoticeItem[]>([]);
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
-  const [liveConnected, setLiveConnected] = useState(false);
 
   const [filter, setFilter] = useState<FilterKey>('All');
   const [search, setSearch] = useState('');
@@ -32,7 +31,6 @@ export function StudentNoticesPage() {
 
   const loadNotices = useCallback(async () => {
     if (!endpoints.isApiMode()) {
-      setLiveConnected(false);
       return;
     }
 
@@ -57,10 +55,8 @@ export function StudentNoticesPage() {
           attachmentUrl: n.attachmentUrl,
         })),
       );
-      setLiveConnected(true);
     } catch (err) {
       const problem = parseProblemDetails(err);
-      setLiveConnected(false);
       pushToast({ title: 'Could not load notices', description: problem.detail, variant: 'error' });
     } finally {
       setLoading(false);
@@ -108,9 +104,6 @@ export function StudentNoticesPage() {
         subtitle="Stay updated with official department notices, exam schedules, and read-receipt acknowledgements."
         actions={
           <>
-            <StatusPill tone={liveConnected ? 'green' : 'gold'}>
-              {liveConnected ? 'Connected' : endpoints.isApiMode() ? (loading ? 'Syncing…' : 'Offline / Retrying') : 'Preview Mode'}
-            </StatusPill>
             <GlassButton variant="ghost" size="sm" loading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void loadNotices()}>
               Refresh
             </GlassButton>

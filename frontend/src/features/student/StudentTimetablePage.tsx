@@ -16,19 +16,37 @@ export function StudentTimetablePage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [viewMode, setViewMode] = useState<'week' | 'today'>('week');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Scheduled' | 'Rescheduled' | 'Cancelled' | 'Extra'>('ALL');
   const [batchFilter, setBatchFilter] = useState<'ALL' | PracticalBatch>(user?.batch || 'ALL');
   const [selectedSlot, setSelectedSlot] = useState<TimetableSlotItem | null>(null);
+
+  // Map current week's Mon-Sat dates to any official holidays so lectures are actively masked on holiday dates
+  const holidayByDay = useMemo(() => {
+    const map = new Map<DayOfWeek, { date: string; label: string; type: string }>();
+    const now = new Date();
+    const mondayOffset = (now.getDay() + 6) % 7;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset);
+    DAYS.forEach((day, idx) => {
+      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const match = holidays.find((h) => h.date === iso);
+      if (match) map.set(day, match);
+    });
+    return map;
+  }, [holidays]);
 
   const filteredSlots = useMemo(() => {
     return timetable
       .filter((s) => s.isPublished)
+      .filter((s) => !holidayByDay.has(s.day))
       .filter((s) => {
         if (!s.batch) return true; // whole division theory always visible
         if (batchFilter === 'ALL') return true;
         return s.batch === batchFilter;
       })
+      .filter((s) => (statusFilter === 'ALL' ? true : s.status === statusFilter))
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [timetable, batchFilter]);
+  }, [timetable, batchFilter, statusFilter, holidayByDay]);
 
   const todayName = DAYS[Math.min(5, Math.max(0, new Date().getDay() - 1))] || 'Monday';
   const todaySlots = filteredSlots.filter((s) => s.day === todayName);
@@ -102,21 +120,39 @@ export function StudentTimetablePage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap text-xs">
-          <StatusPill tone="green">Scheduled</StatusPill>
-          <StatusPill tone="amber">Substitute / Rescheduled</StatusPill>
-          <StatusPill tone="red">Cancelled (Excluded)</StatusPill>
-          <StatusPill tone="gold">Extra / Makeup</StatusPill>
+          {(
+            [
+              { key: 'ALL', label: 'All' },
+              { key: 'Scheduled', label: 'Scheduled' },
+              { key: 'Rescheduled', label: 'Substitute / Rescheduled' },
+              { key: 'Cancelled', label: 'Cancelled' },
+              { key: 'Extra', label: 'Extra / Makeup' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setStatusFilter(item.key)}
+              className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                statusFilter === item.key
+                  ? 'btn-burgundy border-gold/50'
+                  : 'theme-chip theme-text-muted hover:theme-text'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Upcoming Holiday Strip */}
-      {holidays.length > 0 && (
+      {/* Active Holiday Masking Strip (only when a holiday masks lectures this week) */}
+      {holidayByDay.size > 0 && (
         <div className="rounded-xl glass-kpi-gold px-4 py-2.5 flex items-center gap-2.5 text-xs flex-wrap">
           <CalendarDays className="w-4 h-4 theme-gold shrink-0" />
-          <span className="font-semibold theme-text">Holiday Masking Active:</span>
-          {holidays.map((h) => (
+          <span className="font-semibold theme-text">Holiday Masking Active This Week:</span>
+          {Array.from(holidayByDay.entries()).map(([day, h]) => (
             <span key={h.date} className="theme-text-soft">
-              {h.date} — <strong>{h.label}</strong> ({h.type})
+              {day} ({h.date}) — <strong>{h.label}</strong> (lectures masked)
             </span>
           ))}
         </div>
@@ -140,6 +176,7 @@ export function StudentTimetablePage() {
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {DAYS.map((day) => {
             const daySlots = filteredSlots.filter((s) => s.day === day);
+            const dayHoliday = holidayByDay.get(day);
             const isToday = day === todayName;
             return (
               <GlassCard
@@ -153,11 +190,15 @@ export function StudentTimetablePage() {
                     <CalendarDays className="w-4 h-4 theme-gold" />
                     <span className="text-sm font-bold theme-text">{day}</span>
                   </div>
-                  <StatusPill tone={isToday ? 'gold' : 'neutral'}>
-                    {isToday ? 'Today' : `${daySlots.length} slot${daySlots.length === 1 ? '' : 's'}`}
+                  <StatusPill tone={dayHoliday ? 'amber' : isToday ? 'gold' : 'neutral'}>
+                    {dayHoliday ? 'Holiday' : isToday ? 'Today' : `${daySlots.length} slot${daySlots.length === 1 ? '' : 's'}`}
                   </StatusPill>
                 </div>
-                {daySlots.length === 0 ? (
+                {dayHoliday ? (
+                  <p className="text-xs theme-gold py-4 text-center">
+                    Holiday: {dayHoliday.label} — lectures masked
+                  </p>
+                ) : daySlots.length === 0 ? (
                   <p className="text-xs theme-text-muted py-4 text-center">No lectures for selected batch</p>
                 ) : (
                   <div className="space-y-2.5">

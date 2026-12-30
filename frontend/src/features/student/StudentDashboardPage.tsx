@@ -125,8 +125,8 @@ export function StudentDashboardPage() {
   const unread = unreadCount(user ? user.role : 'student');
   const displayName = user?.name || 'Student';
   const cohortLabel = user?.programme
-    ? `${user.year} ${user.programme} · Div ${user.division} · ${user.batch}`
-    : 'Department of Management Science & CS';
+    ? `${user.year} ${user.programme} · ${user.batch}`
+    : 'Department Of Management Science And Computer Studies';
 
   const lightAccentBar =
     accent === 'emerald'
@@ -532,27 +532,37 @@ export function StudentDashboardPage() {
           <h2 className="text-[15.5px] font-semibold theme-text mb-4">Action Centre</h2>
           <div className="space-y-3 flex-1">
             {/* Action 1: Assignment Submission */}
-            <div
-              className={cn(
-                'rounded-[14px] p-4 border flex items-center justify-between gap-3',
-                isLight
-                  ? 'bg-[#FAF5EE] border-[#641B25]/12'
-                  : 'bg-[#2C2528]/65 border-[#D7B882]/18',
-              )}
-            >
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold theme-text">Assignment Submission</div>
-                <div className="text-[11px] theme-text-muted mt-0.5 leading-snug">
-                  Data Structures Lab due tomorrow
+            {(() => {
+              const uid = user?.id || '';
+              const nextPending = assignments.find(
+                (a) => !submissions.some((s) => s.assignmentId === a.id && s.studentId === uid),
+              );
+              return (
+                <div
+                  className={cn(
+                    'rounded-[14px] p-4 border flex items-center justify-between gap-3',
+                    isLight
+                      ? 'bg-[#FAF5EE] border-[#641B25]/12'
+                      : 'bg-[#2C2528]/65 border-[#D7B882]/18',
+                  )}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold theme-text">Assignment Submission</div>
+                    <div className="text-[11px] theme-text-muted mt-0.5 leading-snug truncate">
+                      {nextPending
+                        ? `${nextPending.title} (${tasksDueCount} pending)`
+                        : 'No pending assignments due'}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => navigate('/student/assignments')}
+                    className="btn-burgundy px-3.5 h-8 rounded-lg text-xs font-semibold shrink-0 cursor-pointer transition hover:scale-[1.03]"
+                  >
+                    {nextPending ? 'Submit' : 'View'}
+                  </button>
                 </div>
-              </div>
-              <button
-                onClick={() => navigate('/student/assignments')}
-                className="btn-burgundy px-3.5 h-8 rounded-lg text-xs font-semibold shrink-0 cursor-pointer transition hover:scale-[1.03]"
-              >
-                Submit
-              </button>
-            </div>
+              );
+            })()}
 
             {/* Action 2: LLE Registration */}
             <div
