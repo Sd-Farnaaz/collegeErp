@@ -74,19 +74,19 @@ html.dark {
 
 html.light {
   color-scheme: light;
-  --app-bg: #F6F0E8;
-  --app-bg-alt: #EFE7DC;
+  --app-bg: #F4EAD8;
+  --app-bg-alt: #EBDEC8;
   --text-main: #241317;
   --text-soft: #432B30;
   --text-muted: #6E585D;
   --gold-accent: #9A7434;
   --gold-hi: #7F5C24;
-  --glass-bg: rgba(255, 252, 247, 0.78);
-  --glass-bg-strong: rgba(255, 252, 248, 0.92);
-  --glass-sub-bg: rgba(100, 27, 37, 0.055);
-  --glass-border: rgba(100, 27, 37, 0.16);
-  --glass-border-strong: rgba(154, 116, 52, 0.36);
-  --glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-bg: rgba(251, 244, 232, 0.84);
+  --glass-bg-strong: rgba(252, 246, 235, 0.94);
+  --glass-sub-bg: rgba(100, 27, 37, 0.06);
+  --glass-border: rgba(100, 27, 37, 0.17);
+  --glass-border-strong: rgba(154, 116, 52, 0.40);
+  --glass-sheen: inset 0 1px 0 rgba(255, 250, 240, 0.85);
   --glass-shadow: 0 16px 38px -14px rgba(62, 16, 24, 0.18), 0 4px 12px -4px rgba(62, 16, 24, 0.08);
   --glass-shadow-sm: 0 8px 24px -10px rgba(62, 16, 24, 0.12);
 
@@ -105,9 +105,9 @@ html.light {
     radial-gradient(ellipse 75% 58% at 80% 14%, rgba(250, 244, 236, 0.65) 0%, rgba(246, 240, 232, 0.94) 74%),
     linear-gradient(180deg, rgba(250, 244, 236, 0.84) 0%, rgba(246, 240, 232, 0.94) 60%, rgba(242, 234, 224, 0.98) 100%);
   --rail-bg: linear-gradient(180deg, #4B111A 0%, #3A0D15 62%, #29090F 100%);
-  --topbar-bg: rgba(255, 251, 246, 0.76);
-  --footer-bg: rgba(244, 236, 226, 0.94);
-  --input-bg: rgba(255, 255, 255, 0.92);
+  --topbar-bg: rgba(251, 244, 232, 0.86);
+  --footer-bg: rgba(240, 228, 210, 0.94);
+  --input-bg: rgba(255, 250, 241, 0.94);
   --input-border: rgba(100, 27, 37, 0.22);
   --table-head-bg: rgba(100, 27, 37, 0.08);
   --table-row-hover: rgba(100, 27, 37, 0.04);
@@ -270,14 +270,17 @@ html.dark select option { background-color: #21181B; color: #F7EFE6; }
 html.light select option { background-color: #FFFFFF; color: #241317; }
 
 /* Light mode contrast rules — carefully NEVER overriding .btn-burgundy active buttons */
+html.light .text-ivory:not(.btn-burgundy):not(.btn-burgundy *),
 html.light .glass-surface .text-ivory:not(.btn-burgundy):not(.btn-burgundy *),
 html.light .glass-surface-strong .text-ivory:not(.btn-burgundy):not(.btn-burgundy *),
 html.light .glass-kpi-gold .text-ivory:not(.btn-burgundy):not(.btn-burgundy *),
 html.light .glass-kpi-warn .text-ivory:not(.btn-burgundy):not(.btn-burgundy *) { color: #241317 !important; }
+html.light .text-ivory-soft,
 html.light .glass-surface .text-ivory-soft,
 html.light .glass-surface-strong .text-ivory-soft,
 html.light .glass-kpi-gold .text-ivory-soft,
 html.light .glass-kpi-warn .text-ivory-soft { color: #432B30 !important; }
+html.light .text-ivory-muted { color: #6E585D !important; }
 html.light .glass-surface .text-ivory-muted,
 html.light .glass-surface-strong .text-ivory-muted,
 html.light .glass-kpi-gold .text-ivory-muted,
@@ -432,12 +435,12 @@ html.accent-emerald .glass-kpi-gold {
   background: linear-gradient(145deg, rgba(57, 116, 91, 0.24) 0%, var(--glass-bg) 100%);
 }
 html.light .kpi-ref-card {
-  background: rgba(255, 252, 247, 0.90);
+  background: rgba(252, 245, 233, 0.92);
   border-color: var(--glass-border-strong);
   box-shadow: 0 12px 30px -14px rgba(62, 16, 24, 0.16);
 }
 html.light .panel-ref-card {
-  background: rgba(255, 252, 247, 0.90);
+  background: rgba(252, 245, 233, 0.92);
   border-color: var(--glass-border);
   box-shadow: 0 14px 34px -16px rgba(62, 16, 24, 0.16);
 }
@@ -470,8 +473,8 @@ html.light .hero-campus-backdrop {
 
 html.light .campus-bg-layer {
   background-image:
-    radial-gradient(ellipse 75% 55% at 80% 10%, rgba(255, 246, 230, 0.92) 0%, rgba(244, 236, 226, 0.96) 70%),
-    linear-gradient(180deg, #F6EFE6 0%, #EFE6DA 100%);
+    radial-gradient(ellipse 75% 55% at 80% 10%, rgba(255, 246, 228, 0.94) 0%, rgba(242, 231, 214, 0.96) 70%),
+    linear-gradient(180deg, #F5EAD8 0%, #EBDEC8 100%);
 }
 
 /* Explore Features pill (Showcase Sheet 3 warm gold halo) */

@@ -109,7 +109,8 @@ export function LoginPage() {
       description: 'Authenticated session active with in-memory JWT rotation.',
       variant: 'success',
     });
-    const dest = from && from !== '/login' ? from : ROLE_HOME[result.role!];
+    const rolePrefix = `/${result.role}/`;
+    const dest = from && (from.startsWith(rolePrefix) || from === '/profile') ? from : ROLE_HOME[result.role!];
     navigate(dest, { replace: true });
   };
 

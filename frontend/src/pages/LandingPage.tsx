@@ -652,6 +652,7 @@ export function LandingPage() {
               { name: 'Khan Irfan Illahi', role: 'Professor' },
               { name: 'Tahera Afroz', role: 'Professor' },
               { name: 'Ariba Fatema', role: 'Professor' },
+              { name: 'Miss Amera', role: 'Professor' },
             ].map((f) => (
               <GlassCard key={f.name} className="p-4 flex items-center gap-3.5 hover:border-gold/50 transition">
                 <div className="w-11 h-11 rounded-xl bg-[#641B25]/80 border border-[#C7A56A]/45 flex items-center justify-center text-xs font-bold text-[#E7CE99] shrink-0">

@@ -49,6 +49,11 @@ export function HodNoticesCalendarPage() {
   const [notices, setNotices] = useState<BackendNoticeDto[]>([]);
   const [holidays, setHolidays] = useState<BackendHolidayDto[]>([]);
   const [receiptCounts, setReceiptCounts] = useState<Record<string, number>>({});
+  const [receiptModal, setReceiptModal] = useState<{
+    notice: BackendNoticeDto;
+    readCount: number;
+    totalDeptUsers: number;
+  } | null>(null);
 
   // Notice composer state
   const [noticeTitle, setNoticeTitle] = useState('');
@@ -114,15 +119,16 @@ export function HodNoticesCalendarPage() {
     void loadData();
   }, [loadData]);
 
-  const handleLoadReceiptCount = async (noticeId: string) => {
+  const handleLoadReceiptCount = async (notice: BackendNoticeDto) => {
     try {
-      const res = await endpoints.notices.getReceipts(noticeId);
-      const data = res.data as { count?: number; readCount?: number; receipts?: unknown[] } | unknown[];
+      const res = await endpoints.notices.getReceipts(notice.id);
+      const data = res.data as { count?: number; readCount?: number; totalDeptUsers?: number; receipts?: unknown[] } | unknown[];
       const count = Array.isArray(data)
         ? data.length
         : Number(data?.readCount ?? data?.count ?? data?.receipts?.length ?? 0);
-      setReceiptCounts((prev) => ({ ...prev, [noticeId]: count }));
-      pushToast({ title: `Read receipts loaded: ${count}`, variant: 'info' });
+      const totalUsers = Array.isArray(data) ? count : Number(data?.totalDeptUsers ?? count);
+      setReceiptCounts((prev) => ({ ...prev, [notice.id]: count }));
+      setReceiptModal({ notice, readCount: count, totalDeptUsers: totalUsers });
     } catch (err) {
       const problem = parseProblemDetails(err);
       pushToast({ title: problem.title, description: problem.detail, variant: 'error' });
@@ -442,7 +448,7 @@ export function HodNoticesCalendarPage() {
                       </strong>
                     </span>
                     {endpoints.isApiMode() && (
-                      <GlassButton variant="ghost" size="sm" onClick={() => void handleLoadReceiptCount(n.id)}>
+                      <GlassButton variant="ghost" size="sm" onClick={() => void handleLoadReceiptCount(n)}>
                         Check Receipts
                       </GlassButton>
                     )}
@@ -700,6 +706,56 @@ export function HodNoticesCalendarPage() {
         <p className="text-xs theme-text-soft">
           Students and faculty will no longer see this circular once deleted.
         </p>
+      </GlassModal>
+
+      {/* Notice Read Receipts Modal */}
+      <GlassModal
+        open={Boolean(receiptModal)}
+        onClose={() => setReceiptModal(null)}
+        title="Notice Read Receipts"
+        subtitle={receiptModal?.notice.title}
+        size="sm"
+        footer={
+          <GlassButton variant="gold" size="sm" onClick={() => setReceiptModal(null)}>
+            Close
+          </GlassButton>
+        }
+      >
+        {receiptModal && (() => {
+          const total = Math.max(receiptModal.totalDeptUsers, receiptModal.readCount, 1);
+          const pct = Math.round((receiptModal.readCount / total) * 100);
+          const unread = Math.max(0, receiptModal.totalDeptUsers - receiptModal.readCount);
+          return (
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-3 gap-2.5 text-center">
+                <div className="rounded-xl theme-sub border theme-border p-3">
+                  <div className="text-lg font-bold theme-gold tabular-nums">{receiptModal.readCount}</div>
+                  <div className="text-[10px] theme-text-muted mt-0.5">Read</div>
+                </div>
+                <div className="rounded-xl theme-sub border theme-border p-3">
+                  <div className="text-lg font-bold theme-text tabular-nums">{unread}</div>
+                  <div className="text-[10px] theme-text-muted mt-0.5">Unread</div>
+                </div>
+                <div className="rounded-xl theme-sub border theme-border p-3">
+                  <div className="text-lg font-bold theme-text tabular-nums">{receiptModal.totalDeptUsers}</div>
+                  <div className="text-[10px] theme-text-muted mt-0.5">Dept Total</div>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-[11px] theme-text-muted">
+                  <span>Acknowledgement Rate</span>
+                  <strong className="theme-text">{pct}%</strong>
+                </div>
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-full rounded-full bg-[#C7A56A]" style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+              <p className="text-[11px] theme-text-muted leading-relaxed">
+                {receiptModal.notice.body}
+              </p>
+            </div>
+          );
+        })()}
       </GlassModal>
     </div>
   );

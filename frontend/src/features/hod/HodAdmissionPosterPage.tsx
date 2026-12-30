@@ -277,8 +277,8 @@ export function HodAdmissionPosterPage() {
                   {p.published ? 'Live on Landing Page' : 'Draft'}
                 </StatusPill>
               </div>
-              <div className="text-sm font-bold text-ivory mt-2">{p.headline}</div>
-              <div className="text-xs text-ivory-muted mt-0.5">{p.admissionBasis}</div>
+              <div className="text-sm font-bold theme-text mt-2">{p.headline}</div>
+              <div className="text-xs theme-text-muted mt-0.5">{p.admissionBasis}</div>
             </button>
           );
         })}
@@ -288,7 +288,7 @@ export function HodAdmissionPosterPage() {
         {/* Left Editor Controls */}
         <GlassCard className="lg:col-span-6 p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-ivory">Poster Content & Controls</h3>
+            <h3 className="text-sm font-bold theme-text">Poster Content &amp; Controls</h3>
             <label className="inline-flex items-center gap-2 text-xs text-gold-soft cursor-pointer">
               <input
                 type="checkbox"
@@ -307,7 +307,7 @@ export function HodAdmissionPosterPage() {
                 type="text"
                 value={activePoster.badge}
                 onChange={(e) => updatePoster(activePoster.id, { badge: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl text-xs bg-white/5 border border-gold/25 text-ivory"
+                className="w-full px-3 py-2 rounded-xl text-xs glass-input"
               />
             </div>
             <div>
@@ -316,7 +316,7 @@ export function HodAdmissionPosterPage() {
                 type="date"
                 value={activePoster.lastDate}
                 onChange={(e) => updatePoster(activePoster.id, { lastDate: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl text-xs bg-white/5 border border-gold/25 text-ivory"
+                className="w-full px-3 py-2 rounded-xl text-xs glass-input"
               />
             </div>
           </div>
@@ -327,7 +327,7 @@ export function HodAdmissionPosterPage() {
               type="text"
               value={activePoster.headline}
               onChange={(e) => updatePoster(activePoster.id, { headline: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-white/5 border border-gold/25 text-ivory"
+              className="w-full px-3 py-2 rounded-xl text-xs glass-input"
             />
           </div>
 
@@ -337,7 +337,7 @@ export function HodAdmissionPosterPage() {
               type="text"
               value={activePoster.subheadline}
               onChange={(e) => updatePoster(activePoster.id, { subheadline: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-white/5 border border-gold/25 text-ivory"
+              className="w-full px-3 py-2 rounded-xl text-xs glass-input"
             />
           </div>
 
@@ -347,7 +347,7 @@ export function HodAdmissionPosterPage() {
               type="text"
               value={activePoster.eligibility}
               onChange={(e) => updatePoster(activePoster.id, { eligibility: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-white/5 border border-gold/25 text-ivory"
+              className="w-full px-3 py-2 rounded-xl text-xs glass-input"
             />
           </div>
 
@@ -358,7 +358,7 @@ export function HodAdmissionPosterPage() {
                 type="text"
                 value={activePoster.intake}
                 onChange={(e) => updatePoster(activePoster.id, { intake: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl text-xs bg-white/5 border border-gold/25 text-ivory"
+                className="w-full px-3 py-2 rounded-xl text-xs glass-input"
               />
             </div>
             <div>
@@ -367,7 +367,7 @@ export function HodAdmissionPosterPage() {
                 type="text"
                 value={activePoster.helpline}
                 onChange={(e) => updatePoster(activePoster.id, { helpline: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl text-xs bg-white/5 border border-gold/25 text-ivory"
+                className="w-full px-3 py-2 rounded-xl text-xs glass-input"
               />
             </div>
           </div>
@@ -399,7 +399,7 @@ export function HodAdmissionPosterPage() {
             <span className="text-xs font-semibold text-gold-soft inline-flex items-center gap-1.5">
               <Eye className="w-4 h-4" /> Live Landing Page Preview
             </span>
-            <span className="text-[11px] text-ivory-muted inline-flex items-center gap-1">
+            <span className="text-[11px] theme-text-muted inline-flex items-center gap-1">
               {activePoster.isCustomUpload ? (
                 <>
                   <ImagePlus className="w-3.5 h-3.5 text-gold" /> Custom HOD Upload
