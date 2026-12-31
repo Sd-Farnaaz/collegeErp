@@ -7,11 +7,15 @@ let inMemoryAccessToken: string | null =
   typeof window !== 'undefined'
     ? window.localStorage.getItem(ACCESS_TOKEN_KEY) || window.sessionStorage.getItem(ACCESS_TOKEN_KEY)
     : null;
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<{ token: string | null; terminalAuthFailure: boolean }> | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
+let handlingUnauthorized = false;
 
 export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
+  if (token) {
+    handlingUnauthorized = false;
+  }
   if (typeof window !== 'undefined') {
     if (token) {
       window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
@@ -109,19 +113,26 @@ function defaultTitleForStatus(status: number): string {
   }
 }
 
-async function performSilentRefresh(): Promise<string | null> {
+async function performSilentRefresh(): Promise<{ token: string | null; terminalAuthFailure: boolean }> {
   try {
     const res = await axios.post<{ accessToken: string }>(
       `${API_CONFIG.baseURL}/auth/refresh`,
       {},
-      { withCredentials: true, timeout: 10000 },
+      { withCredentials: true, timeout: 45000 },
     );
     const nextToken = res.data?.accessToken ?? null;
-    setAccessToken(nextToken);
-    return nextToken;
-  } catch {
-    setAccessToken(null);
-    return null;
+    if (nextToken) {
+      setAccessToken(nextToken);
+      return { token: nextToken, terminalAuthFailure: false };
+    }
+    return { token: null, terminalAuthFailure: true };
+  } catch (err) {
+    const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+    const isTerminal = status === 401 || status === 403;
+    if (isTerminal) {
+      setAccessToken(null);
+    }
+    return { token: null, terminalAuthFailure: isTerminal };
   }
 }
 
@@ -151,12 +162,15 @@ apiClient.interceptors.response.use(
           refreshPromise = null;
         });
       }
-      const nextToken = await refreshPromise;
+      const { token: nextToken, terminalAuthFailure } = await refreshPromise;
       if (nextToken) {
         original.headers.Authorization = `Bearer ${nextToken}`;
         return apiClient(original);
       }
-      onUnauthorizedCallback?.();
+      if (terminalAuthFailure && !handlingUnauthorized) {
+        handlingUnauthorized = true;
+        onUnauthorizedCallback?.();
+      }
     }
     return Promise.reject(parseProblemDetails(error));
   },
