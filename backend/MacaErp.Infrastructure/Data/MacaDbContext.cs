@@ -32,6 +32,7 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
     public DbSet<AttendanceSession> AttendanceSessions => Set<AttendanceSession>();
     public DbSet<AttendanceEntry> AttendanceEntries => Set<AttendanceEntry>();
     public DbSet<AttendanceEditRequest> AttendanceEditRequests => Set<AttendanceEditRequest>();
+    public DbSet<ClassSwapRequest> ClassSwapRequests => Set<ClassSwapRequest>();
 
     // Module 4
     public DbSet<SyllabusUnit> SyllabusUnits => Set<SyllabusUnit>();
@@ -521,6 +522,22 @@ public class MacaDbContext(DbContextOptions<MacaDbContext> options) : DbContext(
             e.HasIndex(x => x.CollegePrn);
             e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
             e.HasOne(x => x.Cohort).WithMany().HasForeignKey(x => x.CohortId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // 35. class_swap_requests (SF-04 / HD-06 / ST-05 Class Swap Workflow)
+        b.Entity<ClassSwapRequest>(e =>
+        {
+            e.ToTable("class_swap_requests");
+            e.Property(x => x.TargetStatus).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.HodStatus).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Reason).HasMaxLength(400).IsRequired();
+            e.Property(x => x.HodRemarks).HasMaxLength(400);
+            e.HasIndex(x => new { x.DepartmentId, x.SwapDate, x.HodStatus });
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId);
+            e.HasOne(x => x.FromSlot).WithMany().HasForeignKey(x => x.FromSlotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.ToSlot).WithMany().HasForeignKey(x => x.ToSlotId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.RequestedByFaculty).WithMany().HasForeignKey(x => x.RequestedByFacultyId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.TargetFaculty).WithMany().HasForeignKey(x => x.TargetFacultyId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

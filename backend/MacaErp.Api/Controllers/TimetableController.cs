@@ -61,6 +61,33 @@ public class TimetableController(IServiceProvider sp) : ControllerBase
         }
 
         var rows = await q.OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime).ToListAsync(ct);
+
+        // Apply latest approved Class Swaps cleanly onto returned slots so students & staff see them immediately
+        var slotIds = rows.Select(r => r.Id).ToList();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (slotIds.Count > 0)
+        {
+            var approvedSwaps = await db.ClassSwapRequests.AsNoTracking()
+                .Include(sw => sw.TargetFaculty)
+                .Where(sw => sw.DepartmentId == deptId && sw.IsActive &&
+                             sw.HodStatus == ApprovalStatus.Approved &&
+                             sw.SwapDate >= today &&
+                             slotIds.Contains(sw.FromSlotId))
+                .OrderByDescending(sw => sw.SwapDate)
+                .ToListAsync(ct);
+
+            var swapBySlot = approvedSwaps.GroupBy(x => x.FromSlotId).ToDictionary(g => g.Key, g => g.Last());
+            foreach (var r in rows)
+            {
+                if (swapBySlot.TryGetValue(r.Id, out var sw))
+                {
+                    r.SubstituteFaculty = sw.TargetFaculty;
+                    r.SubstituteFacultyId = sw.TargetFacultyId;
+                    r.RescheduleNote = $"Swapped on {sw.SwapDate:yyyy-MM-dd} — {sw.Reason}";
+                }
+            }
+        }
+
         return Ok(rows.Select(ToDto));
     }
 
@@ -85,10 +112,37 @@ public class TimetableController(IServiceProvider sp) : ControllerBase
         if (!string.IsNullOrWhiteSpace(roomCode)) q = q.Where(s => s.RoomCode == roomCode.Trim());
 
         var rows = await q.OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime).ToListAsync(ct);
+
+        // Apply latest approved Class Swaps cleanly onto returned slots so students & staff see them immediately
+        var slotIds = rows.Select(r => r.Id).ToList();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (slotIds.Count > 0)
+        {
+            var approvedSwaps = await db.ClassSwapRequests.AsNoTracking()
+                .Include(sw => sw.TargetFaculty)
+                .Where(sw => sw.DepartmentId == deptId && sw.IsActive &&
+                             sw.HodStatus == ApprovalStatus.Approved &&
+                             sw.SwapDate >= today &&
+                             slotIds.Contains(sw.FromSlotId))
+                .OrderByDescending(sw => sw.SwapDate)
+                .ToListAsync(ct);
+
+            var swapBySlot = approvedSwaps.GroupBy(x => x.FromSlotId).ToDictionary(g => g.Key, g => g.Last());
+            foreach (var r in rows)
+            {
+                if (swapBySlot.TryGetValue(r.Id, out var sw))
+                {
+                    r.SubstituteFaculty = sw.TargetFaculty;
+                    r.SubstituteFacultyId = sw.TargetFacultyId;
+                    r.RescheduleNote = $"Swapped on {sw.SwapDate:yyyy-MM-dd} — {sw.Reason}";
+                }
+            }
+        }
+
         return Ok(rows.Select(ToDto));
     }
 
-    [Authorize(Roles = "hod")]
+    [Authorize(Roles = "hod,staff")]
     [HttpPost("slots")]
     public async Task<IActionResult> CreateSlot([FromBody] CreateTimetableSlotRequest req, CancellationToken ct)
     {
@@ -175,7 +229,8 @@ public class TimetableController(IServiceProvider sp) : ControllerBase
             EffectiveFrom = req.EffectiveFrom,
             EffectiveTo = req.EffectiveTo,
             OnlineUrl = string.IsNullOrWhiteSpace(req.OnlineUrl) ? null : req.OnlineUrl.Trim(),
-            Status = TimetableSlotStatus.Draft,
+            Status = (req.PublishImmediately || req.IsExtra) ? TimetableSlotStatus.Published : TimetableSlotStatus.Draft,
+            RescheduleNote = req.IsExtra ? "Extra Class" : null,
             CreatedBy = User.GetUserId()
         };
 
@@ -246,6 +301,178 @@ public class TimetableController(IServiceProvider sp) : ControllerBase
             after: new { PublishedSlots = draftSlots.Count }, ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
 
         return Ok(new { publishedCount = draftSlots.Count });
+    }
+
+    // ---- Class Swap Workflow (SF-04 / HD-06 / ST-05) ----
+    [HttpGet("swaps")]
+    public async Task<IActionResult> ListSwaps(CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var q = db.ClassSwapRequests.AsNoTracking()
+            .Include(sw => sw.FromSlot).ThenInclude(s => s.Allocation).ThenInclude(a => a.Subject)
+            .Include(sw => sw.FromSlot).ThenInclude(s => s.Allocation).ThenInclude(a => a.Cohort)
+            .Include(sw => sw.RequestedByFaculty)
+            .Include(sw => sw.TargetFaculty)
+            .Where(sw => sw.DepartmentId == deptId && sw.IsActive);
+
+        if (User.IsInRole("student"))
+        {
+            var st = await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId, ct);
+            if (st is null) return Ok(Array.Empty<ClassSwapDto>());
+            q = q.Where(sw => sw.HodStatus == ApprovalStatus.Approved && sw.FromSlot.Allocation.CohortId == st.CohortId);
+        }
+        else if (User.IsInRole("staff"))
+        {
+            var fac = await db.Faculty.AsNoTracking().FirstOrDefaultAsync(f => f.UserId == userId, ct);
+            if (fac is null) return Ok(Array.Empty<ClassSwapDto>());
+            q = q.Where(sw => sw.RequestedByFacultyId == fac.Id || sw.TargetFacultyId == fac.Id);
+        }
+
+        var rows = await q.OrderByDescending(sw => sw.SwapDate).ThenByDescending(sw => sw.CreatedAt)
+            .Select(sw => new ClassSwapDto(
+                sw.Id, sw.FromSlotId,
+                sw.FromSlot.Allocation.Subject.Code,
+                sw.FromSlot.Allocation.Subject.Name,
+                $"{sw.FromSlot.Allocation.Cohort.ProgrammeCode} {sw.FromSlot.Allocation.Cohort.Year} Sem-{sw.FromSlot.Allocation.Cohort.Semester}",
+                sw.FromSlot.DayOfWeek, sw.FromSlot.StartTime, sw.FromSlot.EndTime, sw.FromSlot.RoomCode,
+                sw.ToSlotId, sw.RequestedByFacultyId, sw.RequestedByFaculty.FullName,
+                sw.TargetFacultyId, sw.TargetFaculty.FullName,
+                sw.SwapDate, sw.Reason, sw.TargetStatus.ToString(), sw.HodStatus.ToString(),
+                sw.HodRemarks, sw.CreatedAt))
+            .ToListAsync(ct);
+
+        return Ok(rows);
+    }
+
+    [Authorize(Roles = "hod,staff")]
+    [HttpPost("swaps")]
+    public async Task<IActionResult> CreateSwap([FromBody] CreateClassSwapRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        if (string.IsNullOrWhiteSpace(req.Reason))
+            return BadRequest(new { title = "Reason is required for a class swap." });
+
+        var fromSlot = await db.TimetableSlots
+            .Include(s => s.Allocation).ThenInclude(a => a.Subject)
+            .Include(s => s.Allocation).ThenInclude(a => a.Cohort)
+            .FirstOrDefaultAsync(s => s.Id == req.FromSlotId && s.DepartmentId == deptId && s.IsActive, ct);
+        if (fromSlot is null) return NotFound(new { title = "Source timetable slot not found." });
+
+        var targetFac = await db.Faculty.AsNoTracking()
+            .FirstOrDefaultAsync(f => f.Id == req.TargetFacultyId && f.DepartmentId == deptId && f.IsActive, ct);
+        if (targetFac is null) return BadRequest(new { title = "Target faculty not found." });
+
+        Guid reqFacId;
+        var reqFac = await db.Faculty.AsNoTracking().FirstOrDefaultAsync(f => f.UserId == userId, ct);
+        if (reqFac is not null)
+        {
+            reqFacId = reqFac.Id;
+        }
+        else if (User.IsInRole("hod"))
+        {
+            reqFacId = fromSlot.Allocation.TheoryFacultyId ?? fromSlot.Allocation.LabFacultyId ?? targetFac.Id;
+        }
+        else
+        {
+            return BadRequest(new { title = "Faculty profile not linked to your account." });
+        }
+
+        var entity = new ClassSwapRequest
+        {
+            DepartmentId = deptId.Value,
+            FromSlotId = fromSlot.Id,
+            ToSlotId = req.ToSlotId,
+            RequestedByFacultyId = reqFacId,
+            TargetFacultyId = targetFac.Id,
+            SwapDate = req.SwapDate,
+            Reason = req.Reason.Trim(),
+            TargetStatus = ProxyResponseStatus.Pending,
+            HodStatus = User.IsInRole("hod") ? ApprovalStatus.Approved : ApprovalStatus.Pending,
+            ReviewedByUserId = User.IsInRole("hod") ? userId : null,
+            ReviewedAt = User.IsInRole("hod") ? DateTimeOffset.UtcNow : null,
+            CreatedBy = userId
+        };
+
+        db.ClassSwapRequests.Add(entity);
+        await db.SaveChangesAsync(ct);
+
+        await TryGetAudit()!.LogAsync(deptId.Value, userId, User.GetRole(), "CLASS_SWAP_REQUESTED", "class_swap", entity.Id,
+            reason: entity.Reason, after: new { entity.FromSlotId, entity.TargetFacultyId, entity.SwapDate },
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+
+        return CreatedAtAction(nameof(ListSwaps), new { id = entity.Id }, new
+        {
+            entity.Id,
+            targetStatus = entity.TargetStatus.ToString(),
+            hodStatus = entity.HodStatus.ToString(),
+            message = User.IsInRole("hod") ? "Class swap approved and active for students." : "Class swap request sent to target professor and HOD."
+        });
+    }
+
+    [Authorize(Roles = "hod,staff")]
+    [HttpPatch("swaps/{id:guid}/respond")]
+    public async Task<IActionResult> RespondSwap(Guid id, [FromBody] RespondClassSwapRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var swap = await db.ClassSwapRequests.FirstOrDefaultAsync(s => s.Id == id && s.DepartmentId == deptId && s.IsActive, ct);
+        if (swap is null) return NotFound();
+
+        if (User.IsInRole("staff"))
+        {
+            var fac = await db.Faculty.AsNoTracking().FirstOrDefaultAsync(f => f.UserId == userId, ct);
+            if (fac is null || swap.TargetFacultyId != fac.Id) return Forbid();
+        }
+
+        swap.TargetStatus = req.Accept ? ProxyResponseStatus.Accepted : ProxyResponseStatus.Declined;
+        if (!string.IsNullOrWhiteSpace(req.Note)) swap.HodRemarks = req.Note.Trim();
+        await db.SaveChangesAsync(ct);
+
+        return Ok(new { swap.Id, targetStatus = swap.TargetStatus.ToString(), hodStatus = swap.HodStatus.ToString() });
+    }
+
+    [Authorize(Roles = "hod")]
+    [HttpPatch("swaps/{id:guid}/review")]
+    public async Task<IActionResult> ReviewSwap(Guid id, [FromBody] HodReviewRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var swap = await db.ClassSwapRequests.FirstOrDefaultAsync(s => s.Id == id && s.DepartmentId == deptId && s.IsActive, ct);
+        if (swap is null) return NotFound();
+
+        swap.HodStatus = req.Approve ? ApprovalStatus.Approved : ApprovalStatus.Rejected;
+        swap.HodRemarks = req.HodRemarks?.Trim();
+        swap.ReviewedByUserId = userId;
+        swap.ReviewedAt = DateTimeOffset.UtcNow;
+        if (req.Approve && swap.TargetStatus == ProxyResponseStatus.Pending)
+            swap.TargetStatus = ProxyResponseStatus.Accepted;
+
+        await db.SaveChangesAsync(ct);
+
+        await TryGetAudit()!.LogAsync(deptId.Value, userId, "hod",
+            req.Approve ? "CLASS_SWAP_APPROVED" : "CLASS_SWAP_REJECTED",
+            "class_swap", swap.Id, reason: swap.HodRemarks,
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(), ct: ct);
+
+        return Ok(new { swap.Id, hodStatus = swap.HodStatus.ToString(), targetStatus = swap.TargetStatus.ToString() });
     }
 
     private static TimetableSlotDto ToDto(TimetableSlot s) => new(

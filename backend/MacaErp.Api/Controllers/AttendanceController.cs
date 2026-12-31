@@ -397,6 +397,39 @@ public class AttendanceController(IServiceProvider sp) : ControllerBase
     }
 
     /// <summary>
+    /// SF-06 — Detailed per-student attendance rows for a session (for Attendance History drill-down).
+    /// </summary>
+    [Authorize(Roles = "hod,staff")]
+    [HttpGet("sessions/{id:guid}/entries")]
+    public async Task<IActionResult> GetSessionEntries(Guid id, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        if (deptId is null) return Forbid();
+
+        var exists = await db.AttendanceSessions.AnyAsync(s => s.Id == id && s.DepartmentId == deptId && s.IsActive, ct);
+        if (!exists) return NotFound(new { title = "Attendance session not found." });
+
+        var entries = await db.AttendanceEntries.AsNoTracking()
+            .Include(e => e.Student)
+            .Where(e => e.SessionId == id && e.Session.DepartmentId == deptId)
+            .OrderBy(e => e.Student.RollNo)
+            .Select(e => new AttendanceEntryRowDto(
+                e.StudentId,
+                e.Student.FullName,
+                e.Student.RollNo,
+                e.Student.CollegePrn,
+                e.Student.Batch,
+                e.Status.ToString(),
+                e.UpdatedReason,
+                e.UpdatedAt))
+            .ToListAsync(ct);
+
+        return Ok(entries);
+    }
+
+    /// <summary>
     /// Zero-IDOR Golden Rule (T-10): If Student A calls GET /students/B/summary, returns HTTP 403 + audit event!
     /// </summary>
     [HttpGet("students/{studentId:guid}/summary")]

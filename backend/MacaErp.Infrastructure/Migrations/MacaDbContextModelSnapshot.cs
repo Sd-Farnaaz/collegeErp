@@ -720,6 +720,105 @@ namespace MacaErp.Infrastructure.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
+            modelBuilder.Entity("MacaErp.Core.Entities.ClassSwapRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<Guid>("FromSlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_slot_id");
+
+                    b.Property<string>("HodRemarks")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("hod_remarks");
+
+                    b.Property<string>("HodStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("hod_status");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("RequestedByFacultyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_faculty_id");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<DateOnly>("SwapDate")
+                        .HasColumnType("date")
+                        .HasColumnName("swap_date");
+
+                    b.Property<Guid>("TargetFacultyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_faculty_id");
+
+                    b.Property<string>("TargetStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("target_status");
+
+                    b.Property<Guid?>("ToSlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_slot_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_class_swap_requests");
+
+                    b.HasIndex("FromSlotId")
+                        .HasDatabaseName("ix_class_swap_requests_from_slot_id");
+
+                    b.HasIndex("RequestedByFacultyId")
+                        .HasDatabaseName("ix_class_swap_requests_requested_by_faculty_id");
+
+                    b.HasIndex("TargetFacultyId")
+                        .HasDatabaseName("ix_class_swap_requests_target_faculty_id");
+
+                    b.HasIndex("ToSlotId")
+                        .HasDatabaseName("ix_class_swap_requests_to_slot_id");
+
+                    b.HasIndex("DepartmentId", "SwapDate", "HodStatus")
+                        .HasDatabaseName("ix_class_swap_requests_department_id_swap_date_hod_status");
+
+                    b.ToTable("class_swap_requests", (string)null);
+                });
+
             modelBuilder.Entity("MacaErp.Core.Entities.Cohort", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3100,6 +3199,53 @@ namespace MacaErp.Infrastructure.Migrations
                     b.Navigation("Slot");
 
                     b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("MacaErp.Core.Entities.ClassSwapRequest", b =>
+                {
+                    b.HasOne("MacaErp.Core.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_class_swap_requests_departments_department_id");
+
+                    b.HasOne("MacaErp.Core.Entities.TimetableSlot", "FromSlot")
+                        .WithMany()
+                        .HasForeignKey("FromSlotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_class_swap_requests_timetable_slots_from_slot_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Faculty", "RequestedByFaculty")
+                        .WithMany()
+                        .HasForeignKey("RequestedByFacultyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_class_swap_requests_faculty_requested_by_faculty_id");
+
+                    b.HasOne("MacaErp.Core.Entities.Faculty", "TargetFaculty")
+                        .WithMany()
+                        .HasForeignKey("TargetFacultyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_class_swap_requests_faculty_target_faculty_id");
+
+                    b.HasOne("MacaErp.Core.Entities.TimetableSlot", "ToSlot")
+                        .WithMany()
+                        .HasForeignKey("ToSlotId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_class_swap_requests_timetable_slots_to_slot_id");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("FromSlot");
+
+                    b.Navigation("RequestedByFaculty");
+
+                    b.Navigation("TargetFaculty");
+
+                    b.Navigation("ToSlot");
                 });
 
             modelBuilder.Entity("MacaErp.Core.Entities.Cohort", b =>

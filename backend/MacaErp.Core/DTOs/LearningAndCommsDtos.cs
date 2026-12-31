@@ -50,6 +50,13 @@ public record CreateMaterialRequest(
     long SizeBytes,
     bool IsPublished = true);
 
+public record UpdateMaterialRequest(
+    string? Title = null,
+    MaterialCategory? Category = null,
+    short? UnitNo = null,
+    string? ExternalUrl = null,
+    bool? IsPublished = null);
+
 public record MaterialDto(
     Guid Id,
     Guid SubjectId,

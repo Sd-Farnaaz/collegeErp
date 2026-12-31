@@ -83,6 +83,69 @@ public class ApprovalsController(IServiceProvider sp) : ControllerBase
     }
 
     /// <summary>
+    /// Edit a Pending student application (Duty Leave / Bonafide / Leave). Blocked once Approved/Rejected.
+    /// </summary>
+    [Authorize(Roles = "student")]
+    [HttpPut("applications/{id:guid}")]
+    public async Task<IActionResult> UpdateApplication(Guid id, [FromBody] CreateStudentApplicationRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var student = await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId && s.IsActive, ct);
+        if (student is null) return NotFound(new { title = "Student profile not found." });
+
+        var app = await db.StudentApplications.FirstOrDefaultAsync(a => a.Id == id && a.DepartmentId == deptId && a.IsActive, ct);
+        if (app is null) return NotFound();
+        if (app.StudentId != student.Id) return Forbid();
+        if (app.Status != ApprovalStatus.Pending)
+            return Conflict(new { title = "Cannot Edit", detail = $"Only Pending applications can be edited (current status: {app.Status})." });
+
+        app.Type = req.Type;
+        app.Subject = req.Subject.Trim();
+        app.Reason = req.Reason.Trim();
+        app.FromDate = req.FromDate;
+        app.ToDate = req.ToDate;
+        await db.SaveChangesAsync(ct);
+
+        return Ok(new StudentApplicationDto(
+            app.Id, app.RefId, student.Id, student.FullName, student.CollegePrn,
+            app.Type.ToString(), app.Subject, app.Reason, app.FromDate, app.ToDate,
+            app.Status.ToString(), app.HodRemarks, app.CreatedAt, app.ReviewedAt));
+    }
+
+    /// <summary>
+    /// Withdraw/delete a Pending student application. Blocked once Approved/Rejected.
+    /// </summary>
+    [Authorize(Roles = "student")]
+    [HttpDelete("applications/{id:guid}")]
+    public async Task<IActionResult> DeleteApplication(Guid id, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var student = await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId && s.IsActive, ct);
+        if (student is null) return NotFound(new { title = "Student profile not found." });
+
+        var app = await db.StudentApplications.FirstOrDefaultAsync(a => a.Id == id && a.DepartmentId == deptId && a.IsActive, ct);
+        if (app is null) return NotFound();
+        if (app.StudentId != student.Id) return Forbid();
+        if (app.Status != ApprovalStatus.Pending)
+            return Conflict(new { title = "Cannot Delete", detail = $"Only Pending applications can be deleted (current status: {app.Status})." });
+
+        app.IsActive = false;
+        await db.SaveChangesAsync(ct);
+
+        return Ok(new { message = "Pending application withdrawn.", app.Id });
+    }
+
+    /// <summary>
     /// Unified 5-queue approval inbox for HOD.
     /// </summary>
     [Authorize(Roles = "hod")]

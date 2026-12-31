@@ -20,7 +20,50 @@ public record CreateTimetableSlotRequest(
     DateOnly EffectiveFrom,
     DateOnly EffectiveTo,
     string? OnlineUrl,
-    bool ConfirmSoftWarnings = false);
+    bool ConfirmSoftWarnings = false,
+    bool IsExtra = false,
+    bool PublishImmediately = false);
+
+public record CreateClassSwapRequest(
+    Guid FromSlotId,
+    Guid? ToSlotId,
+    Guid TargetFacultyId,
+    DateOnly SwapDate,
+    string Reason);
+
+public record RespondClassSwapRequest(bool Accept, string? Note);
+
+public record ClassSwapDto(
+    Guid Id,
+    Guid FromSlotId,
+    string FromSubjectCode,
+    string FromSubjectName,
+    string FromCohortLabel,
+    short FromDayOfWeek,
+    TimeOnly FromStartTime,
+    TimeOnly FromEndTime,
+    string FromRoomCode,
+    Guid? ToSlotId,
+    Guid RequestedByFacultyId,
+    string RequestedByFacultyName,
+    Guid TargetFacultyId,
+    string TargetFacultyName,
+    DateOnly SwapDate,
+    string Reason,
+    string TargetStatus,
+    string HodStatus,
+    string? HodRemarks,
+    DateTimeOffset CreatedAt);
+
+public record AttendanceEntryRowDto(
+    Guid StudentId,
+    string FullName,
+    string RollNo,
+    string CollegePrn,
+    string Batch,
+    string Status,
+    string? UpdatedReason,
+    DateTimeOffset UpdatedAt);
 
 public record CancelSlotRequest(string Reason);
 

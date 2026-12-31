@@ -25,7 +25,7 @@ public class JwtTokenService(IConfiguration configuration) : IJwtTokenService
 
         var issuer = configuration["Jwt:Issuer"] ?? "maca-erp-api";
         var audience = configuration["Jwt:Audience"] ?? "maca-erp-web";
-        var expiryMinutes = configuration.GetValue("Jwt:AccessTokenMinutes", 15);
+        var expiryMinutes = configuration.GetValue("Jwt:AccessTokenMinutes", 120);
         var expiresAt = DateTimeOffset.UtcNow.AddMinutes(expiryMinutes);
 
         var claims = new List<Claim>
