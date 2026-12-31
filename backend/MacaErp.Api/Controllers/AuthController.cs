@@ -41,8 +41,8 @@ public class AuthController(
         Response.Cookies.Append(RefreshCookieName, rawToken, new CookieOptions
         {
             HttpOnly = true,
-            Secure = !env.IsDevelopment(),
-            SameSite = SameSiteMode.Strict,
+            Secure = !env.IsDevelopment() || Request.IsHttps,
+            SameSite = env.IsDevelopment() && !Request.IsHttps ? SameSiteMode.Lax : SameSiteMode.None,
             Expires = expires,
             Path = "/api/v1/auth"
         });
@@ -174,16 +174,20 @@ public class AuthController(
         SetRefreshCookie(rawRefresh, refreshExpires);
         var (accessToken, accessExp) = jwtService.CreateAccessToken(user);
 
-        return Ok(new AuthResponse(accessToken, accessExp, ToDto(user)));
+        return Ok(new AuthResponse(accessToken, accessExp, ToDto(user), rawRefresh));
     }
 
     [HttpPost("refresh")]
-    public async Task<IActionResult> Refresh(CancellationToken ct)
+    public async Task<IActionResult> Refresh([FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] RefreshTokenRequest? body, CancellationToken ct)
     {
         var db = TryGetDb();
         if (db is null) return DbNotConfigured();
 
-        if (!Request.Cookies.TryGetValue(RefreshCookieName, out var rawToken) || string.IsNullOrWhiteSpace(rawToken))
+        var rawToken = Request.Cookies.TryGetValue(RefreshCookieName, out var cookieToken) && !string.IsNullOrWhiteSpace(cookieToken)
+            ? cookieToken
+            : body?.RefreshToken;
+
+        if (string.IsNullOrWhiteSpace(rawToken))
             return Unauthorized(new { title = "Missing refresh token" });
 
         var hash = jwtService.HashToken(rawToken);
@@ -226,7 +230,7 @@ public class AuthController(
         SetRefreshCookie(nextRaw, nextExpires);
         var (accessToken, accessExp) = jwtService.CreateAccessToken(tokenRow.User);
 
-        return Ok(new AuthResponse(accessToken, accessExp, ToDto(tokenRow.User)));
+        return Ok(new AuthResponse(accessToken, accessExp, ToDto(tokenRow.User), nextRaw));
     }
 
     [HttpPost("logout")]
@@ -244,7 +248,12 @@ public class AuthController(
             }
         }
 
-        Response.Cookies.Delete(RefreshCookieName, new CookieOptions { Path = "/api/v1/auth" });
+        Response.Cookies.Delete(RefreshCookieName, new CookieOptions
+        {
+            Path = "/api/v1/auth",
+            Secure = !env.IsDevelopment() || Request.IsHttps,
+            SameSite = env.IsDevelopment() && !Request.IsHttps ? SameSiteMode.Lax : SameSiteMode.None
+        });
         return Ok(new { message = "Logged out successfully." });
     }
 

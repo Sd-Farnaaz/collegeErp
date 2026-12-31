@@ -117,3 +117,28 @@ public class AttendanceEditRequest : BaseEntity
     public Guid? ReviewedByUserId { get; set; }
     public DateTimeOffset? ReviewedAt { get; set; }
 }
+
+/// <summary>
+/// Faculty Class Swap Request — routed through target faculty &amp; HOD approval.
+/// Approved swaps surface automatically inside student &amp; staff GET /api/v1/timetable/me.
+/// </summary>
+public class ClassSwapRequest : BaseEntity
+{
+    public Guid DepartmentId { get; set; }
+    public Department Department { get; set; } = null!;
+    public Guid FromSlotId { get; set; }
+    public TimetableSlot FromSlot { get; set; } = null!;
+    public Guid? ToSlotId { get; set; }
+    public TimetableSlot? ToSlot { get; set; }
+    public Guid RequestedByFacultyId { get; set; }
+    public Faculty RequestedByFaculty { get; set; } = null!;
+    public Guid TargetFacultyId { get; set; }
+    public Faculty TargetFaculty { get; set; } = null!;
+    public DateOnly SwapDate { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public ProxyResponseStatus TargetStatus { get; set; } = ProxyResponseStatus.Pending;
+    public ApprovalStatus HodStatus { get; set; } = ApprovalStatus.Pending;
+    public string? HodRemarks { get; set; }
+    public Guid? ReviewedByUserId { get; set; }
+    public DateTimeOffset? ReviewedAt { get; set; }
+}

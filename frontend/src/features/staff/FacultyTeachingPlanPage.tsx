@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, Download, ExternalLink, FileText, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { apiClient, parseProblemDetails } from '@/services/apiClient';
+import { parseProblemDetails } from '@/services/apiClient';
 import { endpoints, type BackendSubjectDto, type BackendSyllabusUnitDto } from '@/services/endpoints';
 import { useErpStore } from '@/store/useErpStore';
 import { usePhase2Store } from '@/store/usePhase2Store';
@@ -226,7 +226,7 @@ export function FacultyTeachingPlanPage() {
     }
     setSaving(true);
     try {
-      await apiClient.put(`/materials/${editingMat.id}`, {
+      await endpoints.materials.update(editingMat.id, {
         title: editingMat.title.trim(),
         category: editingMat.category,
         externalUrl: editingMat.externalUrl.trim() || null,

@@ -9,7 +9,15 @@ import {
   StatusPill,
 } from '@/components/glass';
 import { parseProblemDetails } from '@/services/apiClient';
-import { endpoints, type BackendFacultyDto, type BackendTimetableSlotDto } from '@/services/endpoints';
+import {
+  endpoints,
+  type BackendAllocationDto,
+  type BackendClassSwapDto,
+  type BackendCohortDto,
+  type BackendFacultyDto,
+  type BackendSubjectDto,
+  type BackendTimetableSlotDto,
+} from '@/services/endpoints';
 import { useFacultyPortalStore } from '@/store/useFacultyPortalStore';
 import { useToastStore } from '@/store/useToastStore';
 
@@ -39,6 +47,10 @@ export function StaffTimetablePage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const [slots, setSlots] = useState<DisplaySlot[]>(() => (endpoints.isApiMode() ? [] : PREVIEW_SLOTS));
+  const [swaps, setSwaps] = useState<BackendClassSwapDto[]>([]);
+  const [allocations, setAllocations] = useState<Array<BackendAllocationDto & { label: string }>>([]);
+  const [selectedAllocationId, setSelectedAllocationId] = useState('');
+  const [facultyList, setFacultyList] = useState<BackendFacultyDto[]>([]);
   const [facultyOptions, setFacultyOptions] = useState<string[]>([
     'Khan Ansar',
     'Amer Syed',
@@ -48,6 +60,7 @@ export function StaffTimetablePage() {
     'Ariba Fatema',
     'Miss Amera',
   ]);
+  const [targetFacultyId, setTargetFacultyId] = useState('');
   const [loading, setLoading] = useState(() => endpoints.isApiMode());
 
   const [modalMode, setModalMode] = useState<'Cancelled' | 'Extra' | 'Swap' | null>(null);
@@ -70,9 +83,13 @@ export function StaffTimetablePage() {
 
     setLoading(true);
     try {
-      const [ttRes, facRes] = await Promise.all([
+      const [ttRes, facRes, swapRes, allocRes, subRes, cohRes] = await Promise.all([
         endpoints.timetable.me(),
         endpoints.faculty.list().catch(() => ({ data: [] as BackendFacultyDto[] })),
+        endpoints.timetable.listSwaps().catch(() => ({ data: [] as BackendClassSwapDto[] })),
+        endpoints.allocations.list().catch(() => ({ data: [] as BackendAllocationDto[] })),
+        endpoints.structure.getSubjects().catch(() => ({ data: [] as BackendSubjectDto[] })),
+        endpoints.structure.getCohorts().catch(() => ({ data: [] as BackendCohortDto[] })),
       ]);
       const apiSlots = Array.isArray(ttRes.data) ? ttRes.data : [];
       setSlots(
@@ -88,7 +105,27 @@ export function StaffTimetablePage() {
           cancelReason: s.rescheduleNote ?? s.cancelReason,
         })),
       );
-      const facNames = (Array.isArray(facRes.data) ? facRes.data : [])
+      setSwaps(Array.isArray(swapRes.data) ? swapRes.data : []);
+      const subMap = new Map((Array.isArray(subRes.data) ? subRes.data : []).map((s) => [s.id, s]));
+      const cohMap = new Map((Array.isArray(cohRes.data) ? cohRes.data : []).map((c) => [c.id, c]));
+      const allocData = (Array.isArray(allocRes.data) ? allocRes.data : []).map((a) => {
+        const sub = subMap.get(a.subjectId);
+        const coh = cohMap.get(a.cohortId);
+        return {
+          ...a,
+          label: `${sub ? `${sub.code} · ${sub.shortName || sub.name}` : 'Subject'} (${coh ? `${coh.programmeCode} ${coh.year} · Sem ${coh.semester}` : 'Cohort'})`,
+        };
+      });
+      setAllocations(allocData);
+      if (allocData.length > 0) {
+        setSelectedAllocationId((prev) => prev || allocData[0].id);
+      }
+      const facData = Array.isArray(facRes.data) ? facRes.data : [];
+      setFacultyList(facData);
+      if (facData.length > 0) {
+        setTargetFacultyId((prev) => prev || facData[0].id);
+      }
+      const facNames = facData
         .map((f) => f.fullName?.trim())
         .filter((n): n is string => Boolean(n));
       if (facNames.length > 0) {
@@ -139,6 +176,48 @@ export function StaffTimetablePage() {
             s.id === activeSlotId ? { ...s, status: 'Cancelled', cancelReason: note.trim() } : s,
           ),
         );
+      } else if (modalMode === 'Swap' && endpoints.isApiMode()) {
+        const fromId = activeSlotId || slots[0]?.id;
+        const fac = facultyList.find((f) => f.id === targetFacultyId || f.fullName === colleague);
+        if (!fromId || !fac) {
+          setError('Select a valid timetable slot and colleague faculty.');
+          setSaving(false);
+          return;
+        }
+        await endpoints.timetable.createSwap({
+          fromSlotId: fromId,
+          targetFacultyId: fac.id,
+          swapDate: date,
+          reason: note.trim(),
+        });
+        await loadSchedule();
+      } else if (modalMode === 'Extra' && endpoints.isApiMode()) {
+        const alloc = allocations.find((a) => a.id === selectedAllocationId) || allocations[0];
+        if (!alloc) {
+          setError('No subject allocation found to schedule an Extra Class.');
+          setSaving(false);
+          return;
+        }
+        const [startRaw, endRaw] = slotTime.replace(/–|-/g, '-').split('-').map((x) => x.trim());
+        const startTime = /^\d{2}:\d{2}$/.test(startRaw || '') ? startRaw : '15:00';
+        const endTime = /^\d{2}:\d{2}$/.test(endRaw || '') ? endRaw : '16:00';
+        const parsedDate = new Date(date);
+        const dayOfWeek = Number.isNaN(parsedDate.getTime()) ? 1 : parsedDate.getDay();
+        await endpoints.timetable.createSlot({
+          sessionId: alloc.sessionId,
+          allocationId: alloc.id,
+          dayOfWeek,
+          startTime,
+          endTime,
+          roomCode: room.trim() || 'Room 101',
+          sessionType: 'Theory',
+          effectiveFrom: date,
+          effectiveTo: date,
+          confirmSoftWarnings: true,
+          isExtra: true,
+          publishImmediately: true,
+        });
+        await loadSchedule();
       }
 
       addAdjustment({
@@ -237,6 +316,73 @@ export function StaffTimetablePage() {
         </div>
       )}
 
+      {/* Live Class Swaps Queue */}
+      {endpoints.isApiMode() && swaps.length > 0 && (
+        <GlassCard className="space-y-3">
+          <h2 className="text-sm font-bold theme-text">Live Class Swap Requests ({swaps.length})</h2>
+          <div className="space-y-2.5">
+            {swaps.map((sw) => (
+              <div
+                key={sw.id}
+                className="p-3.5 rounded-xl theme-sub border theme-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <StatusPill tone={sw.hodStatus === 'Approved' ? 'green' : sw.hodStatus === 'Rejected' ? 'red' : 'amber'}>
+                      HOD: {sw.hodStatus}
+                    </StatusPill>
+                    <StatusPill tone={sw.targetStatus === 'Accepted' ? 'green' : sw.targetStatus === 'Declined' ? 'red' : 'gold'}>
+                      Faculty: {sw.targetStatus}
+                    </StatusPill>
+                    <strong className="theme-text">{sw.fromSubjectCode} · {sw.fromSubjectName}</strong>
+                    <span className="theme-text-muted">({sw.fromCohortLabel})</span>
+                  </div>
+                  <p className="theme-text-muted">
+                    {sw.swapDate} · {sw.fromStartTime.slice(0, 5)}–{sw.fromEndTime.slice(0, 5)} · {sw.requestedByFacultyName} → {sw.targetFacultyName} · {sw.reason}
+                  </p>
+                </div>
+                {sw.targetStatus === 'Pending' && sw.hodStatus === 'Pending' && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <GlassButton
+                      variant="primary"
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          await endpoints.timetable.respondSwap(sw.id, { accept: true });
+                          await loadSchedule();
+                          pushToast({ title: 'Swap Accepted', variant: 'success' });
+                        } catch (err) {
+                          const p = parseProblemDetails(err);
+                          pushToast({ title: p.title, description: p.detail, variant: 'error' });
+                        }
+                      }}
+                    >
+                      Accept
+                    </GlassButton>
+                    <GlassButton
+                      variant="danger"
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          await endpoints.timetable.respondSwap(sw.id, { accept: false });
+                          await loadSchedule();
+                          pushToast({ title: 'Swap Declined', variant: 'info' });
+                        } catch (err) {
+                          const p = parseProblemDetails(err);
+                          pushToast({ title: p.title, description: p.detail, variant: 'error' });
+                        }
+                      }}
+                    >
+                      Decline
+                    </GlassButton>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+      )}
+
       {/* Recent Adjustment Log */}
       <GlassCard className="space-y-3">
         <h2 className="text-sm font-bold theme-text">Adjustment History (Cancelled / Extra / Swap)</h2>
@@ -322,19 +468,49 @@ export function StaffTimetablePage() {
               <input value={room} onChange={(e) => setRoom(e.target.value)} className="w-full h-10 px-3 rounded-xl glass-input" />
             </label>
           </div>
+          {modalMode === 'Extra' && endpoints.isApiMode() && allocations.length > 0 && (
+            <label className="block space-y-1.5">
+              <span className="font-semibold theme-text-soft">Allocated Subject &amp; Class *</span>
+              <select
+                value={selectedAllocationId}
+                onChange={(e) => setSelectedAllocationId(e.target.value)}
+                className="w-full h-10 px-3 rounded-xl glass-input"
+              >
+                {allocations.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {modalMode === 'Swap' && (
             <label className="block space-y-1.5">
               <span className="font-semibold theme-text-soft">Colleague Faculty Name</span>
               <select
-                value={colleague}
-                onChange={(e) => setColleague(e.target.value)}
+                value={facultyList.length > 0 ? targetFacultyId : colleague}
+                onChange={(e) => {
+                  if (facultyList.length > 0) {
+                    setTargetFacultyId(e.target.value);
+                    const found = facultyList.find((f) => f.id === e.target.value);
+                    if (found) setColleague(found.fullName);
+                  } else {
+                    setColleague(e.target.value);
+                  }
+                }}
                 className="w-full h-10 px-3 rounded-xl glass-input"
               >
-                {facultyOptions.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
+                {facultyList.length > 0
+                  ? facultyList.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.fullName}
+                      </option>
+                    ))
+                  : facultyOptions.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
               </select>
             </label>
           )}

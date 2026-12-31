@@ -67,7 +67,7 @@ public partial class StudentsController(IServiceProvider sp, IPasswordHasher has
     private static string MaskPhone(string phone)
         => phone.Length >= 4 ? $"XXXXXX{phone[^4..]}" : "XXXXXX";
 
-    [Authorize(Roles = "hod")]
+    [Authorize(Roles = "hod,staff")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateStudentRequest req, CancellationToken ct)
     {

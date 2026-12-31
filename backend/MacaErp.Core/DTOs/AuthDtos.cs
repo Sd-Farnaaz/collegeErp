@@ -17,7 +17,10 @@ public record AuthUserDto(
 public record AuthResponse(
     string AccessToken,
     DateTimeOffset ExpiresAtUtc,
-    AuthUserDto User);
+    AuthUserDto User,
+    string? RefreshToken = null);
+
+public record RefreshTokenRequest(string? RefreshToken = null);
 
 public record DepartmentDto(Guid Id, string Code, string Name);
 

@@ -126,23 +126,37 @@ export function StudentAttendancePage() {
     if (endpoints.isApiMode()) {
       setSubmittingReq(true);
       try {
-        const res = await endpoints.applications.submit({
-          type: reqType === 'Duty Leave' ? 'DutyLeave' : 'Leave',
+        const payload = {
+          type: (reqType === 'Duty Leave' ? 'DutyLeave' : 'Leave') as 'DutyLeave' | 'Leave',
           subject: `${reqType}: ${chosenSubject}`,
           reason: reqReason.trim(),
           fromDate: reqFromDate || null,
           toDate: reqFromDate || null,
-        });
-        const created = res.data as { refId?: string };
-        setReqModalOpen(false);
-        setEditingReqId(null);
-        setReqReason('');
-        await loadSubmittedReqs();
-        pushToast({
-          title: `${reqType} Submitted`,
-          description: `Ref ${created?.refId || 'created'} sent to HOD Approval Queue.`,
-          variant: 'success',
-        });
+        };
+        if (editingReqId) {
+          await endpoints.applications.update(editingReqId, payload);
+          setReqModalOpen(false);
+          setEditingReqId(null);
+          setReqReason('');
+          await loadSubmittedReqs();
+          pushToast({
+            title: `${reqType} Updated`,
+            description: 'Your pending request changes have been saved.',
+            variant: 'success',
+          });
+        } else {
+          const res = await endpoints.applications.submit(payload);
+          const created = res.data as { refId?: string };
+          setReqModalOpen(false);
+          setEditingReqId(null);
+          setReqReason('');
+          await loadSubmittedReqs();
+          pushToast({
+            title: `${reqType} Submitted`,
+            description: `Ref ${created?.refId || 'created'} sent to HOD Approval Queue.`,
+            variant: 'success',
+          });
+        }
       } catch (err) {
         const problem = parseProblemDetails(err);
         pushToast({ title: problem.title, description: problem.detail, variant: 'error' });
@@ -485,13 +499,17 @@ export function StudentAttendancePage() {
                       variant="danger"
                       size="sm"
                       icon={<Trash2 className="w-3.5 h-3.5" />}
-                      onClick={() =>
-                        pushToast({
-                          title: 'Backend Withdraw Endpoint Needed',
-                          description: 'Ask backend team to add DELETE /api/v1/applications/{id} to delete pending requests.',
-                          variant: 'warning',
-                        })
-                      }
+                      onClick={async () => {
+                        if (!endpoints.isApiMode()) return;
+                        try {
+                          await endpoints.applications.remove(r.id);
+                          await loadSubmittedReqs();
+                          pushToast({ title: 'Request Deleted', description: `${r.refId} withdrawn cleanly.`, variant: 'info' });
+                        } catch (err) {
+                          const p = parseProblemDetails(err);
+                          pushToast({ title: p.title, description: p.detail, variant: 'error' });
+                        }
+                      }}
                     >
                       Delete
                     </GlassButton>

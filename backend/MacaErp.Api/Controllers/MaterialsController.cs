@@ -140,4 +140,43 @@ public class MaterialsController(IServiceProvider sp) : ControllerBase
         await db.SaveChangesAsync(ct);
         return Ok(new { message = "Study material removed.", item.Id });
     }
+
+    [Authorize(Roles = "hod,staff")]
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateMaterialRequest req, CancellationToken ct)
+    {
+        var db = TryGetDb();
+        if (db is null) return DbMissing();
+        var deptId = User.GetDepartmentId();
+        var userId = User.GetUserId();
+        if (deptId is null || userId is null) return Forbid();
+
+        var item = await db.StudyMaterials.Include(m => m.Subject)
+            .FirstOrDefaultAsync(m => m.Id == id && m.DepartmentId == deptId && m.IsActive, ct);
+        if (item is null) return NotFound();
+
+        if (!User.IsInRole("hod") && item.UploadedByUserId != userId)
+            return Forbid();
+
+        if (req.ExternalUrl is not null)
+        {
+            var trimmed = req.ExternalUrl.Trim();
+            if (trimmed.Length > 0 && !trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { title = "External URL must start with https://." });
+            item.ExternalUrl = trimmed.Length == 0 ? null : trimmed;
+        }
+
+        if (!string.IsNullOrWhiteSpace(req.Title)) item.Title = req.Title.Trim();
+        if (req.Category.HasValue) item.Category = req.Category.Value;
+        if (req.UnitNo.HasValue) item.UnitNo = req.UnitNo.Value > 0 ? req.UnitNo.Value : null;
+        if (req.IsPublished.HasValue) item.IsPublished = req.IsPublished.Value;
+        item.VersionNo++;
+
+        await db.SaveChangesAsync(ct);
+
+        return Ok(new MaterialDto(
+            item.Id, item.SubjectId, item.Subject.Code, item.UnitNo, item.Category.ToString(),
+            item.Title, item.FileKey, item.ExternalUrl, item.MimeType, item.SizeBytes,
+            item.VersionNo, item.IsPublished, item.DownloadsCount, item.CreatedAt));
+    }
 }

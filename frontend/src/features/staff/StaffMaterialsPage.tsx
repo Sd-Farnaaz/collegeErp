@@ -8,7 +8,7 @@ import {
   SectionHeader,
   StatusPill,
 } from '@/components/glass';
-import { apiClient, parseProblemDetails } from '@/services/apiClient';
+import { parseProblemDetails } from '@/services/apiClient';
 import { endpoints, type BackendSubjectDto } from '@/services/endpoints';
 import { useFacultyPortalStore, type FacultyMaterialItem } from '@/store/useFacultyPortalStore';
 import { useToastStore } from '@/store/useToastStore';
@@ -210,7 +210,7 @@ export function StaffMaterialsPage() {
     try {
       if (endpoints.isApiMode()) {
         const parsedUnit = Number(editingItem.unit.replace(/\D+/g, '')) || 1;
-        await apiClient.put(`/materials/${editingItem.id}`, {
+        await endpoints.materials.update(editingItem.id, {
           title: editingItem.title.trim(),
           unitNo: parsedUnit,
           externalUrl: editingItem.url.trim() || null,

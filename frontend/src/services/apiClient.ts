@@ -3,13 +3,35 @@ import { API_CONFIG } from '@/config/constants';
 import type { ProblemDetailsError } from '@/types/erp';
 
 const ACCESS_TOKEN_KEY = 'maca_erp_access_token_v1';
+const REFRESH_TOKEN_KEY = 'maca_erp_refresh_token_v1';
 let inMemoryAccessToken: string | null =
   typeof window !== 'undefined'
     ? window.localStorage.getItem(ACCESS_TOKEN_KEY) || window.sessionStorage.getItem(ACCESS_TOKEN_KEY)
     : null;
+let inMemoryRefreshToken: string | null =
+  typeof window !== 'undefined'
+    ? window.localStorage.getItem(REFRESH_TOKEN_KEY) || window.sessionStorage.getItem(REFRESH_TOKEN_KEY)
+    : null;
 let refreshPromise: Promise<{ token: string | null; terminalAuthFailure: boolean }> | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
 let handlingUnauthorized = false;
+
+export function setRefreshToken(token: string | null): void {
+  inMemoryRefreshToken = token;
+  if (typeof window !== 'undefined') {
+    if (token) {
+      window.localStorage.setItem(REFRESH_TOKEN_KEY, token);
+      window.sessionStorage.setItem(REFRESH_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+      window.sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+    }
+  }
+}
+
+export function getRefreshToken(): string | null {
+  return inMemoryRefreshToken;
+}
 
 export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
@@ -115,12 +137,15 @@ function defaultTitleForStatus(status: number): string {
 
 async function performSilentRefresh(): Promise<{ token: string | null; terminalAuthFailure: boolean }> {
   try {
-    const res = await axios.post<{ accessToken: string }>(
+    const res = await axios.post<{ accessToken: string; refreshToken?: string | null }>(
       `${API_CONFIG.baseURL}/auth/refresh`,
-      {},
+      inMemoryRefreshToken ? { refreshToken: inMemoryRefreshToken } : {},
       { withCredentials: true, timeout: 45000 },
     );
     const nextToken = res.data?.accessToken ?? null;
+    if (res.data?.refreshToken) {
+      setRefreshToken(res.data.refreshToken);
+    }
     if (nextToken) {
       setAccessToken(nextToken);
       return { token: nextToken, terminalAuthFailure: false };
@@ -131,6 +156,7 @@ async function performSilentRefresh(): Promise<{ token: string | null; terminalA
     const isTerminal = status === 401 || status === 403;
     if (isTerminal) {
       setAccessToken(null);
+      setRefreshToken(null);
     }
     return { token: null, terminalAuthFailure: isTerminal };
   }

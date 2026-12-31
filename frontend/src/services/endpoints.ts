@@ -22,6 +22,41 @@ export interface BackendAuthResponse {
   accessToken: string;
   expiresAtUtc: string;
   user: BackendAuthUserDto;
+  refreshToken?: string | null;
+}
+
+export interface BackendClassSwapDto {
+  id: string;
+  fromSlotId: string;
+  fromSubjectCode: string;
+  fromSubjectName: string;
+  fromCohortLabel: string;
+  fromDayOfWeek: number;
+  fromStartTime: string;
+  fromEndTime: string;
+  fromRoomCode: string;
+  toSlotId?: string | null;
+  requestedByFacultyId: string;
+  requestedByFacultyName: string;
+  targetFacultyId: string;
+  targetFacultyName: string;
+  swapDate: string;
+  reason: string;
+  targetStatus: 'Pending' | 'Accepted' | 'Declined';
+  hodStatus: 'Pending' | 'Approved' | 'Rejected';
+  hodRemarks?: string | null;
+  createdAt: string;
+}
+
+export interface BackendAttendanceEntryRowDto {
+  studentId: string;
+  fullName: string;
+  rollNo: string;
+  collegePrn: string;
+  batch: string;
+  status: 'Present' | 'Absent' | 'DutyLeave' | 'Excused';
+  updatedReason?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface BackendCreatedAccountResponse<T> {
@@ -421,7 +456,8 @@ export const endpoints = {
   auth: {
     login: (payload: { identifier: string; password: string; deviceLabel?: string }) =>
       apiClient.post<BackendAuthResponse>('/auth/login', payload),
-    refresh: () => apiClient.post<BackendAuthResponse>('/auth/refresh', {}),
+    refresh: (refreshToken?: string | null) =>
+      apiClient.post<BackendAuthResponse>('/auth/refresh', refreshToken ? { refreshToken } : {}),
     logout: () => apiClient.post<{ message: string }>('/auth/logout', {}),
     me: () => apiClient.get<BackendAuthUserDto>('/auth/me'),
     myProfile: () => apiClient.get<BackendMyProfileDto>('/auth/my-profile'),
@@ -550,11 +586,25 @@ export const endpoints = {
       effectiveTo?: string;
       onlineUrl?: string | null;
       confirmSoftWarnings?: boolean;
+      isExtra?: boolean;
+      publishImmediately?: boolean;
     }) => apiClient.post<BackendTimetableSlotDto>('/timetable/slots', payload),
     cancelSlot: (id: string, reason: string) =>
       apiClient.patch(`/timetable/slots/${id}/cancel`, { reason }),
     publish: (sessionId?: string) =>
       apiClient.post('/timetable/publish', {}, { params: sessionId ? { sessionId } : undefined }),
+    listSwaps: () => apiClient.get<BackendClassSwapDto[]>('/timetable/swaps'),
+    createSwap: (payload: {
+      fromSlotId: string;
+      toSlotId?: string | null;
+      targetFacultyId: string;
+      swapDate: string;
+      reason: string;
+    }) => apiClient.post<BackendClassSwapDto>('/timetable/swaps', payload),
+    respondSwap: (id: string, payload: { accept: boolean; note?: string }) =>
+      apiClient.patch(`/timetable/swaps/${id}/respond`, payload),
+    reviewSwap: (id: string, payload: { approve: boolean; hodRemarks?: string }) =>
+      apiClient.patch(`/timetable/swaps/${id}/review`, payload),
   },
 
   attendance: {
@@ -568,6 +618,8 @@ export const endpoints = {
     }) => apiClient.post('/attendance/sessions', payload),
     getSessions: (params?: { cohortId?: string; subjectId?: string }) =>
       apiClient.get('/attendance/sessions', { params }),
+    getSessionEntries: (sessionId: string) =>
+      apiClient.get<BackendAttendanceEntryRowDto[]>(`/attendance/sessions/${sessionId}/entries`),
     editEntry: (sessionId: string, payload: { studentId: string; newStatus: 'Present' | 'Absent' | 'DutyLeave' | 'Excused'; reason: string }) =>
       apiClient.put(`/attendance/sessions/${sessionId}/entries`, payload),
     createEditRequest: (sessionId: string, payload: { studentId: string; newStatus: 'Present' | 'Absent' | 'DutyLeave' | 'Excused'; reason: string }) =>
@@ -656,6 +708,16 @@ export const endpoints = {
       sizeBytes?: number;
       isPublished?: boolean;
     }) => apiClient.post('/materials', payload),
+    update: (
+      id: string,
+      payload: {
+        title?: string;
+        category?: 'Notes' | 'Syllabus' | 'Manual' | 'PYQ' | 'PPT' | 'Link';
+        unitNo?: number | null;
+        externalUrl?: string | null;
+        isPublished?: boolean;
+      },
+    ) => apiClient.put(`/materials/${id}`, payload),
     trackDownload: (id: string) => apiClient.post(`/materials/${id}/download`, {}),
     remove: (id: string) => apiClient.delete(`/materials/${id}`),
   },
@@ -741,6 +803,17 @@ export const endpoints = {
       fromDate?: string | null;
       toDate?: string | null;
     }) => apiClient.post('/applications', payload),
+    update: (
+      id: string,
+      payload: {
+        type: 'Bonafide' | 'DutyLeave' | 'Leave';
+        subject: string;
+        reason: string;
+        fromDate?: string | null;
+        toDate?: string | null;
+      },
+    ) => apiClient.put(`/applications/${id}`, payload),
+    remove: (id: string) => apiClient.delete(`/applications/${id}`),
     myList: () => apiClient.get('/applications/me'),
   },
 

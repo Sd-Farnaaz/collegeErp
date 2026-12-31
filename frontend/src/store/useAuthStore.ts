@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { API_CONFIG } from '@/config/constants';
-import { getAccessToken, registerUnauthorizedHandler, setAccessToken } from '@/services/apiClient';
+import { getAccessToken, getRefreshToken, registerUnauthorizedHandler, setAccessToken, setRefreshToken } from '@/services/apiClient';
 import { endpoints, mapBackendUser } from '@/services/endpoints';
 import { hydrateFromLiveApi } from '@/services/liveSync';
 import { loadMockDb, saveMockDb } from '@/services/mockDb';
@@ -41,9 +41,10 @@ function getInitialUser(): { user: AuthUser | null; sessions: ActiveDeviceSessio
       // Silently refresh JWT in background only if no token is cached yet
       if (!getAccessToken()) {
         void endpoints.auth
-          .refresh()
+          .refresh(getRefreshToken())
           .then((res) => {
             setAccessToken(res.data.accessToken);
+            if (res.data.refreshToken) setRefreshToken(res.data.refreshToken);
             void hydrateFromLiveApi(parsed.role);
           })
           .catch(() => {
@@ -132,6 +133,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
         const mappedUser = applyProfileOverrides(mapBackendUser(res.data.user));
         setAccessToken(res.data.accessToken);
+        if (res.data.refreshToken) setRefreshToken(res.data.refreshToken);
         const persistUser = (u: AuthUser) => {
           const target = rememberMe ? localStorage : sessionStorage;
           const other = rememberMe ? sessionStorage : localStorage;
@@ -284,6 +286,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       void endpoints.auth.logout().catch(() => undefined);
     }
     setAccessToken(null);
+    setRefreshToken(null);
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(API_USER_KEY);
